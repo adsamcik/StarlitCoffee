@@ -192,6 +192,12 @@ internal fun ReferenceCueRow(
     }
 }
 
+@Composable
+internal fun compactRecipeReferenceLabel(cue: BrewStageReferenceCuePresentation): String {
+    val content = cue.content()
+    return "${content.label} · ${content.value}"
+}
+
 /** One semantic value, shared with every brewing presentation. */
 @Composable
 internal fun centeredBrewTargetValue(cue: BrewStageReferenceCuePresentation): CenteredBrewValue {

@@ -68,6 +68,22 @@ class BrewStepContentTest {
     }
 
     @Test
+    fun `live recipe opens at the matching readable step after its preface`() {
+        val preparation = BrewStepContent(StageContentId("preparation"), instruction = "Rinse the filter.")
+        val empty = BrewStepContent(StageContentId("unused"), title = "No reading content")
+        val pour = BrewStepContent(StageContentId("pour"), target = "340 g")
+        val safety = BrewStepContent(StageContentId("safety"), warning = "Lift by the base.")
+        val reader = BrewReaderContent("guide", steps = listOf(preparation, empty, pour),
+            commonContent = listOf(safety, empty), overview = BrewOverviewContent("overview"))
+
+        assertEquals(2, reader.liveRecipeIndexFor(preparation.id))
+        assertEquals(3, reader.liveRecipeIndexFor(pour.id))
+        assertEquals(0, reader.liveRecipeIndexFor(empty.id))
+        assertEquals(0, reader.liveRecipeIndexFor(null))
+        assertEquals(1, reader.copy(overview = null, commonContent = emptyList()).liveRecipeIndexFor(pour.id))
+    }
+
+    @Test
     fun `cumulative target leads without losing added water or temperature`() {
         val added = mass(StageMassReference.STAGE_ADDED, 280.0)
         val cumulative = mass(StageMassReference.BREW_CUMULATIVE, 340.0)

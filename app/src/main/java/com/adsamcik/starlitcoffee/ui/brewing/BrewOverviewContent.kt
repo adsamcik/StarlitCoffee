@@ -58,4 +58,12 @@ data class BrewReaderContent(
     /** Navigation follows source identity when optional records change the visible list. */
     fun readableStepIndexFor(contentId: StageContentId?): Int =
         readableSteps.indexOfFirst { it.id == contentId }.coerceAtLeast(0)
+
+    /** Preface entries precede the steps in the live recipe document. */
+    internal fun liveRecipeIndexFor(contentId: StageContentId?): Int {
+        val stepIndex = readableSteps.indexOfFirst { it.id == contentId }
+        if (stepIndex < 0) return 0
+        val overviewCount = if (overview == null) 0 else 1
+        return overviewCount + commonContent.count { it.isReadable } + stepIndex
+    }
 }

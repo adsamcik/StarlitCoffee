@@ -46,20 +46,32 @@ internal fun GuideStepCanvas(
     onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     instructionFirst: Boolean = false,
+    compactSupportingReferences: Boolean = false,
 ) {
+    val primary = content.primaryReferenceCue
+    val supporting = content.referenceCues.filterNot { it == primary }
+    val hasSupportingReferences = supporting.isNotEmpty() || content.facts.isNotEmpty()
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         (content.title ?: content.action?.label())?.let {
             Text(it, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.semantics { heading() })
         }
-        if (content.referenceCues.isNotEmpty() || content.facts.isNotEmpty()) {
+        if (primary != null || (hasSupportingReferences && !compactSupportingReferences)) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                content.primaryReferenceCue?.let { ReferenceCueRow(it, prominent = true, compact = true) }
-                content.referenceCues.filterNot { it == content.primaryReferenceCue }.forEach { ReferenceCueRow(it) }
-                content.facts.forEach { DetailsRow(stringResource(it.labelRes), it.value) }
+                primary?.let { ReferenceCueRow(it, prominent = true, compact = true) }
+                if (!compactSupportingReferences) {
+                    supporting.forEach { ReferenceCueRow(it) }
+                    content.facts.forEach { DetailsRow(stringResource(it.labelRes), it.value) }
+                }
             }
         }
         if (instructionFirst) content.instruction?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+        if (compactSupportingReferences && hasSupportingReferences) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                supporting.forEach { RecipeReferenceNote(compactRecipeReferenceLabel(it)) }
+                content.facts.forEach { RecipeReferenceNote("${stringResource(it.labelRes)} · ${it.value}") }
+            }
+        }
         content.illustration?.let { illustration ->
             ApprovedInstructionAssetImage(illustration.asset, illustration.description,
                 Modifier.widthIn(max = 280.dp).align(Alignment.CenterHorizontally))
@@ -83,6 +95,11 @@ internal fun GuideStepCanvas(
             }
         }
     }
+}
+
+@Composable
+private fun RecipeReferenceNote(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** A flat, labelled disclosure keeps supporting detail attached to its content. */

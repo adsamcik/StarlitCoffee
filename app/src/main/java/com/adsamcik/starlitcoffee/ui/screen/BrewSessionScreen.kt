@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -157,14 +156,14 @@ fun BrewSessionScreen(
         mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
     }
     val scope = rememberCoroutineScope()
-    var showReadAhead by rememberSaveable(sessionId) { mutableStateOf(false) }
+    var recipeStartIndex by rememberSaveable(sessionId) { mutableStateOf<Int?>(null) }
     var showHelp by rememberSaveable(sessionId) { mutableStateOf(false) }
     var showControls by rememberSaveable(sessionId) { mutableStateOf(false) }
     val bloomSpritesheetId = rememberSaveable(sessionId) {
         // Reopening the same persisted brew keeps its flower; preferences still decide eligibility.
         pickWeightedBloomSpritesheetId(bloomSpritesheetWeights, random = Random(sessionId.hashCode())).orEmpty()
     }.takeIf(String::isNotEmpty)
-    val readerState = rememberSaveableStateHolder()
+    val screenState = rememberSaveableStateHolder()
     val currentOnScreenForegrounded by rememberUpdatedState(onScreenForegrounded)
     val currentOnScreenBackgrounded by rememberUpdatedState(onScreenBackgrounded)
     val dimController = rememberDimModeController(featureEnabled = dimModeEnabled)
@@ -377,7 +376,14 @@ fun BrewSessionScreen(
         return
     }
 
-    BackHandler(onBack = onBack)
+    val recipeIndex = recipeStartIndex
+    val recipeVisible = recipeIndex != null && readerContent != null
+    val recipeScreenKey = "recipe_$sessionId"
+    val returnToBrew: () -> Unit = {
+        screenState.removeState(recipeScreenKey)
+        recipeStartIndex = null
+    }
+    BackHandler(onBack = if (recipeVisible) returnToBrew else onBack)
     DimModeScaffold(
         controller = dimController,
         modifier = Modifier.fillMaxSize(),
@@ -386,116 +392,101 @@ fun BrewSessionScreen(
         hideSystemBars = dimModeFullscreen,
         forceDarkInLight = dimModeForceDarkInLight,
     ) {
-    Scaffold(
-        bottomBar = {
-            Column {
-            actionFailureMessageResId?.let { messageResId ->
-                Text(stringResource(messageResId), color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
-                        .semantics { liveRegion = LiveRegionMode.Assertive })
-            }
-            if (availablePresentation?.status == BrewSessionStatus.COMPLETED) {
-                CenteredBrewActions(primaryLabel = stringResource(R.string.action_brew_done), onPrimary = onBack,
-                    enabled = entity?.completedLogId != null || availablePresentation.isTimerOnly,
-                    backgroundBrews = backgroundBrews)
-            } else if (availablePresentation != null && stickyPrimaryAction != null) {
-                BrewSessionPrimaryActionBar(
-                    action = stickyPrimaryAction,
-                    presentation = availablePresentation,
-                    isDispatching = dispatching,
-                    onDispatch = dispatch,
-                    equipmentProfileId = persistedRecipe?.reviewedGuide?.profileId ?: persistedRecipe?.brewerProfileId,
-                    backgroundBrews = backgroundBrews,
-                    preparedStageId = preparation?.stageId,
+        if (recipeIndex != null && readerContent != null) {
+            screenState.SaveableStateProvider(recipeScreenKey) {
+                LiveBrewRecipeScreen(
+                    recipe = readerContent,
+                    initialIndex = recipeIndex,
+                    clockRunning = availablePresentation?.let {
+                        it.status == BrewSessionStatus.RUNNING && it.hasPhysicalClockStarted && it.isPhysicalOriginKnown &&
+                            restoredSession?.runtime?.physicalClock?.endedElapsedMillis == null
+                    } == true,
+                    onReturnToBrew = returnToBrew,
                 )
-            } else {
-                backgroundBrews()
             }
-            }
-        },
-        topBar = {
-            BrewSessionHeader(
-                onBack = onBack,
-                onHelp = if (availablePresentation != null) {
-                    { showHelp = true }
-                } else null,
-            )
-        },
-    ) { innerPadding ->
-        when (presentation) {
-            null -> BrewSessionLoading(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-            )
-
-            is ActiveBrewSessionPresentation.Unavailable -> BrewSessionUnavailable(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                hasSession = entity != null,
-                onBack = onBack,
-            )
-
-            is ActiveBrewSessionPresentation.Available -> BrewSessionContent(
-                presentation = presentation,
-                completedLogId = entity?.completedLogId,
-                isDispatching = dispatching,
-                onDispatch = dispatch,
-                liveContent = guidanceResolution?.let { resolution ->
-                    projectLiveBrewContent(
-                        resolution, persistedRecipe?.brewerProfileId,
-                        primaryLiveBrewCue(presentation.currentStage?.referenceCues.orEmpty()),
-                        minimal = presentation.isTimerOnly ||
-                            (persistedRecipe?.calculatorSetup != null && restoredSession?.runtime?.physicalClock == null) ||
-                            resolution.policy?.level == GuidancePresentationLevel.UTILITIES_ONLY,
-                        showSupportingCopy = !presentation.currentStage.isFocusedPour(persistedRecipe?.brewerProfileId),
-                        requiredWarnings = contentSource?.requiredWarnings?.get(presentation.currentStage?.contentId).orEmpty(),
-                    )
-                } ?: LiveBrewContent(target = primaryLiveBrewCue(presentation.currentStage?.referenceCues.orEmpty())),
-                runtime = restoredSession?.runtime,
-                bloomSpritesheetId = bloomSpritesheetId,
-                equipmentProfileId = persistedRecipe?.reviewedGuide?.profileId ?: persistedRecipe?.brewerProfileId,
-                preparation = preparation,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-            )
+            return@DimModeScaffold
         }
-    }
-
-    }
-    if (showReadAhead && readerContent != null) {
-        ModalBottomSheet(onDismissRequest = { showReadAhead = false }) {
-            Column(Modifier.fillMaxWidth().fillMaxHeight(0.95f)) {
-                TextButton(onClick = { showReadAhead = false }, modifier = Modifier.fillMaxWidth()) {
+        screenState.SaveableStateProvider(sessionId) {
+            Scaffold(
+                bottomBar = {
                     Column {
-                        Text(stringResource(R.string.action_return_to_live_brew))
-                        availablePresentation?.let {
-                            val elapsed = when {
-                                !it.hasPhysicalClockStarted -> stringResource(R.string.label_brew_activity_ready)
-                                !it.isPhysicalOriginKnown -> stringResource(R.string.label_brew_start_unknown)
-                                else -> stringResource(R.string.format_brew_activity_elapsed,
-                                    brewHeroDuration(it.totalActiveElapsedMillis))
-                            }
-                            Text("${it.currentStage?.action?.label().orEmpty()} · $elapsed",
-                                style = MaterialTheme.typography.labelMedium)
+                        actionFailureMessageResId?.let { messageResId ->
+                            Text(stringResource(messageResId), color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
+                                    .semantics { liveRegion = LiveRegionMode.Assertive })
+                        }
+                        if (availablePresentation?.status == BrewSessionStatus.COMPLETED) {
+                            CenteredBrewActions(primaryLabel = stringResource(R.string.action_brew_done), onPrimary = onBack,
+                                enabled = entity?.completedLogId != null || availablePresentation.isTimerOnly,
+                                backgroundBrews = backgroundBrews)
+                        } else if (availablePresentation != null && stickyPrimaryAction != null) {
+                            BrewSessionPrimaryActionBar(
+                                action = stickyPrimaryAction,
+                                presentation = availablePresentation,
+                                isDispatching = dispatching,
+                                onDispatch = dispatch,
+                                equipmentProfileId = persistedRecipe?.reviewedGuide?.profileId ?: persistedRecipe?.brewerProfileId,
+                                backgroundBrews = backgroundBrews,
+                                preparedStageId = preparation?.stageId,
+                            )
+                        } else {
+                            backgroundBrews()
                         }
                     }
-                }
-                readerState.SaveableStateProvider("reader_$sessionId") {
-                    LearnBrewerScreen(
-                        title = stringResource(R.string.action_read_ahead),
-                        content = readerContent,
-                        onBack = { showReadAhead = false },
-                        initiallyReading = true,
-                        initialStepIndex = readerContent.readableStepIndexFor(availablePresentation?.currentStage?.contentId),
-                        modifier = Modifier.fillMaxSize(),
+                },
+                topBar = {
+                    BrewSessionHeader(
+                        onBack = onBack,
+                        onHelp = if (availablePresentation != null) {
+                            { showHelp = true }
+                        } else null,
+                    )
+                },
+            ) { innerPadding ->
+                when (presentation) {
+                    null -> BrewSessionLoading(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
+                    )
+
+                    is ActiveBrewSessionPresentation.Unavailable -> BrewSessionUnavailable(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
+                        hasSession = entity != null,
+                        onBack = onBack,
+                    )
+
+                    is ActiveBrewSessionPresentation.Available -> BrewSessionContent(
+                        presentation = presentation,
+                        completedLogId = entity?.completedLogId,
+                        isDispatching = dispatching,
+                        onDispatch = dispatch,
+                        liveContent = guidanceResolution?.let { resolution ->
+                            projectLiveBrewContent(
+                                resolution, persistedRecipe?.brewerProfileId,
+                                primaryLiveBrewCue(presentation.currentStage?.referenceCues.orEmpty()),
+                                minimal = presentation.isTimerOnly ||
+                                    (persistedRecipe?.calculatorSetup != null && restoredSession?.runtime?.physicalClock == null) ||
+                                    resolution.policy?.level == GuidancePresentationLevel.UTILITIES_ONLY,
+                                showSupportingCopy = !presentation.currentStage.isFocusedPour(persistedRecipe?.brewerProfileId),
+                                requiredWarnings = contentSource?.requiredWarnings?.get(presentation.currentStage?.contentId).orEmpty(),
+                            )
+                        } ?: LiveBrewContent(target = primaryLiveBrewCue(presentation.currentStage?.referenceCues.orEmpty())),
+                        runtime = restoredSession?.runtime,
+                        bloomSpritesheetId = bloomSpritesheetId,
+                        equipmentProfileId = persistedRecipe?.reviewedGuide?.profileId ?: persistedRecipe?.brewerProfileId,
+                        preparation = preparation,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
                     )
                 }
             }
         }
     }
+    if (recipeVisible) return
     if (showControls && availablePresentation != null) {
         ModalBottomSheet(onDismissRequest = { showControls = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -559,7 +550,7 @@ fun BrewSessionScreen(
                 if (canReadAhead) {
                     TextButton(onClick = {
                         showHelp = false
-                        showReadAhead = true
+                        recipeStartIndex = readerContent.liveRecipeIndexFor(availablePresentation.currentStage?.contentId)
                     }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.action_brew_recipe))
                     }

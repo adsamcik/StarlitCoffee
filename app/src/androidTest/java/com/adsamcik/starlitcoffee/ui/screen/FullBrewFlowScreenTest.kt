@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
 import com.adsamcik.starlitcoffee.R
 import com.adsamcik.starlitcoffee.data.brewing.guides.ReviewedMethodGuideLibrary
+import com.adsamcik.starlitcoffee.data.brewing.guides.title
 import com.adsamcik.starlitcoffee.data.brewing.session.ActiveBrewSession
 import com.adsamcik.starlitcoffee.data.brewing.session.ActiveBrewSessionEntityMapper
 import com.adsamcik.starlitcoffee.data.brewing.session.BrewSessionOperationResult
@@ -134,10 +135,20 @@ class FullBrewFlowScreenTest {
         rule.onNodeWithContentDescription(context.getString(R.string.action_brew_help)).performClick()
         rule.onNodeWithText(context.getString(R.string.action_brew_recipe)).assertIsDisplayed()
         rule.onNodeWithText(context.getString(R.string.action_brew_recipe)).assertIsDisplayed().performClick()
+        rule.onNodeWithText(context.getString(R.string.action_brew_recipe)).assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.msg_brew_clock_keeps_running)).assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.format_scan_stage_step, 5, 6)).assertIsDisplayed()
+        rule.onNodeWithText(guide.steps[4].title()).assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.action_brew_pour_done)).assertDoesNotExist()
+        rule.onNodeWithText(context.getString(R.string.action_guide_steps)).assertDoesNotExist()
         rule.onNodeWithText(context.getString(R.string.action_return_to_live_brew)).assertIsDisplayed()
+        save(if (large) "07-recipe-200" else "07-recipe", renderedDensity, large, runtime)
+        tick(140_000L)
+        rule.onNodeWithText(guide.steps[4].title()).assertIsDisplayed()
         rule.onNodeWithText(context.getString(R.string.action_return_to_live_brew)).performClick()
         rule.waitForIdle()
         assertEquals(beforeReading, events.size)
+        assertFullyVisible("2:20")
         rule.onNodeWithContentDescription(context.getString(R.string.action_pause_brew_clock)).performClick()
         rule.waitForIdle()
         assertTrue(events.last() is SessionEvent.Pause)

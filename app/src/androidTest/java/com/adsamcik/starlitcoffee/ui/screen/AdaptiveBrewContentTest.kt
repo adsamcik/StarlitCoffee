@@ -21,6 +21,7 @@ import com.adsamcik.starlitcoffee.domain.brewing.QuantityRole
 import com.adsamcik.starlitcoffee.domain.brewing.StageContentId
 import com.adsamcik.starlitcoffee.domain.brewing.session.StageMassReference
 import com.adsamcik.starlitcoffee.domain.brewing.session.StageTargetQualifier
+import com.adsamcik.starlitcoffee.domain.brewing.session.StageTimeReference
 import com.adsamcik.starlitcoffee.ui.brewing.BrewReaderContent
 import com.adsamcik.starlitcoffee.ui.brewing.BrewStepContent
 import com.adsamcik.starlitcoffee.ui.brewing.approvedBrewStepIllustration
@@ -64,6 +65,30 @@ class AdaptiveBrewContentTest {
         rule.onNodeWithContentDescription(caption).assertIsDisplayed()
         rule.onNodeWithText(context.getString(R.string.heading_guide_why)).assertDoesNotExist()
         save("adaptive-image-only")
+    }
+
+    @Test
+    fun liveRecipeKeepsTimeAndTemperatureVisibleWhenTheInstructionOmitsThem() {
+        val target = BrewStageReferenceCuePresentation.Mass(QuantityRole.BREW_WATER_INPUT,
+            StageMassReference.BREW_CUMULATIVE, StageTargetQualifier.EXACT, 200.0, 200.0)
+        val startTime = BrewStageReferenceCuePresentation.Time(StageTimeReference.BREW_ELAPSED_AT_START,
+            StageTargetQualifier.EXACT, 40_000L, 40_000L)
+        val temperature = BrewStageReferenceCuePresentation.Temperature(StageTargetQualifier.EXACT, 97.0, 97.0)
+        val recipe = BrewReaderContent("timed-pour", steps = listOf(BrewStepContent(
+            StageContentId("first_main_pour"), title = "Pour", instruction = "Pour steadily to 200 g.",
+            referenceCues = listOf(target, startTime, temperature), details = listOf("Use an even pour."),
+        )))
+        rule.setContent {
+            StarlitCoffeeTheme(dynamicColor = false, darkTheme = true) {
+                LiveBrewRecipeScreen(recipe, initialIndex = 0, clockRunning = false, onReturnToBrew = {})
+            }
+        }
+        val timeLabel = context.getString(R.string.label_brew_reference_brew_start_time)
+        val temperatureLabel = context.getString(R.string.label_temperature)
+        rule.onNodeWithText("$timeLabel · 0:40").assertIsDisplayed()
+        rule.onNodeWithText("$temperatureLabel · 97 °C").assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.msg_brew_clock_keeps_running)).assertDoesNotExist()
+        rule.onNodeWithText("Use an even pour.").assertDoesNotExist()
     }
 
     @Test
