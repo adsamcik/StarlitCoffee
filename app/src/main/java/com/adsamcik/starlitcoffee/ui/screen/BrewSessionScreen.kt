@@ -274,8 +274,13 @@ fun BrewSessionScreen(
         ?.let(::shouldOfferPictureInPicture)
         ?: false
     val availablePresentation = presentation as? ActiveBrewSessionPresentation.Available
+    val preparation = remember(restoredSession, contentSource) {
+        if (restoredSession != null && contentSource != null) {
+            reviewedBrewPreparation(restoredSession.recipe, restoredSession.runtime, contentSource)
+        } else null
+    }
     val stickyPrimaryAction = availablePresentation?.let {
-        primaryBrewSessionAction(it.actions)
+        if (preparation != null) BrewSessionPrimaryAction.START else primaryBrewSessionAction(it.actions)
     }
     if (shouldOfferPictureInPicture && !isPictureInPicture) {
         KeepScreenOn(
@@ -401,6 +406,7 @@ fun BrewSessionScreen(
                     onDispatch = dispatch,
                     equipmentProfileId = persistedRecipe?.reviewedGuide?.profileId ?: persistedRecipe?.brewerProfileId,
                     backgroundBrews = backgroundBrews,
+                    preparedStageId = preparation?.stageId,
                 )
             } else {
                 backgroundBrews()
@@ -450,6 +456,7 @@ fun BrewSessionScreen(
                 runtime = restoredSession?.runtime,
                 bloomSpritesheetId = bloomSpritesheetId,
                 equipmentProfileId = persistedRecipe?.reviewedGuide?.profileId ?: persistedRecipe?.brewerProfileId,
+                preparation = preparation,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
@@ -709,6 +716,7 @@ internal fun BrewSessionContent(
     bloomSpritesheetId: String?,
     modifier: Modifier = Modifier,
     equipmentProfileId: String? = null,
+    preparation: ReviewedBrewPreparation? = null,
 ) {
     val stage = presentation.currentStage
     val pourFocus = stage.isFocusedPour(equipmentProfileId)
@@ -716,7 +724,8 @@ internal fun BrewSessionContent(
     val progressLabel = presentation.stageProgress.currentStageNumber?.let { number ->
         stringResource(R.string.format_brew_stage_progress, number, presentation.stageProgress.totalStageCount)
     }.orEmpty()
-    val statusDescription = stringResource(R.string.cd_brew_session_status, stage?.action?.label().orEmpty(), progressLabel)
+    val statusDescription = if (preparation != null) BrewStageAction.PREPARE.label() else
+        stringResource(R.string.cd_brew_session_status, stage?.action?.label().orEmpty(), progressLabel)
     CenteredBrewBody(modifier) {
         Box(Modifier.fillMaxWidth()) {
             // Announce stage changes without placing ticking clocks in a live region.
@@ -725,16 +734,21 @@ internal fun BrewSessionContent(
                 liveRegion = if (presentation.accessibility.liveRegion == BrewSessionLiveRegion.ASSERTIVE)
                     LiveRegionMode.Assertive else LiveRegionMode.Polite
             })
-            BrewSessionHero(presentation, runtime, bloomSpritesheetId,
-                target = target, promoteTarget = pourFocus || stage?.action in setOf(
-                    BrewStageAction.ADD_COFFEE, BrewStageAction.ADD_WATER, BrewStageAction.BLOOM))
+            if (preparation != null) {
+                ReviewedBrewPreparationHero(preparation, bloomSpritesheetId)
+            } else {
+                BrewSessionHero(presentation, runtime, bloomSpritesheetId,
+                    target = target, promoteTarget = pourFocus || stage?.action in setOf(
+                        BrewStageAction.ADD_COFFEE, BrewStageAction.ADD_WATER, BrewStageAction.BLOOM))
+            }
         }
         if (presentation.status == BrewSessionStatus.COMPLETED) {
             if (completedLogId == null && !presentation.isTimerOnly) {
                 Text(stringResource(R.string.msg_brew_session_finishing), style = MaterialTheme.typography.bodyMedium)
             }
         } else {
-            LiveBrewWarnings(liveSourceWarnings(liveContent.warnings, equipmentProfileId, stage?.contentId, stage?.action))
+            LiveBrewWarnings(preparation?.warnings ?:
+                liveSourceWarnings(liveContent.warnings, equipmentProfileId, stage?.contentId, stage?.action))
             BrewSessionSafety(presentation.safetyMessages.filter {
                 it.severity != StageSafetySeverity.ADVICE
             }, compact = true)

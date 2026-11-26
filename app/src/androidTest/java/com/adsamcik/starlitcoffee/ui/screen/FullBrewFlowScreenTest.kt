@@ -96,16 +96,12 @@ class FullBrewFlowScreenTest {
                 assertTextFits()
             }
             val expectedValue = when (name) {
-                "02-coffee" -> "20 g"
-                "03-start-bloom", "04-bloom", "05-bloom-wait", "06-bloom-ready" -> "60 g"
+                "00-preparation", "04-bloom", "05-bloom-wait", "06-bloom-ready" -> "60 g"
                 "07-pour", "08-paused" -> "340 g"
                 else -> null
             }
             expectedValue?.let { assertFullyVisible(it) }
             if (name == "09-drawdown") rule.onNodeWithText("340 g").assertDoesNotExist()
-            if (name in setOf("00-ready", "01-rinse", "02-coffee", "03-start-bloom")) {
-                rule.onNodeWithText(context.getString(R.string.label_brew_activity_ready)).assertDoesNotExist()
-            }
             save(name + if (large) "-200" else "", renderedDensity, large, runtime)
         }
         fun click(label: Int, expected: Class<out SessionEvent>) {
@@ -116,16 +112,15 @@ class FullBrewFlowScreenTest {
             assertTrue(expected.isInstance(events.last()))
         }
         fun tick(to: Long) { rule.runOnIdle { millis = to; apply(SessionEvent.Tick()) } }
-        capture("00-ready", R.string.action_brew_start_short, 0)
-        click(R.string.action_brew_start_short, SessionEvent.Start::class.java)
-        capture("01-rinse", R.string.action_brew_rinse_done, 0)
-        click(R.string.action_brew_rinse_done, SessionEvent.ManualAdvance::class.java)
-        capture("02-coffee", R.string.action_brew_coffee_added, 1)
-        click(R.string.action_brew_coffee_added, SessionEvent.ManualAdvance::class.java)
-        capture("03-start-bloom", R.string.action_brew_start_short, 2)
-        click(R.string.action_brew_start_short, SessionEvent.Start::class.java)
+        capture("00-preparation", R.string.action_start_timer, 0)
+        assertFullyVisible("20 g")
+        rule.onNodeWithText(context.getString(R.string.action_brew_rinse_done)).assertDoesNotExist()
+        rule.onNodeWithText(context.getString(R.string.action_brew_coffee_added)).assertDoesNotExist()
+        rule.onNodeWithText(context.getString(R.string.label_remaining)).assertDoesNotExist()
+        click(R.string.action_start_timer, SessionEvent.Start::class.java)
         tick(15_000L)
         capture("04-bloom", R.string.action_brew_bloom_done, 2)
+        assertFullyVisible("0:45")
         click(R.string.action_brew_bloom_done, SessionEvent.ManualAdvance::class.java)
         tick(40_000L)
         capture("05-bloom-wait", null, 3)

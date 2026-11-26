@@ -33,7 +33,7 @@ private class SessionTransitionReducer {
         }
 
         val reduction = when (event) {
-            is SessionEvent.Start -> start(state, now)
+            is SessionEvent.Start -> start(state, now, event.preparedFromStageId)
             is SessionEvent.Pause -> pause(state, now)
             is SessionEvent.Resume -> resume(state, now)
             is SessionEvent.SetGuidancePaused -> state.withGuidancePaused(event.paused, now)?.let(::Reduction)
@@ -63,19 +63,35 @@ private class SessionTransitionReducer {
     private fun start(
         state: SessionRuntimeState,
         now: SessionClockReading,
+        preparedFromStageId: StageInstanceId? = null,
     ): Reduction? {
-        if (state.status == BrewSessionStatus.RUNNING && !state.hasPhysicalClockStarted) {
-            if (state.physicalClock?.startStageId != state.currentStage?.instanceId) return null
-            return state.startPhysicalClock(now)?.let(::Reduction)
+        if (preparedFromStageId != null) {
+            val preparation = state.brewClockPreparation()
+                ?.takeIf { it.stages.first().instanceId == preparedFromStageId } ?: return null
+            val activated = if (state.status == BrewSessionStatus.READY) start(state, now) else Reduction(state)
+            return activated?.let { initial ->
+                val effects = initial.effects.toMutableList()
+                var working = initial.state
+                repeat(preparation.stages.size) {
+                    working = completeCurrentStage(working, StageCompletionKind.MANUAL, now, effects, alertOnCompletion = false)
+                }
+                start(working, now)?.let { Reduction(it.state, effects + it.effects) }
+            }
         }
-        if (state.status != BrewSessionStatus.READY) return null
-        val effects = mutableListOf<PendingSessionEffect>()
-        val started = state.copy(
-            status = BrewSessionStatus.RUNNING,
-            updatedAtWallClockMillis = now.wallClockMillis,
-        ).startPhysicalClock(now) ?: return null
-        val activated = activateCurrentStage(started, now, effects)
-        return completeAutomaticStages(activated, now, effects)
+        return when {
+            state.status == BrewSessionStatus.RUNNING && state.isAwaitingPhysicalClockStart() ->
+                state.startPhysicalClock(now)?.let(::Reduction)
+            state.status == BrewSessionStatus.READY -> {
+                val effects = mutableListOf<PendingSessionEffect>()
+                val started = state.copy(
+                    status = BrewSessionStatus.RUNNING,
+                    updatedAtWallClockMillis = now.wallClockMillis,
+                ).startPhysicalClock(now) ?: return null
+                val activated = activateCurrentStage(started, now, effects)
+                completeAutomaticStages(activated, now, effects)
+            }
+            else -> null
+        }
     }
 
     private fun editTimer(
@@ -492,12 +508,13 @@ private class SessionTransitionReducer {
         completionKind: StageCompletionKind,
         now: SessionClockReading,
         effects: MutableList<PendingSessionEffect>,
+        alertOnCompletion: Boolean = true,
     ): SessionRuntimeState {
         val active = activeStageWithProgress(state) ?: return state
         val (index, stage, progress) = active
 
         cancelDeadline(state, stage, "stage_complete", effects)
-        if (stage.definition.alertPolicy.alertOnCompletion) {
+        if (alertOnCompletion && stage.definition.alertPolicy.alertOnCompletion) {
             effects += PendingSessionEffect.StageAlert(
                 effectId = effectId(state, "stage_${stage.instanceId.persistentKey}_completed"),
                 sessionId = state.sessionId,

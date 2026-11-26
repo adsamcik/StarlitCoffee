@@ -18,9 +18,16 @@ import com.adsamcik.starlitcoffee.domain.brewing.BuiltInP1RecipeCatalog
 import com.adsamcik.starlitcoffee.domain.brewing.BuiltInRecipeId
 import com.adsamcik.starlitcoffee.domain.brewing.session.ClockedSessionEngine
 import com.adsamcik.starlitcoffee.domain.brewing.session.MonotonicClock
+import com.adsamcik.starlitcoffee.domain.brewing.session.PendingSessionEffect
+import com.adsamcik.starlitcoffee.domain.brewing.session.SessionClockReading
 import com.adsamcik.starlitcoffee.domain.brewing.session.SessionEvent
+import com.adsamcik.starlitcoffee.domain.brewing.session.SessionEventId
+import com.adsamcik.starlitcoffee.domain.brewing.session.SessionReducer
+import com.adsamcik.starlitcoffee.domain.brewing.session.SessionRuntimeState
 import com.adsamcik.starlitcoffee.domain.brewing.session.StageCompletionMode
+import com.adsamcik.starlitcoffee.domain.brewing.session.StageRunStatus
 import com.adsamcik.starlitcoffee.domain.brewing.session.WallClock
+import com.adsamcik.starlitcoffee.ui.screen.reviewedBrewPreparation
 import com.adsamcik.starlitcoffee.viewmodel.BrewUiState
 import com.adsamcik.starlitcoffee.viewmodel.ReviewedGuideStartFactory
 import java.io.File
@@ -83,6 +90,56 @@ class ReviewedMethodGuideTest {
         assertTrue(chemex.safetyForStep("serve").any { it.contains("washing") })
         val espresso = guides.first { it.methodId == "espresso" }
         assertTrue(espresso.safetyForStep("start_shot").any { it.contains("Never unlock") })
+    }
+
+    @Test
+    fun `Pulsar shows both quantities and starts its first-water clock in one action`() {
+        val guide = guides.single { it.methodId == "pulsar" }
+        val request = ReviewedGuideStartFactory.create(guide, BrewUiState(), null)
+        val source = resolveBrewSessionContentSource(request.recipe, request.stagePlan.stages.map { it.definition },
+            gate, DurableBrewSessionGuidancePreferences())
+        val ready = SessionRuntimeState.create(request.sessionId, request.stagePlan).copy(physicalClock = request.physicalClock)
+        val openedFromLearn = SessionReducer.reduce(ready, SessionEvent.Start(), SessionClockReading(1_000L, 1_000L)).state
+        listOf(ready, openedFromLearn).forEach { before ->
+            val preparation = requireNotNull(reviewedBrewPreparation(request.recipe, before, source))
+            assertEquals(20.0, preparation.coffee.minimumGrams, 0.0)
+            assertEquals(60.0, preparation.firstPour.minimumGrams, 0.0)
+            assertFalse(before.hasPhysicalClockStarted)
+            val event = SessionEvent.Start(SessionEventId("start-prepared"), preparedFromStageId = preparation.stageId)
+            val start = SessionClockReading(10_000L, 10_000L)
+            val result = SessionReducer.reduce(before, event, start)
+            val started = result.state
+            assertEquals(request.physicalClock?.startStageId, started.currentStage?.instanceId)
+            assertEquals(listOf(StageRunStatus.COMPLETED, StageRunStatus.COMPLETED, StageRunStatus.ACTIVE),
+                started.stageProgress.take(3).map { it.status })
+            assertEquals(10_000L, started.startedAtWallClockMillis)
+            assertEquals(0L, started.totalActiveElapsedMillis)
+            assertEquals(before.revision + 1, started.revision)
+            assertTrue(result.effects.none { it is PendingSessionEffect.StageAlert })
+            assertNull(reviewedBrewPreparation(request.recipe, started, source))
+            assertTrue(SessionReducer.reduce(started, event, start).wasIgnored)
+        }
+    }
+
+    @Test
+    fun `Chemex keeps separate handling warnings and combines only the remaining dose and start`() {
+        val guide = guides.single { it.methodId == "chemex" }
+        val request = ReviewedGuideStartFactory.create(guide, BrewUiState(), null)
+        val source = resolveBrewSessionContentSource(request.recipe, request.stagePlan.stages.map { it.definition },
+            gate, DurableBrewSessionGuidancePreferences())
+        val ready = SessionRuntimeState.create(request.sessionId, request.stagePlan).copy(physicalClock = request.physicalClock)
+        val now = SessionClockReading(1_000L, 1_000L)
+        val prepare = SessionReducer.reduce(ready, SessionEvent.Start(), now).state
+        val rinse = SessionReducer.reduce(prepare, SessionEvent.ManualAdvance(), now).state
+        assertNull(reviewedBrewPreparation(request.recipe, prepare, source))
+        assertNull(reviewedBrewPreparation(request.recipe, rinse, source))
+        val dose = SessionReducer.reduce(rinse, SessionEvent.ManualAdvance(), now).state
+        val combined = requireNotNull(reviewedBrewPreparation(request.recipe, dose, source))
+        assertEquals(30.0, combined.coffee.minimumGrams, 0.0)
+        assertEquals(90.0, combined.firstPour.minimumGrams, 0.0)
+        assertTrue(combined.warnings.isNotEmpty())
+        val stale = SessionEvent.Start(preparedFromStageId = requireNotNull(rinse.currentStage).instanceId)
+        assertTrue(SessionReducer.reduce(dose, stale, now).wasIgnored)
     }
 
     @Test

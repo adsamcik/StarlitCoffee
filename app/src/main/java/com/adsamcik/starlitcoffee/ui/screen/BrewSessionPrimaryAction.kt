@@ -8,6 +8,7 @@ import com.adsamcik.starlitcoffee.domain.brewing.StageContentId
 import com.adsamcik.starlitcoffee.domain.brewing.session.BrewStageAction
 import com.adsamcik.starlitcoffee.domain.brewing.session.SessionEvent
 import com.adsamcik.starlitcoffee.domain.brewing.session.SessionEventId
+import com.adsamcik.starlitcoffee.domain.brewing.session.StageInstanceId
 import com.adsamcik.starlitcoffee.ui.guidance.liveSourceConfirmationAction
 import com.adsamcik.starlitcoffee.ui.session.ActiveBrewSessionPresentation
 import com.adsamcik.starlitcoffee.ui.session.BrewSessionActionAvailability
@@ -55,14 +56,16 @@ internal fun BrewSessionPrimaryActionBar(
     isDispatching: Boolean,
     onDispatch: (SessionEvent) -> Unit,
     equipmentProfileId: String? = null,
+    preparedStageId: StageInstanceId? = null,
     backgroundBrews: @Composable () -> Unit = {},
 ) {
     val actions = presentation.actions
     val paused = actions.canResume
     val toggle = if (paused) BrewSessionPrimaryAction.RESUME else BrewSessionPrimaryAction.PAUSE
     val onToggle: (() -> Unit)? = if (actions.canPause || paused) ({ onDispatch(toggle.event()) }) else null
-    val hasStepConfirmation = actions.canManualAdvance && !actions.canFinish
+    val hasStepConfirmation = preparedStageId == null && actions.canManualAdvance && !actions.canFinish
     val primary = when {
+        preparedStageId != null -> R.string.action_start_timer
         action == BrewSessionPrimaryAction.START -> R.string.action_brew_start_short
         hasStepConfirmation -> brewStepConfirmationLabel(
             presentation.currentStage?.action, presentation.currentStage?.contentId, equipmentProfileId)
@@ -72,7 +75,7 @@ internal fun BrewSessionPrimaryActionBar(
     val primaryAction = if (hasStepConfirmation) BrewSessionPrimaryAction.COMPLETE_STEP else action
     CenteredBrewActions(
         primaryLabel = primary?.let { stringResource(it) },
-        onPrimary = primary?.let { { onDispatch(primaryAction.event()) } },
+        onPrimary = primary?.let { { onDispatch(primaryAction.event(preparedStageId)) } },
         onToggle = onToggle,
         paused = paused,
         finishLabel = if (actions.canFinish && primary == null) stringResource(
@@ -83,10 +86,10 @@ internal fun BrewSessionPrimaryActionBar(
     )
 }
 
-internal fun BrewSessionPrimaryAction.event(): SessionEvent {
+internal fun BrewSessionPrimaryAction.event(preparedStageId: StageInstanceId? = null): SessionEvent {
     val eventId = SessionEventId("ui:" + UUID.randomUUID())
     return when (this) {
-        BrewSessionPrimaryAction.START -> SessionEvent.Start(eventId)
+        BrewSessionPrimaryAction.START -> SessionEvent.Start(eventId, preparedFromStageId = preparedStageId)
         BrewSessionPrimaryAction.RESUME -> SessionEvent.Resume(eventId)
         BrewSessionPrimaryAction.COMPLETE_STEP -> SessionEvent.ManualAdvance(eventId)
         BrewSessionPrimaryAction.FINISH -> SessionEvent.Finish(eventId)

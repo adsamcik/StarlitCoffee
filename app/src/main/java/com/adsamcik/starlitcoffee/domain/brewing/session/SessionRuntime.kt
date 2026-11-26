@@ -257,7 +257,11 @@ interface LongSessionWorkCanceller {
 sealed interface SessionEvent {
     val eventId: SessionEventId?
 
-    data class Start(override val eventId: SessionEventId? = null) : SessionEvent
+    data class Start(
+        override val eventId: SessionEventId? = null,
+        /** When present, this tap also confirms prep beginning at the indicated stage. */
+        val preparedFromStageId: StageInstanceId? = null,
+    ) : SessionEvent
 
     data class Pause(override val eventId: SessionEventId? = null) : SessionEvent
 
