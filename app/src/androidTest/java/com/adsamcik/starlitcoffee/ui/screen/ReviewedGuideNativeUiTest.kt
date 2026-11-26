@@ -7,17 +7,22 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.platform.app.InstrumentationRegistry
 import com.adsamcik.starlitcoffee.R
 import com.adsamcik.starlitcoffee.data.brewing.guides.ReviewedMethodGuideLibrary
+import com.adsamcik.starlitcoffee.domain.brewing.BrewerProfileId
+import com.adsamcik.starlitcoffee.domain.brewing.BuiltInRecipeId
 import com.adsamcik.starlitcoffee.navigation.reviewedLearningProfiles
 import com.adsamcik.starlitcoffee.ui.guidance.learnResolution
 import com.adsamcik.starlitcoffee.ui.guidance.BuiltInInstructionAssetCatalog
+import com.adsamcik.starlitcoffee.ui.brewerprofile.P1BrewerProfileSetupStateFactory
 import com.adsamcik.starlitcoffee.ui.theme.StarlitCoffeeTheme
 import java.io.File
 import org.junit.Assert.*
@@ -40,9 +45,46 @@ class ReviewedGuideNativeUiTest {
             LearningLibraryScreen(profiles, LearningLibraryAvailability.AVAILABLE,
                 onOpenGuide = { _, guide -> selected = guide.stableId }, onBack = {})
         } }
-        rule.onNodeWithText(guides.first().name).performScrollTo().performClick()
+        rule.onNodeWithText(guides.first().name).assertIsDisplayed()
+        rule.onNodeWithText(guides.first().methodName).assertHasClickAction().performClick()
         rule.runOnIdle { assertEquals(guides.first().id, selected) }
         save("reviewed-native-library")
+    }
+
+    @Test fun multipleRecipesRemainDirectlyTappableAfterRestoringTheLargeTextLibrary() {
+        val officialId = BuiltInRecipeId("v60_official_15_250")
+        val raoId = BuiltInRecipeId("v60_rao_20_330")
+        val exact = P1BrewerProfileSetupStateFactory.create(
+            visibleProfileIds = setOf(BrewerProfileId("v60_02")),
+            executableRecipeIds = setOf(officialId, raoId),
+        ).profiles.map { it.toLearningLibraryProfile() }
+        val profiles = reviewedLearningProfiles(guides, exact)
+        val restoration = StateRestorationTester(rule)
+        val opened = mutableListOf<String>()
+        restoration.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                StarlitCoffeeTheme(darkTheme = true, dynamicColor = false) {
+                    LearningLibraryScreen(profiles, LearningLibraryAvailability.AVAILABLE,
+                        onOpenGuide = { _, guide -> opened += guide.stableId }, onBack = {}, modifier = Modifier.width(320.dp))
+                }
+            }
+        }
+        val raoLabel = splitLearningRecipeLabel(context.getString(R.string.recipe_p1_v60_rao_20_330))
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(raoLabel.title))
+        rule.onNodeWithText(raoLabel.title).assertHasClickAction().assertIsDisplayed()
+        val detailLayouts = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithText(requireNotNull(raoLabel.details), useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(detailLayouts) }
+        assertTrue(detailLayouts.isNotEmpty() && detailLayouts.none { it.hasVisualOverflow })
+        save("reviewed-native-library-200-dark")
+
+        restoration.emulateSavedInstanceStateRestore()
+        rule.onNodeWithText(raoLabel.title).assertIsDisplayed().performClick()
+        val officialLabel = splitLearningRecipeLabel(context.getString(R.string.recipe_p1_v60_official_15_250))
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(officialLabel.title))
+        rule.onNodeWithText(officialLabel.title).performClick()
+        rule.runOnIdle { assertEquals(listOf(raoId.value, officialId.value), opened) }
     }
 
     @Test fun volumeGuideAt200PercentRetainsUntimedReaderAndPostFillClockOrigin() {

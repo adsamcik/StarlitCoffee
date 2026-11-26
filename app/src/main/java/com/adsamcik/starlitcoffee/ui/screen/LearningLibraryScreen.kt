@@ -6,43 +6,48 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.adsamcik.starlitcoffee.R
 import com.adsamcik.starlitcoffee.data.brewing.guides.ReviewedMethodGuide
 import com.adsamcik.starlitcoffee.domain.brewing.BrewerProfileId
 import com.adsamcik.starlitcoffee.domain.brewing.BuiltInP1RecipeDefinition
+import com.adsamcik.starlitcoffee.domain.brewing.BuiltinBrewingCatalog
 import com.adsamcik.starlitcoffee.ui.brewerprofile.P1BrewerProfileSetupOption
 
 private val LearningContentMaxWidth = 720.dp
@@ -111,6 +116,11 @@ internal fun P1BrewerProfileSetupOption.toLearningLibraryProfile():
         guides = recipes.map { recipe -> LearningLibraryGuideOption.ExactRecipe(recipe) },
     )
 
+internal fun groupLearningProfiles(profiles: List<LearningLibraryProfileOption>): Map<String, List<LearningLibraryProfileOption>> =
+    profiles.filter { it.guides.isNotEmpty() }.groupBy { profile ->
+        BuiltinBrewingCatalog.instance.findBrewerProfile(profile.profileId)?.familyId?.value ?: profile.profileId.value
+    }
+
 /**
  * Timer-free entry point for exact, illustrated brewing knowledge.
  *
@@ -126,12 +136,11 @@ internal fun LearningLibraryScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val profileGroups = profiles.groupBy { profile ->
-        com.adsamcik.starlitcoffee.domain.brewing.BuiltinBrewingCatalog.instance.findBrewerProfile(profile.profileId)
-            ?.familyId?.value ?: profile.profileId.value
-    }
+    val profileGroups = remember(profiles) { groupLearningProfiles(profiles) }
+    val listState = rememberLazyListState()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
                 title = {
@@ -148,6 +157,7 @@ internal fun LearningLibraryScreen(
                         )
                     }
                 },
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { innerPadding ->
@@ -160,14 +170,19 @@ internal fun LearningLibraryScreen(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .widthIn(max = LearningContentMaxWidth)
-                    .fillMaxWidth()
-                    .fillMaxHeight(),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .fillMaxSize(),
+                state = listState,
+                contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (availability != LearningLibraryAvailability.AVAILABLE || profiles.isEmpty()) {
+                if (availability != LearningLibraryAvailability.AVAILABLE || profileGroups.isEmpty()) {
                     item(key = "learning_availability") {
-                        LearningAvailabilityMessage()
+                        Text(
+                            text = stringResource(R.string.msg_brew_guidance_unavailable),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 20.dp),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 } else {
                     profileGroups.forEach { (group, groupedProfiles) ->
@@ -178,7 +193,7 @@ internal fun LearningLibraryScreen(
                             items = groupedProfiles,
                             key = { profile -> profile.profileId.value },
                         ) { profile ->
-                            LearningProfileCard(
+                            LearningProfileEntry(
                                 profile = profile,
                                 onOpenGuide = { guide -> onOpenGuide(profile, guide) },
                             )
@@ -192,89 +207,57 @@ internal fun LearningLibraryScreen(
 
 @Composable
 private fun LearningMethodSectionHeader(profile: LearningLibraryProfileOption) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = localizedMethodFamilyName(
-                profileId = profile.profileId,
-                fallback = profile.methodFamilyName,
-            ),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.outlineVariant,
-        )
-    }
+    Text(
+        text = localizedMethodFamilyName(profile.profileId, profile.methodFamilyName),
+        modifier = Modifier.padding(start = 12.dp, top = 16.dp, end = 12.dp).semantics { heading() },
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+    )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LearningAvailabilityMessage() {
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.msg_brew_guidance_unavailable),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun LearningProfileCard(
+private fun LearningProfileEntry(
     profile: LearningLibraryProfileOption,
     onOpenGuide: (LearningLibraryGuideOption) -> Unit,
 ) {
-    ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+    val name = localizedProfileName(profile.profileId, profile.displayName)
+    val onlyGuide = profile.guides.singleOrNull()
+    if (onlyGuide != null) {
+        val label = learningRecipeLabel(onlyGuide)
+        val supporting = listOfNotNull(label.title.takeUnless { it.equals(name, ignoreCase = true) }, label.details)
+            .joinToString(RECIPE_LABEL_SEPARATOR).takeIf(String::isNotEmpty)
+        LearningGuideRow(
+            title = name,
+            supporting = supporting,
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            leading = { LearningBrewerMark(profile.profileId) },
+            onClick = { onOpenGuide(onlyGuide) },
+        )
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BrewerProfileIconBadge(profile = profile)
-                Text(
-                    text = localizedProfileName(
-                        profileId = profile.profileId,
-                        fallback = profile.displayName,
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() },
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            profile.guides.forEach { guide ->
-                LearningRecipeRow(
-                    guide = guide,
+            LearningBrewerMark(profile.profileId)
+            Text(
+                text = name,
+                modifier = Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            profile.guides.forEachIndexed { index, guide ->
+                val label = learningRecipeLabel(guide)
+                LearningGuideRow(
+                    title = label.title,
+                    supporting = label.details,
+                    shapes = ListItemDefaults.segmentedShapes(index, profile.guides.size),
                     onClick = { onOpenGuide(guide) },
                 )
             }
@@ -283,118 +266,48 @@ private fun LearningProfileCard(
 }
 
 @Composable
-private fun BrewerProfileIconBadge(profile: LearningLibraryProfileOption) {
-    val kind = brewerProfileIconKind(profile.profileId)
-    val containerColor = when (kind) {
-        BrewerProfileIconKind.CONE,
-        BrewerProfileIconKind.WEDGE,
-        BrewerProfileIconKind.SINGLE_CUP_MACHINE,
-        -> MaterialTheme.colorScheme.primaryContainer
-        BrewerProfileIconKind.FLAT_BOTTOM,
-        BrewerProfileIconKind.CARAFE,
-        BrewerProfileIconKind.PHIN,
-        -> MaterialTheme.colorScheme.secondaryContainer
-        BrewerProfileIconKind.IMMERSION,
-        BrewerProfileIconKind.CEZVE,
-        BrewerProfileIconKind.BATCH_MACHINE,
-        BrewerProfileIconKind.PULSAR,
-        -> MaterialTheme.colorScheme.tertiaryContainer
-    }
-    val contentColor = when (kind) {
-        BrewerProfileIconKind.CONE,
-        BrewerProfileIconKind.WEDGE,
-        BrewerProfileIconKind.SINGLE_CUP_MACHINE,
-        -> MaterialTheme.colorScheme.onPrimaryContainer
-        BrewerProfileIconKind.FLAT_BOTTOM,
-        BrewerProfileIconKind.CARAFE,
-        BrewerProfileIconKind.PHIN,
-        -> MaterialTheme.colorScheme.onSecondaryContainer
-        BrewerProfileIconKind.IMMERSION,
-        BrewerProfileIconKind.CEZVE,
-        BrewerProfileIconKind.BATCH_MACHINE,
-        BrewerProfileIconKind.PULSAR,
-        -> MaterialTheme.colorScheme.onTertiaryContainer
-    }
+private fun LearningBrewerMark(profileId: BrewerProfileId) {
     Surface(
-        modifier = Modifier.size(68.dp),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = containerColor,
-        contentColor = contentColor,
+        modifier = Modifier.size(44.dp),
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            BrewerProfileIcon(
-                profileId = profile.profileId,
-                modifier = Modifier.size(52.dp),
-            )
+            BrewerProfileIcon(profileId, Modifier.size(32.dp))
         }
     }
 }
 
 @Composable
-private fun LearningRecipeRow(
-    guide: LearningLibraryGuideOption,
-    onClick: () -> Unit,
-) {
-    val guideName = when (guide) {
+private fun learningRecipeLabel(guide: LearningLibraryGuideOption): LearningRecipeLabelParts = splitLearningRecipeLabel(
+    when (guide) {
         is LearningLibraryGuideOption.ExactRecipe -> exactRecipeName(guide.recipe.id)
         is LearningLibraryGuideOption.Standalone -> stringResource(guide.labelRes)
         is LearningLibraryGuideOption.Reviewed -> guide.guide.name
-    }
-    val label = splitLearningRecipeLabel(guideName)
-    Surface(
+    },
+)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LearningGuideRow(
+    title: String,
+    supporting: String?,
+    shapes: ListItemShapes,
+    leading: (@Composable () -> Unit)? = null,
+    onClick: () -> Unit,
+) {
+    SegmentedListItem(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        shapes = shapes,
+        modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
+        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        leadingContent = leading,
+        supportingContent = supporting?.let { text -> { Text(text) } },
+        trailingContent = {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(20.dp))
+        },
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                modifier = Modifier
-                    .width(5.dp)
-                    .height(38.dp),
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.primary,
-            ) {}
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                Text(
-                    text = label.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                label.details?.let { details ->
-                    Text(
-                        text = details,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            Surface(
-                modifier = Modifier.size(40.dp),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-            }
-        }
+        Text(title, fontWeight = FontWeight.SemiBold)
     }
 }

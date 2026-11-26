@@ -7,29 +7,6 @@ import org.junit.Test
 
 class LearningLibrarySelectorPolicyTest {
     @Test
-    fun `every packaged brewer receives its intended silhouette`() {
-        val expected = mapOf(
-            "v60_02" to BrewerProfileIconKind.CONE,
-            "v60_unspecified" to BrewerProfileIconKind.CONE,
-            "manual_wave_185" to BrewerProfileIconKind.FLAT_BOTTOM,
-            "manual_wedge_generic" to BrewerProfileIconKind.WEDGE,
-            "manual_thick_paper_carafe" to BrewerProfileIconKind.CARAFE,
-            "manual_conical_generic" to BrewerProfileIconKind.CONE,
-            "clever_style" to BrewerProfileIconKind.IMMERSION,
-            "hario_switch" to BrewerProfileIconKind.IMMERSION,
-            "cezve_generic" to BrewerProfileIconKind.CEZVE,
-            "automatic_batch_generic" to BrewerProfileIconKind.BATCH_MACHINE,
-            "automatic_single_cup_generic" to BrewerProfileIconKind.SINGLE_CUP_MACHINE,
-            "vietnamese_phin" to BrewerProfileIconKind.PHIN,
-            "pulsar_standard" to BrewerProfileIconKind.PULSAR,
-        )
-
-        expected.forEach { (profileId, iconKind) ->
-            assertEquals(iconKind, brewerProfileIconKind(BrewerProfileId(profileId)))
-        }
-    }
-
-    @Test
     fun `packaged brewers use the accepted recognition family`() {
         val expected = mapOf(
             "v60_02" to R.drawable.equipment_v60,
@@ -58,23 +35,18 @@ class LearningLibrarySelectorPolicyTest {
     }
 
     @Test
-    fun `related brewers remain grouped under one readable method heading`() {
-        assertEquals(
-            BrewerMethodGroup.MANUAL_GRAVITY,
-            brewerMethodGroup(BrewerProfileId("manual_wave_185")),
+    fun `library groups available brewers by method without creating empty sections`() {
+        fun profile(id: String) = LearningLibraryProfileOption(
+            profileId = BrewerProfileId(id),
+            displayName = id,
+            methodFamilyName = "Fixture",
+            guides = listOf(LearningLibraryGuideOption.Standalone(id, R.string.screen_learning_title)),
         )
-        assertEquals(
-            BrewerMethodGroup.STEEP_AND_RELEASE,
-            brewerMethodGroup(BrewerProfileId("hario_switch")),
-        )
-        assertEquals(
-            BrewerMethodGroup.AUTOMATIC,
-            brewerMethodGroup(BrewerProfileId("automatic_single_cup_generic")),
-        )
-        assertEquals(
-            BrewerMethodGroup.VALVE_CONTROLLED,
-            brewerMethodGroup(BrewerProfileId("pulsar_standard")),
-        )
+        val wave = profile("manual_wave_185")
+        val v60 = profile("v60_02")
+        val switch = profile("hario_switch")
+        val empty = profile("pulsar_standard").copy(guides = emptyList())
+        assertEquals(listOf(listOf(wave, v60), listOf(switch)), groupLearningProfiles(listOf(wave, switch, empty, v60)).values.toList())
     }
 
     @Test
