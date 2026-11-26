@@ -5,6 +5,8 @@
     <string name="format_brew_stage_progress">Step %1$d of %2$d</string>
     <string name="label_elapsed">Elapsed</string>
     <string name="label_remaining">Remaining</string>
+    <string name="label_brew_remaining_paused">Remaining · paused</string>
+    <string name="label_brew_wait_before_continuing">Wait before continuing</string>
     <string name="label_measured_amount">Measured amount (g)</string>
     <string name="action_brew_prepare">Prepare</string>
     <string name="action_brew_rinse">Rinse</string>

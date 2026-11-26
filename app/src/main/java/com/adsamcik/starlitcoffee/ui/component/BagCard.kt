@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CardDefaults
@@ -33,6 +34,7 @@ import com.adsamcik.starlitcoffee.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
+import com.adsamcik.starlitcoffee.ui.util.PresetIcon
 import com.adsamcik.starlitcoffee.util.CoffeeBagInsights
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -85,12 +87,19 @@ fun BagCard(
                 enter = fadeIn() + scaleIn(initialScale = 0.85f),
                 exit = fadeOut() + scaleOut(targetScale = 0.85f),
             ) {
-                Text(
-                    text = "☕ Brew this next",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val color = MaterialTheme.colorScheme.onSecondaryContainer
+                    PresetIcon("cappuccino", contentDescription = null, modifier = Modifier.size(18.dp), tint = color)
+                    Text(
+                        text = stringResource(R.string.label_brew_this_next),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = color,
+                    )
+                }
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),

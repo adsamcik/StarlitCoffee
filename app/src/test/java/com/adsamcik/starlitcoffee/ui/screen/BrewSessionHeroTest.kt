@@ -127,16 +127,24 @@ class BrewSessionHeroTest {
     }
 
     @Test
-    fun `only a wait represented by the bloom clock loses its duplicate explanation`() {
-        val matching = runtime(totalElapsed = 40_001L, stageElapsed = 40_001L,
-            advanceConstraint = StageAdvanceConstraint(notBeforeBrewElapsedMillis = 60_000L))
-        assertTrue(bloomWaitIsAlreadyShown(presentation(matching), matching))
-        val different = runtime(totalElapsed = 40_000L, stageElapsed = 20_000L,
-            completion = StageCompletionMode.Countdown(30_000L),
-            advanceConstraint = StageAdvanceConstraint(notBeforeBrewElapsedMillis = 60_000L))
-        assertFalse(bloomWaitIsAlreadyShown(presentation(different), different))
-        assertFalse(bloomWaitIsAlreadyShown(presentation(matching).copy(isPhysicalOriginKnown = false), matching))
-        assertFalse(bloomWaitIsAlreadyShown(presentation(matching), null))
+    fun `manual steep countdown covers both advance constraints`() {
+        val gate = StageAdvanceConstraint(notBeforeStageElapsedMillis = 40_000L, notBeforeBrewElapsedMillis = 90_000L)
+        val waiting = presentation(runtime(bloomAction = BrewStageAction.STEEP,
+            totalElapsed = 70_000L, stageElapsed = 5_000L, advanceConstraint = gate))
+        val ready = presentation(runtime(bloomAction = BrewStageAction.STEEP,
+            totalElapsed = 105_000L, stageElapsed = 40_000L, advanceConstraint = gate))
+        assertEquals(35_000L, brewAdvanceWaitMillis(waiting))
+        assertNull(brewAdvanceWaitMillis(ready))
+        assertNull(brewAdvanceWaitMillis(waiting.copy(isPhysicalOriginKnown = false)))
+        assertNull(brewAdvanceWaitMillis(waiting.copy(hasPhysicalClockStarted = false)))
+    }
+
+    @Test
+    fun `remaining time reaches zero only at the deadline`() {
+        assertEquals(21L, brewCountdownSeconds(20_001L))
+        assertEquals(20L, brewCountdownSeconds(20_000L))
+        assertEquals(1L, brewCountdownSeconds(1L))
+        assertEquals(0L, brewCountdownSeconds(0L))
     }
 
     private fun presentation(runtime: SessionRuntimeState) =

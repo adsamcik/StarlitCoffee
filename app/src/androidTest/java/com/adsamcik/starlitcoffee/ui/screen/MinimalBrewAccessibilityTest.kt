@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
@@ -65,6 +66,7 @@ import com.adsamcik.starlitcoffee.ui.guidance.PulsarLearnGuideCatalog
 import com.adsamcik.starlitcoffee.ui.guidance.ResolvedBrewGuidanceContent
 import com.adsamcik.starlitcoffee.ui.session.ActiveBrewSessionPresentation
 import com.adsamcik.starlitcoffee.ui.session.BrewStageCompletionPresentation
+import com.adsamcik.starlitcoffee.ui.session.BrewStageAdvanceConstraintPresentation
 import com.adsamcik.starlitcoffee.ui.session.CurrentBrewStagePresentation
 import com.adsamcik.starlitcoffee.ui.session.BrewActivityPresentation
 import com.adsamcik.starlitcoffee.ui.session.BrewActivityState
@@ -375,5 +377,37 @@ class MinimalBrewAccessibilityTest {
         rule.onNodeWithText(context.getString(R.string.format_brew_activity_minutes, 1L, 0L)).assertIsDisplayed()
         rule.onNodeWithContentDescription(context.getString(R.string.cd_bloom_animation)).assertDoesNotExist()
         assertTextFits()
+    }
+
+    @Test
+    fun manualSteepShowsOneCountdownUntilItIsReadyAt200Percent() {
+        val remaining = mutableLongStateOf(1L)
+        val stage = CurrentBrewStagePresentation(StageInstanceId(StageId("steep"), 1),
+            BrewStageAction.STEEP, StageContentId("steep"), null, false, StageRunStatus.ACTIVE,
+            45_000L, BrewStageCompletionPresentation.Manual, safetyMessages = emptyList())
+        rule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                StarlitCoffeeTheme(dynamicColor = false, darkTheme = true) {
+                    Surface(Modifier.width(320.dp)) {
+                        val timedStage = stage.copy(advanceConstraint = BrewStageAdvanceConstraintPresentation(
+                            stageRemainingMillis = remaining.longValue, brewRemainingMillis = 0L))
+                        BrewSessionContent(presentation().copy(currentStage = timedStage, totalActiveElapsedMillis = 45_000L),
+                            completedLogId = null, isDispatching = false, onDispatch = {},
+                            liveContent = LiveBrewContent(), runtime = null, bloomSpritesheetId = null)
+                    }
+                }
+            }
+        }
+        val wait = rule.onNodeWithText(context.getString(R.string.label_brew_wait_before_continuing))
+        val elapsed = rule.onNodeWithText(context.getString(R.string.label_elapsed))
+        wait.assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.format_brew_activity_minutes, 0L, 1L)).assertIsDisplayed()
+        elapsed.assertDoesNotExist()
+        assertTextFits()
+
+        rule.runOnIdle { remaining.longValue = 0L }
+        wait.assertDoesNotExist()
+        elapsed.assertIsDisplayed()
     }
 }

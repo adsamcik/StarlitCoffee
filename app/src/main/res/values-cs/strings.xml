@@ -215,6 +215,7 @@
     <string name="msg_favorites_subtitle">Zopakujte si oblíbené přípravy</string>
     <string name="label_your_beans">Vaše zrnka</string>
     <string name="msg_beans_subtitle">Čerstvost, zásoby a co připravit příště</string>
+    <string name="label_brew_this_next">Doporučeno k přípravě</string>
     <string name="msg_settings_subtitle">Metody, mlýnek a předvolby</string>
 
     <!-- Barcode Scanner Screen -->

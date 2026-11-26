@@ -5,6 +5,8 @@
     <string name="format_brew_stage_progress">Krok %1$d z %2$d</string>
     <string name="label_elapsed">Uplynulo</string>
     <string name="label_remaining">Zbývá</string>
+    <string name="label_brew_remaining_paused">Zbývá · pozastaveno</string>
+    <string name="label_brew_wait_before_continuing">Počkejte před dalším krokem</string>
     <string name="label_measured_amount">Naměřené množství (g)</string>
     <string name="action_brew_prepare">Připravit</string>
     <string name="action_brew_rinse">Propláchnout</string>

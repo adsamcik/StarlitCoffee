@@ -352,7 +352,7 @@ fun BrewSessionScreen(
     val expiredAutomaticStageId = (presentation as? ActiveBrewSessionPresentation.Available)
         ?.takeIf { it.status == BrewSessionStatus.RUNNING }
         ?.currentStage
-        ?.takeIf { stage -> stage.completion.isAutomaticDeadlineReached() }
+        ?.takeIf { stage -> stage.advanceConstraint.isSatisfied && stage.completion.isAutomaticDeadlineReached() }
         ?.stageInstanceId
     LaunchedEffect(expiredAutomaticStageId, dispatching) {
         if (expiredAutomaticStageId == null) {
@@ -643,8 +643,10 @@ private fun BrewSessionPictureInPictureContent(
                 )
                 return@Column
             }
-            val remainingMillis = stage?.completion?.remainingMillis()
-            val time = remainingMillis?.let(::formatDuration)
+            val remainingMillis = stage?.completion?.remainingMillis()?.let { stageRemaining ->
+                maxOf(stageRemaining, brewAdvanceWaitMillis(presentation) ?: 0L)
+            }
+            val time = remainingMillis?.let { formatDuration(it, roundUp = true) }
                 ?: formatDuration(presentation.totalActiveElapsedMillis)
             Text(
                 text = time,
@@ -744,7 +746,7 @@ internal fun BrewSessionContent(
                 it.severity != StageSafetySeverity.ADVICE
             }, compact = true)
             stage?.let { BrewSessionStageCard(it, isDispatching, onDispatch,
-                showAdvanceConstraint = !bloomWaitIsAlreadyShown(presentation, runtime)) }
+                showAdvanceConstraint = brewAdvanceWaitMillis(presentation) == null) }
             if (presentation.userTimerRemainingMillis == 0L) {
                 Text(stringResource(R.string.msg_brew_reminder_reached), style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -797,7 +799,7 @@ private fun BrewSessionStageCard(
                                 Text(
                                     stringResource(
                                         R.string.format_brew_stage_wait_before_next,
-                                        formatDuration(remaining),
+                                        formatDuration(remaining, roundUp = true),
                                     ),
                                 )
                             }
@@ -807,7 +809,7 @@ private fun BrewSessionStageCard(
                                 Text(
                                     stringResource(
                                         R.string.format_brew_clock_wait_before_next,
-                                        formatDuration(remaining),
+                                        formatDuration(remaining, roundUp = true),
                                     ),
                                 )
                             }
@@ -1059,8 +1061,9 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-private fun formatDuration(millis: Long): String {
-    val seconds = (millis.coerceAtLeast(0L) / MILLIS_PER_SECOND).coerceAtMost(Int.MAX_VALUE.toLong())
+private fun formatDuration(millis: Long, roundUp: Boolean = false): String {
+    val seconds = (if (roundUp) brewCountdownSeconds(millis) else millis.coerceAtLeast(0L) / MILLIS_PER_SECOND)
+        .coerceAtMost(Int.MAX_VALUE.toLong())
     return if (seconds >= 3_600L) String.format(Locale.getDefault(), "%d:%02d:%02d", seconds / 3_600L,
         seconds % 3_600L / SECONDS_PER_MINUTE, seconds % SECONDS_PER_MINUTE)
     else String.format(Locale.getDefault(), "%d:%02d", seconds / SECONDS_PER_MINUTE, seconds % SECONDS_PER_MINUTE)

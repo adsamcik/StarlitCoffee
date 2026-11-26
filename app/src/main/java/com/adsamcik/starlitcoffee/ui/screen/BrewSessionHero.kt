@@ -38,7 +38,7 @@ internal fun BrewSessionHero(
         countdownSeconds = if (completed) 0 else null,
     )
     val clockKnown = presentation.hasPhysicalClockStarted && presentation.isPhysicalOriginKnown
-    val remaining = if (clockKnown && !completed) {
+    val stageRemaining = if (clockKnown && !completed) {
         when (val completion = presentation.currentStage?.completion) {
             is BrewStageCompletionPresentation.Countdown -> completion.remainingMillis
             is BrewStageCompletionPresentation.ElapsedRange -> completion.maximumRemainingMillis
@@ -46,6 +46,9 @@ internal fun BrewSessionHero(
                 .takeIf { presentation.currentStage?.action == BrewStageAction.BLOOM }
         }
     } else null
+    val advanceWait = brewAdvanceWaitMillis(presentation)
+    val showAdvanceWait = advanceWait != null && (stageRemaining == null || advanceWait > stageRemaining)
+    val remaining = if (showAdvanceWait) advanceWait else stageRemaining
     val elapsed = brewHeroDuration(presentation.totalActiveElapsedMillis)
     val clock = when {
         !presentation.hasPhysicalClockStarted -> null
@@ -54,17 +57,19 @@ internal fun BrewSessionHero(
         else -> CenteredBrewValue(
             stringResource(when {
                 completed -> R.string.label_brew_time
+                remaining != null && presentation.status == BrewSessionStatus.PAUSED -> R.string.label_brew_remaining_paused
+                showAdvanceWait -> R.string.label_brew_wait_before_continuing
                 remaining != null -> R.string.label_remaining
                 presentation.status == BrewSessionStatus.PAUSED -> R.string.label_brew_elapsed_paused
                 else -> R.string.label_elapsed
-            }), brewHeroDuration(remaining ?: presentation.totalActiveElapsedMillis))
+            }), remaining?.let { brewHeroDuration(it, roundUp = true) } ?: elapsed)
     }
     val currentTarget = target.takeUnless { completed }
     val mainTarget = currentTarget.takeIf { remaining == null && (promoteTarget || !presentation.hasPhysicalClockStarted) }
     val secondary = when {
         mainTarget != null && !presentation.isPhysicalOriginKnown -> clock
         currentTarget != null && mainTarget == null -> centeredBrewTargetValue(currentTarget)
-        clockKnown && (mainTarget != null || remaining != null) ->
+        clockKnown && (mainTarget != null || (stageRemaining != null && !showAdvanceWait)) ->
             CenteredBrewValue(stringResource(if (presentation.status == BrewSessionStatus.PAUSED)
                 R.string.label_brew_elapsed_paused else R.string.label_elapsed), elapsed)
         else -> null
@@ -78,7 +83,7 @@ internal fun BrewSessionHero(
                 modifier = bloomModifier, isRunning = bloom.isRunning)
         }
         if (clockKnown) presentation.userTimerRemainingMillis?.let {
-            Text(stringResource(R.string.label_brew_reminder) + " · " + brewHeroDuration(it),
+            Text(stringResource(R.string.label_brew_reminder) + " · " + brewHeroDuration(it, roundUp = true),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         }
     }
@@ -101,8 +106,8 @@ internal fun BrewRecipeQuantities(recipe: BrewRecipeSnapshotV1?, doseOnly: Boole
 }
 
 @Composable
-internal fun brewHeroDuration(millis: Long): String {
-    val seconds = millis.coerceAtLeast(0L) / 1_000L
+internal fun brewHeroDuration(millis: Long, roundUp: Boolean = false): String {
+    val seconds = if (roundUp) brewCountdownSeconds(millis) else millis.coerceAtLeast(0L) / 1_000L
     return if (seconds >= 3_600L) {
         stringResource(R.string.format_brew_activity_hours, seconds / 3_600L, seconds % 3_600L / 60L)
     } else {
@@ -159,17 +164,12 @@ internal fun brewSessionBloomState(
         ?: activeBloomState(presentation, stages[currentIndex].definition)
 }
 
-/** A wait explanation is redundant only when the live bloom clock depicts that same boundary. */
-internal fun bloomWaitIsAlreadyShown(
-    presentation: ActiveBrewSessionPresentation.Available,
-    runtime: SessionRuntimeState?,
-): Boolean {
-    val stage = presentation.currentStage ?: return false
-    if (stage.action != BrewStageAction.BLOOM || !presentation.hasPhysicalClockStarted ||
-        !presentation.isPhysicalOriginKnown) return false
-    val wait = maxOf(stage.advanceConstraint.stageRemainingMillis, stage.advanceConstraint.brewRemainingMillis)
-    val shown = brewSessionBloomState(presentation, runtime)?.countdownSeconds?.toLong()?.times(1_000L) ?: return false
-    return wait > 0L && shown >= wait && shown - wait < 1_000L
+/** Both timing conditions must be met before a manual action can advance the brew. */
+internal fun brewAdvanceWaitMillis(presentation: ActiveBrewSessionPresentation.Available): Long? {
+    if (!presentation.hasPhysicalClockStarted || !presentation.isPhysicalOriginKnown ||
+        presentation.status == BrewSessionStatus.COMPLETED) return null
+    val constraint = presentation.currentStage?.advanceConstraint ?: return null
+    return maxOf(constraint.stageRemainingMillis, constraint.brewRemainingMillis).takeIf { it > 0L }
 }
 
 /** A retained bloom can span the manual pour and a later wait, sharing one first-water boundary. */
@@ -241,4 +241,7 @@ private fun bloomDurationMillis(definition: BrewStageDefinition, elapsedAtStart:
     }
 
 private fun ceilSeconds(millis: Long): Int =
-    (millis / 1_000L + if (millis % 1_000L > 0L) 1L else 0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    brewCountdownSeconds(millis).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
+internal fun brewCountdownSeconds(millis: Long): Long =
+    millis.coerceAtLeast(0L) / 1_000L + if (millis % 1_000L > 0L) 1L else 0L

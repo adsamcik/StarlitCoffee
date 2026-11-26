@@ -262,6 +262,7 @@
     <string name="msg_favorites_subtitle">Replay your favorite brews</string>
     <string name="label_your_beans">Your Beans</string>
     <string name="msg_beans_subtitle">Freshness, stock, and what to brew next</string>
+    <string name="label_brew_this_next">Brew this next</string>
     <string name="msg_settings_subtitle">Methods, grinder and preferences</string>
 
     <!-- Barcode Scanner Screen -->
