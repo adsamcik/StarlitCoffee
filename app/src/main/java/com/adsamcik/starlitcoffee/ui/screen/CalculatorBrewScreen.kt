@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -73,7 +71,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -851,7 +848,7 @@ internal fun CalculatorKeyboard(
         verticalArrangement = Arrangement.spacedBy(rowSpacing),
     ) {
         if (showCupPresets && presets.isNotEmpty()) {
-            CalculatorPresetBar(presets, onPreset)
+            CalculatorPresetBar(presets, onPreset, spacing = rowSpacing)
         }
 
         // Rows 2-5: Number pad + operators + brew button.
@@ -894,58 +891,15 @@ internal fun CalculatorKeyboard(
             )
         }
 
-        // Row 5: 0 (wide) . C
+        // The wide zero spans two columns, including the gap between them.
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(rowSpacing),
         ) {
-            CalcKey("0", Modifier.weight(2f).height(keyHeight)) { onDigit('0') }
-            CalcKey(".", Modifier.weight(1f).height(keyHeight)) { onDecimal() }
-            ClearKey(Modifier.weight(1f).height(keyHeight)) { onClear() }
-        }
-    }
-}
-
-@Composable
-internal fun CalculatorPresetBar(
-    presets: List<CupPreset>,
-    onPreset: (CupPreset) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    if (presets.isEmpty()) return
-    val fontScale = LocalDensity.current.fontScale
-    val unit = stringResource(R.string.unit_ml)
-    BoxWithConstraints(modifier = modifier.fillMaxWidth().testTag("calculator_preset_bar")) {
-        // Share the available width on phones; scroll every saved cup on narrow
-        // windows or with larger text instead of squeezing or hiding shortcuts.
-        val visibleCount = minOf(presets.size, 5)
-        val itemWidth = maxOf(64.dp * fontScale, (maxWidth - 8.dp * (visibleCount - 1)) / visibleCount)
-        LazyRow(
-            modifier = Modifier.fillMaxWidth().testTag("calculator_cup_presets"),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(presets, key = { it.id }) { preset ->
-                Surface(
-                    onClick = { onPreset(preset) },
-                    modifier = Modifier.width(itemWidth).heightIn(min = 64.dp)
-                        .testTag("calculator_preset_${preset.id}"),
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        PresetIcon(preset.iconName, preset.name, Modifier.size(28.dp))
-                        Text(
-                            text = quantityCardSpokenValue(formatQuantityCardAmount(preset.waterMl), unit),
-                            style = MaterialTheme.typography.labelMedium,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
+            CalcKey("0", Modifier.weight(1f).height(keyHeight)) { onDigit('0') }
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(rowSpacing)) {
+                CalcKey(".", Modifier.weight(1f).height(keyHeight)) { onDecimal() }
+                ClearKey(Modifier.weight(1f).height(keyHeight)) { onClear() }
             }
         }
     }

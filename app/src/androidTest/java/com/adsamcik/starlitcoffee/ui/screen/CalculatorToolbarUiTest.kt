@@ -186,12 +186,29 @@ class CalculatorToolbarUiTest {
         val custom = CupPreset(6, "Weekend", "mug", 30f, 510f)
         val pressed = mutableListOf<Long>()
         show(presets = cups + custom, onPreset = { pressed.add(it.id) })
+        val rowEnd = bounds("calculator_cup_presets").right
+        val customStart = bounds("calculator_preset_6").left
+        assertTrue("The next preset should peek into the row before scrolling", customStart < rowEnd)
+        assertTrue("The extra preset should have room to scroll into view", customStart > rowEnd - bounds("calculator_preset_1").width)
         composeRule.onNodeWithTag("calculator_cup_presets").performScrollToIndex(5)
         composeRule.onNodeWithTag("calculator_preset_6").assertIsDisplayed()
             .assertContentDescriptionEquals(custom.name)
             .assertTextEquals("510 ${context.getString(R.string.unit_ml)}")
             .performClick()
         composeRule.runOnIdle { assertEquals(listOf(6L), pressed) }
+    }
+
+    @Test
+    fun aSingleCupKeepsItsShortcutSizeAndBottomKeysStayInTheirColumns() {
+        val preset = cups.first()
+        val pressed = mutableListOf<Long>()
+        show(presets = listOf(preset), onPreset = { pressed.add(it.id) })
+        assertTouchTarget("calculator_preset_1")
+        assertTrue(bounds("calculator_preset_1").width <= 88f * pixelsPerDp + 0.5f)
+        assertEquals(keyCenterX("3"), keyCenterX("."), 1f)
+        assertEquals(keyCenterX(context.getString(R.string.action_brew)), keyCenterX("C"), 1f)
+        composeRule.onNodeWithTag("calculator_preset_1").performClick()
+        composeRule.runOnIdle { assertEquals(listOf(preset.id), pressed) }
     }
 
     private fun show(
@@ -259,6 +276,8 @@ class CalculatorToolbarUiTest {
     }
 
     private fun bounds(tag: String): Rect = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+
+    private fun keyCenterX(label: String): Float = composeRule.onNodeWithText(label).fetchSemanticsNode().boundsInRoot.center.x
 
     private fun assertSeparate(first: Rect, second: Rect) {
         assertTrue("Controls overlap: $first and $second",

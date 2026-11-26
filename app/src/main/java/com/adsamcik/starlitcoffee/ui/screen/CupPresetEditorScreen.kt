@@ -479,6 +479,7 @@ private fun IconTile(
     } else {
         MaterialTheme.colorScheme.outlineVariant
     }
+    val iconColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     Box(
         modifier = Modifier
             .size(IconTileSize)
@@ -498,6 +499,7 @@ private fun IconTile(
             iconName = iconName,
             contentDescription = null,
             modifier = Modifier.size(IconGlyphSize),
+            tint = iconColor,
         )
     }
 }
