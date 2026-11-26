@@ -1,5 +1,7 @@
 package com.adsamcik.starlitcoffee.test.corpus
 
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -23,6 +25,23 @@ class BagFieldScorerTest {
             FieldOutcome.EXACT,
             BagFieldScorer.scoreField(spec("roaster"), "North Axis Roastery", "north axis roastery"),
         )
+    }
+
+    @Test
+    fun `identity comparison preserves non Latin script and combining marks`() {
+        assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("name"), "雨待ちブレンド", "雨待ちブレンド"))
+        assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("roaster"), "Київ", "Киі\u0308в"))
+        assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("roaster"), "Київ", "Киів"))
+        assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("name"), "秋 Blend", "春 Blend"))
+        assertEquals(FieldOutcome.PARTIAL, BagFieldScorer.scoreField(spec("name"), "秋 Blend", "秋 Blend Limited"))
+    }
+
+    @Test
+    fun `notes match multilingual whole phrases without collapsing mixed script words`() {
+        assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("tastingNotes"), "杏, りんご", "りんご, 杏"))
+        assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("tastingNotes"), "dark chocolate", "chocolate"))
+        assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("tastingNotes"), "杏tea", "桃tea"))
+        assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("tastingNotes"), "tea", "steak"))
     }
 
     @Test
@@ -143,6 +162,19 @@ class BagFieldScorerTest {
         assertEquals(listOf("origin"), gate.failures.map { it.metadataKey })
     }
 
+    @Test
+    fun `gate rejects hallucinated critical fields and accepts abstentions`() {
+        val truth = mapOf("roastLevel" to JsonNull, "farm" to JsonNull)
+        val correct = scoreFrom(truth, mapOf("farm" to "Inferred Farm"))
+        assertTrue(BagFieldScorer.evaluateGate(correct).passed)
+
+        val hallucinated = scoreFrom(truth, mapOf("roastLevel" to "Light", "farm" to "Inferred Farm"))
+        val gate = BagFieldScorer.evaluateGate(hallucinated)
+        assertEquals(false, gate.passed)
+        assertEquals(listOf("roastLevel"), gate.failures.map { it.metadataKey })
+        assertEquals(FieldOutcome.HALLUCINATED, gate.failures.single().outcome)
+    }
+
     private fun gateGroundTruth(): Map<String, JsonPrimitive> = mapOf(
         "name" to JsonPrimitive("Perihelion"),
         "roaster" to JsonPrimitive("Astral Common Roasters"),
@@ -152,7 +184,7 @@ class BagFieldScorerTest {
         "weight" to JsonPrimitive("250 g"),
     )
 
-    private fun scoreFrom(gt: Map<String, JsonPrimitive>, extracted: Map<String, String?>): BagScore {
+    private fun scoreFrom(gt: Map<String, JsonElement>, extracted: Map<String, String?>): BagScore {
         val bag = CoffeeBagFixture(
             id = "gate-test",
             photos = CoffeeBagPhotos("f.webp", "b.webp"),

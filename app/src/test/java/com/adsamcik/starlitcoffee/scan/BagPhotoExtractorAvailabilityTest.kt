@@ -77,8 +77,8 @@ class BagPhotoExtractorAvailabilityTest {
     fun `combine retains explicit blockers after earlier passes produced values`() = runTest {
         availabilityCases.forEach { (capability, status) ->
             val provider = UnavailableProvider(capability)
-            val text = listOf(candidate("name", "First reading"))
-            val vision = listOf(candidate("name", "Other reading"))
+            val text = listOf(candidate("origin", "Colmbia"))
+            val vision = listOf(candidate("origin", "Colombia"))
             val outcome = extractor(provider).runCombineEnrichmentOutcomeIfNeeded(
                 textPassCandidates = text,
                 visionPassCandidates = vision,

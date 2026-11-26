@@ -3,8 +3,13 @@ package com.adsamcik.starlitcoffee.scan
 import com.adsamcik.starlitcoffee.data.network.llm.LlmExtractionRequest
 import com.adsamcik.starlitcoffee.data.network.llm.LlmExtractionResult
 import com.adsamcik.starlitcoffee.data.network.llm.LlmInferenceProvider
+import com.adsamcik.starlitcoffee.data.network.llm.MindlayerLlmCallGate
 import com.adsamcik.starlitcoffee.util.BagFieldCandidate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -75,5 +80,36 @@ class BagPhotoExtractorRetryTest {
 
         assertTrue(result is LlmExtractionResult.Failed)
         assertEquals(1, provider.calls)
+    }
+
+    @Test
+    fun `stalled inference is canceled and another attempt starts with scan time remaining`() = runTest {
+        var attempts = 0
+        val provider = object : LlmInferenceProvider {
+            override fun isAvailable() = true
+            override suspend fun extractBagFields(request: LlmExtractionRequest): LlmExtractionResult {
+                attempts++
+                if (attempts == 1) awaitCancellation()
+                return success()
+            }
+        }
+        val deadline = ScanDeadline.startingNow(nowEpochMs = { 1 + testScheduler.currentTime })
+
+        assertTrue(deadline.runEnrichment { extractor(provider).runLlmExtractionWithRetry(request()) } is LlmExtractionResult.Success)
+        assertEquals(2, attempts)
+        assertEquals(60_600L, testScheduler.currentTime)
+    }
+
+    @Test
+    fun `waiting for an occupied inference slot consumes the attempt budget`() = runTest {
+        launch { MindlayerLlmCallGate.withPermit { delay(60_300) } }
+        runCurrent()
+        val provider = SequencedProvider(listOf(success()))
+
+        val result = extractor(provider).runLlmExtractionWithRetry(request())
+
+        assertTrue(result is LlmExtractionResult.Success)
+        assertEquals(1, provider.calls)
+        assertEquals(60_600L, testScheduler.currentTime)
     }
 }

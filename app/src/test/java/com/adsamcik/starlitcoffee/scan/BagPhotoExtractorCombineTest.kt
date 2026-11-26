@@ -18,8 +18,8 @@ import org.junit.Test
 /**
  * Covers the final combine/reconciliation pass orchestration in
  * [BagPhotoExtractor.runCombineEnrichmentIfNeeded]: gating (both passes must
- * contribute, provider must support it), authoritative-source exclusion, and
- * the sourceCount tie-breaker on the returned candidates.
+ * contribute, provider must support it), and retaining only choices supported
+ * by the earlier reads.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BagPhotoExtractorCombineTest {
@@ -65,10 +65,15 @@ class BagPhotoExtractorCombineTest {
         BagPhotoExtractor(appContext = null, llmProvider = provider)
 
     @Test
-    fun `combine reconciles both passes and tags result with sourceCount tie-breaker`() = runTest {
-        val provider = CombineProvider(response = listOf(llmCandidate("name", "Tumbaga")))
-        val text = listOf(llmCandidate("name", "Tunbaga"))
-        val vision = listOf(llmCandidate("name", "Tumbaga"))
+    fun `combine can choose an earlier reading with its original evidence and confidence`() = runTest {
+        val provider = CombineProvider(response = listOf(
+            llmCandidate("origin", "Colombia"), llmCandidate("processType", "Invented"),
+        ))
+        val text = listOf(llmCandidate("origin", "Colmbia"), llmCandidate("processType", "Honey"))
+        val supported = llmCandidate("origin", "Colombia").copy(
+            supportingText = "ORIGIN: COLOMBIA", confidenceHint = BagFieldConfidence.MEDIUM,
+        )
+        val vision = listOf(supported, llmCandidate("processType", "Washed"))
 
         val result = extractor(provider).runCombineEnrichmentIfNeeded(
             textPassCandidates = text,
@@ -78,9 +83,8 @@ class BagPhotoExtractorCombineTest {
         )
 
         assertEquals(1, provider.combineCalls)
-        assertEquals(listOf("Tumbaga"), result.map { it.value })
-        assertTrue("Combine candidate must reinforce its group", result.all { it.sourceCount == 2 })
-        assertEquals(setOf("name"), provider.lastRequest?.fieldsNeeded)
+        assertEquals(listOf(supported), result)
+        assertEquals(setOf("origin", "processType"), provider.lastRequest?.fieldsNeeded)
     }
 
     @Test
@@ -115,14 +119,12 @@ class BagPhotoExtractorCombineTest {
 
     @Test
     fun `combine excludes fields already pinned by an authoritative source`() = runTest {
-        val provider = CombineProvider(response = listOf(llmCandidate("name", "Tumbaga")))
-        // name DISAGREES across passes (so it needs reconciling); origin agrees
-        // with a barcode lookup (authoritatively settled -> must be excluded).
-        val text = listOf(llmCandidate("name", "Tunbaga"), llmCandidate("origin", "Kolumbie"))
-        val vision = listOf(llmCandidate("name", "Tumbaga"), llmCandidate("origin", "Colombia"))
+        val provider = CombineProvider(response = listOf(llmCandidate("name", "Acme")))
+        val text = listOf(llmCandidate("name", "Tumbaga"), llmCandidate("origin", "Kolumbie"), llmCandidate("region", "Huia"))
+        val vision = listOf(llmCandidate("name", "Acme"), llmCandidate("origin", "Colombia"), llmCandidate("region", "Huila"))
         val all = text + vision + lookupCandidate("origin", "Colombia")
 
-        extractor(provider).runCombineEnrichmentIfNeeded(
+        val result = extractor(provider).runCombineEnrichmentIfNeeded(
             textPassCandidates = text,
             visionPassCandidates = vision,
             allCandidates = all,
@@ -130,16 +132,16 @@ class BagPhotoExtractorCombineTest {
         )
 
         val requested = provider.lastRequest?.fieldsNeeded
-        assertEquals(setOf("name"), requested)
+        assertEquals(setOf("region"), requested)
         assertNull("origin must not be sent to combine", requested?.firstOrNull { it == "origin" })
+        assertTrue(result.isEmpty())
     }
 
     @Test
     fun `combine skips fields where both passes already agree`() = runTest {
         val provider = CombineProvider(response = emptyList())
-        // Both passes agree on name -> consensus -> nothing to reconcile -> skip.
-        val text = listOf(llmCandidate("name", "Tumbaga"))
-        val vision = listOf(llmCandidate("name", "Tumbaga"))
+        val text = listOf(llmCandidate("region", "Huila"))
+        val vision = listOf(llmCandidate("region", "Huila"))
 
         val result = extractor(provider).runCombineEnrichmentIfNeeded(
             textPassCandidates = text,

@@ -6,7 +6,6 @@ import com.adsamcik.starlitcoffee.scan.observability.ScanAnalyticsTracker
 import com.adsamcik.starlitcoffee.util.AndroidDirectorySync
 import com.adsamcik.starlitcoffee.util.AndroidFileSync
 import com.adsamcik.starlitcoffee.util.BagFieldConfidence
-import com.adsamcik.starlitcoffee.util.BagFieldEvidence
 import com.adsamcik.starlitcoffee.util.BagPhotoProcessingResult
 import com.adsamcik.starlitcoffee.util.BagPhotoScanSupport
 import com.adsamcik.starlitcoffee.util.DirectorySync
@@ -470,32 +469,33 @@ internal fun BagScanDraft.closeAsTombstone(
 }
 
 private fun BagPhotoProcessingResult.toDraftFieldValues(): Map<BagDraftField, BagDraftFieldValue> {
-    val values = linkedMapOf<BagDraftField, Pair<String?, BagFieldEvidence?>>()
+    // Retained results can carry a sanitized prefill beside the original evidence.
+    val evidenceByField = BagPhotoScanSupport.sanitizeFieldEvidence(fieldEvidence)
     val prefill = ocrPrefill
-    values[BagDraftField.NAME] = (prefill?.name ?: offLookupName) to fieldEvidence["name"]
-    values[BagDraftField.ROASTER] = (prefill?.roaster ?: offLookupRoaster) to fieldEvidence["roaster"]
-    values[BagDraftField.ORIGIN] = prefill?.origin to fieldEvidence["origin"]
-    values[BagDraftField.REGION] = prefill?.region to fieldEvidence["region"]
-    values[BagDraftField.FARM] = prefill?.farm to fieldEvidence["farm"]
-    values[BagDraftField.ALTITUDE] = prefill?.altitude to fieldEvidence["altitude"]
-    values[BagDraftField.ROAST_LEVEL] = prefill?.roastLevel to fieldEvidence["roastLevel"]
-    values[BagDraftField.BARCODE] = detectedBarcode to fieldEvidence["barcode"]
-    values[BagDraftField.WEIGHT] = prefill?.weight to fieldEvidence["weight"]
-    values[BagDraftField.VARIETY] = prefill?.variety to fieldEvidence["variety"]
-    values[BagDraftField.PROCESS_TYPE] = prefill?.processType to fieldEvidence["processType"]
-    values[BagDraftField.TASTING_NOTES] = prefill?.tastingNotes to fieldEvidence["tastingNotes"]
-    values[BagDraftField.IS_DECAF] = prefill?.isDecaf?.toString() to fieldEvidence["isDecaf"]
-    values[BagDraftField.ROAST_DATE] = prefill?.roastDate to fieldEvidence["roastDate"]
-    values[BagDraftField.EXPIRY_DATE] = prefill?.expiryDate to fieldEvidence["expiryDate"]
-    return values.mapNotNull { (field, pair) ->
-        val value = pair.first?.trim()?.takeIf(String::isNotBlank) ?: return@mapNotNull null
-        val reviewState = when (pair.second?.confidence) {
-            BagFieldConfidence.HIGH -> BagDraftReviewState.ACCEPTED
-            BagFieldConfidence.MEDIUM,
-            BagFieldConfidence.LOW,
-            BagFieldConfidence.NEEDS_REVIEW,
-            null,
-            -> BagDraftReviewState.NEEDS_REVIEW
+    val values = mapOf(
+        BagDraftField.NAME to (prefill?.name ?: offLookupName),
+        BagDraftField.ROASTER to (prefill?.roaster ?: offLookupRoaster),
+        BagDraftField.ORIGIN to prefill?.origin,
+        BagDraftField.REGION to prefill?.region,
+        BagDraftField.FARM to prefill?.farm,
+        BagDraftField.ALTITUDE to prefill?.altitude,
+        BagDraftField.ROAST_LEVEL to prefill?.roastLevel,
+        BagDraftField.BARCODE to detectedBarcode,
+        BagDraftField.WEIGHT to prefill?.weight,
+        BagDraftField.VARIETY to prefill?.variety,
+        BagDraftField.PROCESS_TYPE to prefill?.processType,
+        BagDraftField.TASTING_NOTES to prefill?.tastingNotes,
+        BagDraftField.IS_DECAF to prefill?.isDecaf?.toString(),
+        BagDraftField.ROAST_DATE to prefill?.roastDate,
+        BagDraftField.EXPIRY_DATE to prefill?.expiryDate,
+    )
+    return values.mapNotNull { (field, rawValue) ->
+        val value = rawValue?.trim()?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+        val confidence = evidenceByField[field.wireName]?.takeIf { it.value == value }?.confidence
+        val reviewState = if (confidence == BagFieldConfidence.HIGH) {
+            BagDraftReviewState.ACCEPTED
+        } else {
+            BagDraftReviewState.NEEDS_REVIEW
         }
         field to BagDraftFieldValue(value = value, reviewState = reviewState)
     }.toMap()

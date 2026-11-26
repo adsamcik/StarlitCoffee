@@ -11,10 +11,8 @@ import com.adsamcik.starlitcoffee.util.KnownFieldValues
  * it consumes ONLY the structured OUTPUTS of the earlier LLM stages — the
  * text-extraction pass ([textPassFields]) and the vision pass
  * ([visionPassFields]) — plus the user's known-value vocabulary for grounding.
- * It deliberately does **not** re-read the raw OCR text: the prior passes have
- * already interpreted it, and the combine model's job is to pick the single
- * best value per field (especially proper-noun identity fields like
- * `name` / `roaster`) when the two passes disagree.
+ * Original OCR is available as grounding when picking between the candidates.
+ * In production only fields with conflicting readings are offered.
  *
  * Because it is text-only it is NOT subject to the one-multimodal-inference
  * per-process budget that constrains the vision pass.

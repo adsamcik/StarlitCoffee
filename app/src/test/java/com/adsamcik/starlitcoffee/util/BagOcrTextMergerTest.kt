@@ -100,10 +100,6 @@ class BagOcrTextMergerTest {
 
     @Test
     fun `section label reflects the BagCaptureSide enum case`() {
-        // Defensive guard: if BagCaptureSide ever gains a new case,
-        // this test fires on the resulting incomplete `when`. The
-        // merger's contract is that FRONT and BACK are the only valid
-        // section labels per the system prompt.
         val front = BagOcrTextMerger.combineBySide(
             listOf(
                 BagCaptureSide.FRONT to "F1",
@@ -114,6 +110,17 @@ class BagOcrTextMergerTest {
         // sections rather than collapsing — caller can fix capture
         // metadata if needed.
         assertEquals("--- FRONT ---\nF1\n\n--- FRONT ---\nF2", front)
+    }
+
+    @Test
+    fun `grouped fragments keep their capture order without inferring physical sides`() {
+        val fragments = listOf("first front", "second front", "upper back", "middle back", "lower back")
+        val grouped = BagOcrTextMerger.combineBySide(fragments.mapIndexed { index, text ->
+            BagOcrTextMerger.captureSide(index, fragments.size) to text
+        })
+        assertEquals(fragments.mapIndexed { index, text -> "--- PHOTO ${index + 1} ---\n$text" }.joinToString("\n\n"), grouped)
+        assertEquals(BagCaptureSide.FRONT, BagOcrTextMerger.captureSide(0, 2))
+        assertEquals(BagCaptureSide.BACK, BagOcrTextMerger.captureSide(1, 2))
     }
 
     @Test

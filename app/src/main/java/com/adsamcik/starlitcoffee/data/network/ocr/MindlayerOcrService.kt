@@ -138,11 +138,13 @@ class MindlayerOcrService(
             }.awaitResult()
             buildRecognizedText(result)
         }
+        currentCoroutineContext().ensureActive()
         if (recognized == null) {
-            currentCoroutineContext().ensureActive()
             Tracebox.log.warn(LogTemplate.of("Mindlayer OCR call reached its time limit"))
         }
-        recognized
+        // A successful SDK call can still find no text. Treat that as no reading
+        // so the bundled recognizer can try the same image.
+        recognized?.takeIf { it.fullText.isNotBlank() }
     }.onFailure { error ->
         if (error is CancellationException) throw error
         currentCoroutineContext().ensureActive()

@@ -36,6 +36,13 @@ package com.adsamcik.starlitcoffee.util
  */
 internal object BagOcrTextMerger {
 
+    /** A multi-shot selection does not imply that every later photo shows the back. */
+    fun captureSide(index: Int, photoCount: Int): BagCaptureSide = when {
+        photoCount > 2 -> BagCaptureSide.UNSPECIFIED
+        index == 0 -> BagCaptureSide.FRONT
+        else -> BagCaptureSide.BACK
+    }
+
     /**
      * @param sides per-photo `(side, fullText)` pairs in capture order.
      *              Order matters only for the final string layout; the
@@ -50,12 +57,13 @@ internal object BagOcrTextMerger {
         val nonBlank = sides.filter { it.second.isNotBlank() }
         if (nonBlank.isEmpty()) return ""
         if (nonBlank.size == 1) return nonBlank.first().second.trim()
-        return nonBlank.joinToString("\n\n") { (side, text) ->
+        return nonBlank.mapIndexed { index, (side, text) ->
             val label = when (side) {
                 BagCaptureSide.FRONT -> "FRONT"
                 BagCaptureSide.BACK -> "BACK"
+                BagCaptureSide.UNSPECIFIED -> "PHOTO ${index + 1}"
             }
             "--- $label ---\n${text.trim()}"
-        }
+        }.joinToString("\n\n")
     }
 }

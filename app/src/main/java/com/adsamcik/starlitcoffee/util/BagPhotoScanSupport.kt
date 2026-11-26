@@ -5,6 +5,7 @@ import java.util.Locale
 enum class BagCaptureSide {
     FRONT,
     BACK,
+    UNSPECIFIED,
 }
 
 enum class BagFieldSourceType {
@@ -208,7 +209,11 @@ object BagPhotoScanSupport {
         photoAnalyses
             .filter { it.quality.issues.isNotEmpty() }
             .forEach { analysis ->
-                val sideLabel = analysis.side.name.lowercase().replaceFirstChar { it.uppercase() }
+                val sideLabel = when (analysis.side) {
+                    BagCaptureSide.FRONT -> "Front"
+                    BagCaptureSide.BACK -> "Back"
+                    BagCaptureSide.UNSPECIFIED -> "Photo"
+                }
                 hints += BagPhotoReviewHint(
                     severity = BagReviewSeverity.INFO,
                     message = "$sideLabel photo: ${analysis.quality.issues.joinToString()}",

@@ -175,12 +175,15 @@ class MindlayerLlmContextBudgetTest {
         val attempts = records.filter { it.pass == LlmPassDiagnostic.Pass.TEXT }
         assertEquals(listOf(LlmPassDiagnostic.Status.ERROR, LlmPassDiagnostic.Status.SUCCESS), attempts.map { it.status })
         assertEquals(MindlayerErrorCode.INPUT_EXCEEDS_CONTEXT, attempts.first().errorCode)
-        assertEquals(MindlayerLlmInferenceProvider.buildExtractionPrompt(request.copy(rawOcrText = "Normalized OCR")).length,
+        assertEquals(MindlayerLlmInferenceProvider.buildExtractionPrompt(request, translatedOcr = "Normalized OCR").length,
             attempts.first().promptCharLen)
         assertEquals(MindlayerLlmInferenceProvider.buildExtractionPrompt(request, compact = true).length,
             attempts.last().promptCharLen)
         assertNull(attempts.last().errorCode)
         assertEquals("Original source OCR", request.rawOcrText)
+        val prompt = MindlayerLlmInferenceProvider.buildExtractionPrompt(request, translatedOcr = "Normalized OCR")
+        assertTrue("\"ocr_text\":\"Original source OCR\"" in prompt)
+        assertTrue("\"ocr_translation\":\"Normalized OCR\"" in prompt)
     }
 
     @Test

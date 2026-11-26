@@ -47,6 +47,23 @@ class CorpusMetadataReadinessTest {
     }
 
     @Test
+    fun `scores every fixture as exact when given its declared values`() {
+        for (bag in corpus.bags) {
+            val declaredValues = CorpusFields.ALL.associate { spec ->
+                spec.appFieldName to bag.groundTruth(spec.metadataKey)
+            }
+            val score = BagFieldScorer.scoreBag(bag, declaredValues)
+            for (field in score.fields) {
+                assertEquals(
+                    "Bag '${bag.id}' field '${field.metadataKey}' disagrees with its declared value",
+                    if (field.expected == null) FieldOutcome.ABSTAINED else FieldOutcome.EXACT,
+                    field.outcome,
+                )
+            }
+        }
+    }
+
+    @Test
     fun `declared barcode values are digit only`() {
         val barcodeBags = corpus.bags.filter { !it.extraString("barcode").isNullOrBlank() }
         assertTrue("Corpus must keep at least one declared barcode fixture", barcodeBags.isNotEmpty())

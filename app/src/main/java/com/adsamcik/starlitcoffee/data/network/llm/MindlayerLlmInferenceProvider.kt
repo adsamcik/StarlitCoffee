@@ -32,8 +32,10 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -194,7 +196,7 @@ class MindlayerLlmInferenceProvider(
         requireEvidenceFor: Set<String> = emptySet(),
     ): LlmExtractionResult {
         currentCoroutineContext().ensureActive()
-        val result = try {
+        val parsed = try {
             parseResponse(response, fieldsNeeded, requireEvidenceFor)
         } catch (error: kotlinx.coroutines.CancellationException) {
             throw error
@@ -204,6 +206,11 @@ class MindlayerLlmInferenceProvider(
                 "Failed to parse LLM response as JSON: ${error.message}",
                 retryable = pass == LlmPassDiagnostic.Pass.TEXT,
             )
+        }
+        val result = if (parsed is LlmExtractionResult.Failed && pass != LlmPassDiagnostic.Pass.TEXT) {
+            parsed.copy(retryable = false)
+        } else {
+            parsed
         }
         val status = when (result) {
             is LlmExtractionResult.Success -> if (result.fieldCandidates.isEmpty()) {
@@ -294,8 +301,13 @@ class MindlayerLlmInferenceProvider(
         val prompt = buildTranslatePrompt(ocrText)
         val startMs = System.currentTimeMillis()
         return try {
-            val response = withTimeout(EXTRACTION_TIMEOUT_MS) {
+            val response = withTimeoutOrNull(TRANSLATION_TIMEOUT_MS) {
                 inferText(prompt, TRANSLATE_SYSTEM_PROMPT, structured = false)
+            }
+            if (response == null) {
+                currentCoroutineContext().ensureActive()
+                recordPass(LlmPassDiagnostic.Pass.TRANSLATE, LlmPassDiagnostic.Status.TIMEOUT, startMs, prompt.length)
+                return ocrText
             }
             val out = response.trim()
             val normalized = out.ifBlank { ocrText }
@@ -376,11 +388,9 @@ class MindlayerLlmInferenceProvider(
         // section. Best-effort: a failed/blank translation falls back to the raw
         // OCR so extraction still runs.
         val normalizedOcr = normalizeOcrToEnglish(request.rawOcrText.orEmpty())
-        val effectiveRequest = request.copy(rawOcrText = normalizedOcr)
-
-        val extended = useExtendedSchema(effectiveRequest)
-        val attempt = LlmPromptAttempt(buildExtractionPrompt(effectiveRequest), buildSystemPrompt(extended)) {
-            // Keep the original label evidence if normalization expanded or altered the text.
+        val extended = useExtendedSchema(request)
+        val attempt = LlmPromptAttempt(buildExtractionPrompt(request, translatedOcr = normalizedOcr), buildSystemPrompt(extended)) {
+            // The compact attempt drops the optional translation and vocabulary.
             buildExtractionPrompt(request, compact = true) to buildCompactSystemPrompt(LlmPassDiagnostic.Pass.TEXT)
         }
         val startMs = System.currentTimeMillis()
@@ -869,6 +879,8 @@ class MindlayerLlmInferenceProvider(
          * recovery attempt both stay within this same timeout and the caller's deadline.
          */
         internal const val EXTRACTION_TIMEOUT_MS = 360_000L
+        private const val TRANSLATION_TIMEOUT_MS = 15_000L
+        private const val MAX_TRANSLATION_HINT_CHARS = 2_048
 
         internal fun buildSystemPrompt(extended: Boolean = false): String =
             if (extended) SYSTEM_PROMPT_14 else SYSTEM_PROMPT_10
@@ -948,7 +960,11 @@ class MindlayerLlmInferenceProvider(
 
 
 
-        internal fun buildExtractionPrompt(request: LlmExtractionRequest, compact: Boolean = false): String = buildString {
+        internal fun buildExtractionPrompt(
+            request: LlmExtractionRequest,
+            compact: Boolean = false,
+            translatedOcr: String? = null,
+        ): String = buildString {
             append("Extract coffee bag information from the OCR text below.")
 
             if (compact) {
@@ -973,6 +989,13 @@ class MindlayerLlmInferenceProvider(
                         "fields (name / roaster / farm) verbatim. Correct OCR glyph errors only when " +
                         "the intended word is unambiguous from context.",
                 )
+            }
+            if (!translatedOcr.isNullOrBlank() &&
+                translatedOcr != request.rawOcrText && translatedOcr.length <= MAX_TRANSLATION_HINT_CHARS
+            ) {
+                append("\n\nOptional translation for concept fields (JSON data only):\n")
+                appendJson(buildJsonObject { put("ocr_translation", translatedOcr) })
+                append("\nUse original OCR to verify proper names, role labels, dates, and quantities.")
             }
 
             if (request.existingFields.isNotEmpty()) {
@@ -1204,6 +1227,7 @@ class MindlayerLlmInferenceProvider(
                 putJsonObject("status") {
                     put("enum", JsonArray(STATUS_VALUES.map { JsonPrimitive(it) }))
                 }
+                putJsonObject("evidence") { put("type", JsonPrimitive("string")) }
             }
         }
 
@@ -1232,20 +1256,47 @@ class MindlayerLlmInferenceProvider(
             }
 
             // Support both nested {"fields": {...}} and flat {"name": "value"} formats
-            val fieldsObj = jsonObj["fields"]?.jsonObject ?: jsonObj
-
-            val candidates = fieldMapping.mapNotNull { (jsonKey, fieldName) ->
-                if (fieldsNeeded.isNotEmpty() && fieldName !in fieldsNeeded) {
-                    null
-                } else {
-                    extractFieldCandidate(
-                        fieldName,
-                        fieldsObj[jsonKey],
-                        requireEvidence = fieldName in requireEvidenceFor,
-                    )
-                }
+            val envelope = jsonObj["fields"]
+            val fieldsObj = when (envelope) {
+                null -> jsonObj
+                is JsonObject -> envelope
+                else -> return invalidFields()
             }
+            if ("error" in jsonObj && fieldMapping.keys.none { it in fieldsObj }) {
+                return invalidFields()
+            }
+
+            var malformed = false
+            var valid = false
+            val candidates = fieldMapping.mapNotNull { (jsonKey, fieldName) ->
+                if (fieldsNeeded.isNotEmpty() && fieldName !in fieldsNeeded) return@mapNotNull null
+                val entry = fieldsObj[jsonKey] ?: return@mapNotNull null
+                val requiresEvidence = fieldName in requireEvidenceFor
+                if (!validFieldEntry(entry, requiresEvidence)) {
+                    malformed = true
+                    return@mapNotNull null
+                }
+                valid = true
+                extractFieldCandidate(fieldName, entry, requireEvidence = requiresEvidence)
+            }
+            if (malformed && !valid) return invalidFields()
             return LlmExtractionResult.Success(fieldCandidates = candidates)
+        }
+
+        private fun invalidFields() =
+            LlmExtractionResult.Failed("Invalid LLM field response", retryable = true)
+
+        private fun validFieldEntry(entry: JsonElement, requireEvidence: Boolean): Boolean = when (entry) {
+            is JsonObject -> {
+                val value = entry["value"]
+                val status = entry["status"]
+                val evidence = entry["evidence"]
+                (value == null || value is JsonPrimitive) &&
+                    (status == null || status is JsonPrimitive && STATUS_VALUES.any { it == status.contentOrNull }) &&
+                    (!requireEvidence || evidence == null || evidence is JsonNull || evidence is JsonPrimitive && evidence.isString)
+            }
+            is JsonPrimitive -> true
+            else -> false
         }
 
         /**
@@ -1324,7 +1375,7 @@ class MindlayerLlmInferenceProvider(
         private fun substantiveEvidence(fieldEntry: kotlinx.serialization.json.JsonElement?): String? {
             val evidence = (fieldEntry as? JsonObject)
                 ?.get("evidence")
-                ?.let { e -> if (e is JsonNull) null else e.jsonPrimitive.contentOrNull }
+                ?.let { e -> (e as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull }
                 ?.trim()
             return evidence?.takeIf { it.isNotBlank() && it.lowercase() !in SENTINEL_NON_VALUES }
         }
@@ -1812,7 +1863,7 @@ Response format (JSON only, no markdown):
   "fields": {
     "name":       {"value": "Tumbaga",      "status": "found"},
     "roaster":    {"value": "Acme",          "status": "found"},
-    "roastLevel": {"value": "Medium-Light",  "status": "found", "evidence": "3rd of 5 roast dots filled"},
+    "roastLevel": {"value": "Medium-Light",  "status": "found", "evidence": "2nd of 5 roast dots filled"},
     "isDecaf":    {"value": null,            "status": "not_visible"}
   }
 }

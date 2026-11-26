@@ -27,7 +27,8 @@ import org.junit.runner.RunWith
  * asserts that every VISIBLE gate field
  * ([com.adsamcik.starlitcoffee.test.corpus.CorpusFields.gateFields]: name,
  * roaster, origin, process, roastLevel, weight) is extracted EXACTLY (after
- * field-specific canonicalization). Report-only fields (altitude, tasting
+ * field-specific canonicalization) and that invisible gate fields remain
+ * empty. Report-only fields (altitude, tasting
  * notes, producer, dates, ...) are scored into the report but never fail the
  * gate — those carry formatting/ordering variance that would make a 100% gate
  * flaky without adding signal.

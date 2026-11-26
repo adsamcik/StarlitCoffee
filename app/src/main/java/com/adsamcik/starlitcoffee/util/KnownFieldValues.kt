@@ -1,5 +1,8 @@
 package com.adsamcik.starlitcoffee.util
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class KnownFieldValues(
     val names: List<String> = emptyList(),
     val roasters: List<String> = emptyList(),

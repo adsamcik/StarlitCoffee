@@ -19,6 +19,16 @@ import org.junit.Test
 
 class MindlayerLlmInferenceProviderTest {
     @Test
+    fun `malformed fields do not erase valid siblings or turn an error into abstention`() {
+        val reply = """{"fields":{"name":{"value":"Morning Blend","status":"found"},"origin":{"value":[]},
+            "roaster":{"value":"Made Up","status":"invented"}}}"""
+        val result = MindlayerLlmInferenceProvider.parseResponse(reply, emptySet()) as LlmExtractionResult.Success
+        assertEquals(listOf("name"), result.fieldCandidates.map { it.fieldName })
+        assertTrue(MindlayerLlmInferenceProvider.parseResponse(
+            """{"error":"Unable to process label"}""", emptySet(),
+        ) is LlmExtractionResult.Failed)
+    }
+    @Test
     fun `malformed optional evidence does not discard usable fields`() {
         val result = MindlayerLlmInferenceProvider.parseResponse(
             """{"name":{"value":"Coffee","status":"found","evidence":[]},"origin":"Colombia"}""",

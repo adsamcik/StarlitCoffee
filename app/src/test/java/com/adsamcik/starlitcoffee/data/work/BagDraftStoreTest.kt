@@ -50,6 +50,73 @@ class BagDraftStoreTest {
     }
 
     @Test
+    fun `relocated origin retains high confidence from its original region evidence`() {
+        val result = BagPhotoProcessingResult(
+            ocrPrefill = OcrFieldExtractor.OcrExtractionResult(origin = "Colombia"),
+            fieldEvidence = mapOf("region" to BagFieldEvidence(
+                fieldName = "region",
+                value = "Colombia",
+                sourceType = BagFieldSourceType.OCR,
+                confidence = BagFieldConfidence.HIGH,
+                previewUri = "content://front",
+            )),
+        )
+
+        val draft = emptyDraft().copy(photoUris = listOf("content://front", "content://back"))
+            .applyRecognitionResult(result, 2L, "generation-1", "work-1", terminal = true)
+            .withPhotoUris(listOf("content://front"))
+
+        val origin = draft.field(BagDraftField.ORIGIN)
+        assertEquals("Colombia", origin.value)
+        assertEquals(BagDraftReviewState.ACCEPTED, origin.reviewState)
+        assertNull(origin.pendingSuggestion)
+    }
+
+    @Test
+    fun `a retained relocated reading cannot inherit the discarded origin confidence`() {
+        val result = BagPhotoProcessingResult(
+            ocrPrefill = OcrFieldExtractor.OcrExtractionResult(origin = "Colombia"),
+            fieldEvidence = mapOf(
+                "origin" to BagFieldEvidence(
+                    fieldName = "origin",
+                    value = "Arabica",
+                    sourceType = BagFieldSourceType.OCR,
+                    confidence = BagFieldConfidence.HIGH,
+                ),
+                "region" to BagFieldEvidence(
+                    fieldName = "region",
+                    value = "Colombia",
+                    sourceType = BagFieldSourceType.LLM,
+                    confidence = BagFieldConfidence.MEDIUM,
+                ),
+            ),
+        )
+        val retained = decodeBagExtractionResult(result.encodeToStoredJson())
+        val sessionId = UUID.randomUUID().toString()
+        val draft = recoverBagScanDraft(
+            null, sessionId, "generation-1", sessionId, null, RecognitionPreference.ENABLED, retained, 2L,
+        )
+
+        val origin = draft.field(BagDraftField.ORIGIN)
+        assertNull(origin.value)
+        assertEquals("Colombia", origin.pendingSuggestion?.value)
+        assertEquals(BagDraftReviewState.NEEDS_REVIEW, origin.reviewState)
+    }
+
+    @Test
+    fun `a prefill value differing from its sanitized evidence stays a suggestion`() {
+        val result = result(name = "Other coffee", roaster = null).copy(
+            ocrPrefill = OcrFieldExtractor.OcrExtractionResult(name = "Prefill coffee"),
+        )
+
+        val draft = emptyDraft().applyRecognitionResult(result, 2L, "generation-1", "work-1", terminal = true)
+
+        val name = draft.field(BagDraftField.NAME)
+        assertNull(name.value)
+        assertEquals("Prefill coffee", name.pendingSuggestion?.value)
+    }
+
+    @Test
     fun `removing a source drops its readings while preserving evidence from the remaining photo`() {
         val original = result("Front coffee", "Back roaster").let { result ->
             result.copy(fieldEvidence = result.fieldEvidence.mapValues { (name, evidence) ->

@@ -15,9 +15,9 @@ sealed interface CoffeeRoastLevel {
         MEDIUM("Medium", listOf("střední", "mittel", "medio", "mellemristet", "mellem")),
         MEDIUM_DARK("Medium-Dark", listOf("medium dark", "středně tmavý")),
         DARK("Dark", listOf("tmavý", "tmavé", "dunkel", "oscuro", "scuro", "mørk", "mørk ristet")),
-        FILTER("Filter", listOf("filter roast", "city roast", "city", "filtr")),
+        FILTER("Filter", listOf("filter roast", "city roast", "city", "filtr", "filtre")),
         ESPRESSO("Espresso", listOf("espresso roast", "full city", "full city roast", "vienna roast")),
-        OMNIROAST("Omniroast", listOf("omni roast", "omni-roast")),
+        OMNIROAST("Omniroast", listOf("omni", "omni roast", "omni-roast")),
         CINNAMON("Cinnamon", listOf("cinnamon roast")),
     }
 

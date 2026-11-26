@@ -38,6 +38,7 @@ object DateParser {
      * Attempts to parse a date string into epoch milliseconds.
      * Tries multiple common formats. Returns null if none match.
      */
+    @Synchronized
     fun parse(dateString: String?): Long? {
         if (dateString.isNullOrBlank()) return null
         val trimmed = dateString.trim()

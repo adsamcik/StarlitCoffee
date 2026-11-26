@@ -119,17 +119,15 @@ object BagFieldScorer {
     /**
      * Evaluate the Q0 best-case gate for one bag.
      *
-     * A gate field passes when, for a VISIBLE ground-truth value, the outcome is
-     * [FieldOutcome.EXACT] (canonicalized). PARTIAL/WRONG/MISSING fail the gate.
-     * Gate fields whose ground truth is not_visible are skipped (no false
-     * negative for fields the bag doesn't carry). Non-gate fields never affect
-     * the gate — they live in the quality report only.
+     * A gate field passes when a visible value is [FieldOutcome.EXACT] or the
+     * extractor correctly [FieldOutcome.ABSTAINED] on a field that is not
+     * visible. Report-only fields stay in the quality report.
      */
     fun evaluateGate(score: BagScore): GateResult {
         val gateKeys = CorpusFields.gateFields.map { it.metadataKey }.toSet()
         val failures = score.fields
-            .filter { it.metadataKey in gateKeys && !it.expected.isNullOrBlank() }
-            .filter { it.outcome != FieldOutcome.EXACT }
+            .filter { it.metadataKey in gateKeys }
+            .filter { it.outcome != FieldOutcome.EXACT && it.outcome != FieldOutcome.ABSTAINED }
             .map { GateFailure(it.metadataKey, it.expected, it.actual, it.outcome) }
         return GateResult(
             bagId = score.bagId,

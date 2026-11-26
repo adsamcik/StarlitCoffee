@@ -13,6 +13,7 @@ import com.adsamcik.starlitcoffee.util.CoffeeVocabularyEntry
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -102,8 +103,18 @@ class BagPhotoExtractorRefineTest {
 
         assertEquals(1, provider.refineCalls)
         assertEquals("Colombia", BagPhotoScanSupport.resolveField("origin", candidates)?.value)
-        assertEquals("Origin: Columbia", BagPhotoScanSupport.resolveField("origin", candidates)?.supportingText)
+        assertNull(BagPhotoScanSupport.resolveField("origin", candidates)?.supportingText)
         assertTrue(candidates.none { it.value == "Columbia" })
+    }
+
+    @Test
+    fun `unoffered refinement cannot replace a reading or inherit its evidence`() = runTest {
+        val provider = RefineProvider(response = listOf(llmCandidate("origin", "Ethiopia")))
+        val original = llmCandidate("origin", "Columbia").copy(supportingText = "Origin: Columbia")
+        val candidates = mutableListOf(original)
+
+        assertTrue(extractor(provider).applyRefineEnrichmentIfNeeded(candidates).candidates.isEmpty())
+        assertEquals(listOf(original), candidates)
     }
 
     @Test

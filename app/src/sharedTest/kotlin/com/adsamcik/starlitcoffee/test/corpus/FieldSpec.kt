@@ -79,15 +79,18 @@ object CorpusFields {
  */
 object FieldComparators {
 
-    /** Lowercase, strip accents, collapse whitespace, drop edge punctuation. */
+    private val latinAccents = Regex("(\\p{sc=Latin})\\p{Mn}+")
+    private val quotationMarks = Regex("[\\u2018\\u2019\\u201c\\u201d]")
+    private val wordSeparators = Regex("[^\\p{L}\\p{M}\\p{N}/+&.\\-]+")
+
+    /** Fold Latin accents for aliases and preserve letters and marks in other scripts. */
     fun normalize(value: String): String {
         val deaccented = Normalizer.normalize(value, Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "")
-        return deaccented
+            .replace(latinAccents, "$1")
+        return Normalizer.normalize(deaccented, Normalizer.Form.NFC)
             .lowercase()
-            .replace(Regex("[\\u2018\\u2019\\u201c\\u201d]"), "")
-            .replace(Regex("[^a-z0-9/+&.\\- ]"), " ")
-            .replace(Regex("\\s+"), " ")
+            .replace(quotationMarks, "")
+            .replace(wordSeparators, " ")
             .trim()
     }
 
@@ -251,7 +254,7 @@ object FieldComparators {
      */
     private fun phrasesMatch(a: String, b: String): Boolean {
         if (a == b) return true
-        if (a.contains(b) || b.contains(a)) return true
+        if (" $a ".contains(" $b ") || " $b ".contains(" $a ")) return true
         val aw = a.split(' ').filter { it.isNotBlank() }.toSet()
         val bw = b.split(' ').filter { it.isNotBlank() }.toSet()
         if (aw.isEmpty() || bw.isEmpty()) return false

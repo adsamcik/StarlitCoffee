@@ -2,6 +2,7 @@ package com.adsamcik.starlitcoffee.data.network.llm
 
 import com.adsamcik.starlitcoffee.domain.scanfield.FieldContext
 import com.adsamcik.starlitcoffee.domain.scanfield.FieldSource
+import com.adsamcik.starlitcoffee.util.KnownFieldValues
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -49,6 +50,17 @@ class LlmResultCacheTest {
             LlmCacheKey.compute(img, emptySet(), "ocr A", emptyMap()),
             LlmCacheKey.compute(img, emptySet(), "ocr B", emptyMap()),
         )
+    }
+
+    @Test
+    fun `same image and fields keep distinct prompt vocabularies and pass inputs`() {
+        fun key(roasters: List<String>, passInputs: String) = LlmCacheKey.compute(
+            ByteArray(0), setOf("origin"), "Label", emptyMap(),
+            knownFieldValues = KnownFieldValues(roasters = roasters), passInputs = passInputs,
+        )
+
+        assertNotEquals(key(listOf("A, B"), "input"), key(listOf("A", "B"), "input"))
+        assertNotEquals(key(listOf("A"), "earlier"), key(listOf("A"), "updated"))
     }
 
     @Test

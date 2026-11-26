@@ -1,7 +1,10 @@
 package com.adsamcik.starlitcoffee.data.network.llm
 
 import com.adsamcik.starlitcoffee.domain.scanfield.FieldContext
+import com.adsamcik.starlitcoffee.util.KnownFieldValues
 import java.security.MessageDigest
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 /**
  * Deterministic cache key for LLM extraction requests.
@@ -24,7 +27,7 @@ internal object LlmCacheKey {
      * requests with the same image but different [SCHEMA_VERSION] will
      * compute to different cache keys.
      */
-    const val SCHEMA_VERSION = "v2-14f-structured-output"
+    const val SCHEMA_VERSION = "v3-original-ocr-grounding"
 
     fun compute(
         imageBytes: ByteArray,
@@ -32,6 +35,8 @@ internal object LlmCacheKey {
         rawOcrText: String?,
         existingFields: Map<String, FieldContext>,
         mode: String = "text",
+        knownFieldValues: KnownFieldValues? = null,
+        passInputs: String? = null,
     ): String {
         val md = MessageDigest.getInstance("SHA-256")
         md.update(SCHEMA_VERSION.toByteArray(Charsets.UTF_8))
@@ -45,14 +50,17 @@ internal object LlmCacheKey {
         md.update(0x1F)
         // Canonicalise field ordering so set/map insertion order doesn't
         // produce different keys for equivalent requests.
-        md.update(fieldsNeeded.sorted().joinToString(",").toByteArray(Charsets.UTF_8))
-        md.update(0x1F)
-        md.update((rawOcrText ?: "").toByteArray(Charsets.UTF_8))
-        md.update(0x1F)
         val sortedExisting = existingFields.entries
             .sortedBy { it.key }
-            .joinToString("|") { (k, v) -> "$k=${v.source}:${v.value}" }
-        md.update(sortedExisting.toByteArray(Charsets.UTF_8))
+            .map { (key, context) -> listOf(key, context.source.name, context.value) }
+        val context = listOf(
+            Json.encodeToString(fieldsNeeded.sorted()),
+            rawOcrText,
+            Json.encodeToString(sortedExisting),
+            Json.encodeToString(knownFieldValues),
+            passInputs,
+        )
+        md.update(Json.encodeToString(context).toByteArray(Charsets.UTF_8))
 
         val digest = md.digest()
         val sb = StringBuilder(digest.size * 2)

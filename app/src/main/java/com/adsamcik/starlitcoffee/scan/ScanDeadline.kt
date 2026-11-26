@@ -17,8 +17,13 @@ class ScanDeadline private constructor(
             ?: throw ScanDeadlineExceededException()
     }
 
+    /** Leave time to resolve and publish the latest partial after optional recognition stops. */
+    internal suspend fun <T : Any> runEnrichment(block: suspend () -> T): T? =
+        withTimeoutOrNull(remainingMillis - FINALIZATION_RESERVE_MS) { block() }
+
     companion object {
         const val DEFAULT_BUDGET_MS: Long = 5L * 60L * 1_000L
+        private const val FINALIZATION_RESERVE_MS = 5_000L
 
         fun startingNow(
             budgetMillis: Long = DEFAULT_BUDGET_MS,

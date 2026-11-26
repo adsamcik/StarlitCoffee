@@ -120,6 +120,32 @@ class MindlayerOcrTimeoutTest {
     }
 
     @Test
+    fun `one-shot with no usable text falls back to bundled OCR`() = runTest {
+        for (lines in listOf(emptyList(), listOf(OcrLine(" \t ")))) {
+            val service = service {
+                handle {
+                    OcrResult(
+                        lines = lines,
+                        fullJson = JsonObject(emptyMap()),
+                        extractionJson = null,
+                        metrics = Metrics.EMPTY,
+                    )
+                }
+            }
+            var fallbackCalls = 0
+            val result = runWithFallback(
+                primaryAvailable = service::isAvailable,
+                primaryCall = { service.recognizePng(imageBytes) },
+                fallbackCall = { fallbackCalls++; bundledText },
+            )
+
+            assertSame(bundledText, result)
+            assertEquals(1, fallbackCalls)
+            assertTrue(currentCoroutineContext().isActive)
+        }
+    }
+
+    @Test
     fun `caller cancellation stops in-flight OCR without fallback`() = runTest {
         val primaryStarted = CompletableDeferred<Unit>()
         var primaryCancelled = false

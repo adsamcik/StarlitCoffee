@@ -26,5 +26,6 @@ sealed interface LlmExtractionResult {
         val error: String,
         val retryable: Boolean = false,
         val retryAfterMs: Long? = null,
+        val timedOut: Boolean = false,
     ) : LlmExtractionResult
 }

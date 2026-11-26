@@ -1,0 +1,141 @@
+package com.adsamcik.starlitcoffee.scan
+
+import com.adsamcik.starlitcoffee.util.BagCaptureQuality
+import com.adsamcik.starlitcoffee.util.BagCaptureSide
+import com.adsamcik.starlitcoffee.util.BagFieldCandidate
+import com.adsamcik.starlitcoffee.util.BagFieldConfidence
+import com.adsamcik.starlitcoffee.util.BagFieldSourceType
+import com.adsamcik.starlitcoffee.util.BagPhotoAnalysis
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BagLabelGroundingTest {
+    @Test
+    fun `a printed roastery marker rejects a swapped identity pair`() {
+        val grounding = label("North Axis\nROASTERY\nMoonlit Orchard\nORIGIN: Ethiopia")
+        assertTrue(grounding.textCandidates(listOf(
+            field("name", "North Axis"), field("roaster", "Moonlit Orchard"),
+        )).isEmpty())
+
+        val accepted = grounding.textCandidates(listOf(
+            field("name", "Moonlit Orchard", "unverified quote"), field("roaster", "North Axis Roastery"),
+        ))
+        assertEquals(listOf("Moonlit Orchard", "North Axis\nROASTERY"), accepted.map { it.supportingText })
+        assertTrue(accepted.all { it.previewUri == "front" })
+    }
+
+    @Test
+    fun `unsupported text and duplicate identities abstain while visual readings remain reviewable`() {
+        val grounding = label("Delight\nWHOLE BEAN COFFEE")
+        assertTrue(grounding.textCandidates(listOf(field("name", "Light"), field("roaster", "Invented"))).isEmpty())
+        assertTrue(grounding.textCandidates(listOf(field("name", "Delight"), field("roaster", "Delight"))).isEmpty())
+
+        val candidate = field("name", "Missing from OCR", "Missing from OCR")
+        val visual = grounding.visionCandidates(listOf(candidate), "front").single()
+        assertEquals(BagFieldConfidence.LOW, visual.confidenceHint)
+        assertEquals("front", visual.previewUri)
+        assertNull(visual.supportingText)
+    }
+
+    @Test
+    fun `printed roast purpose wins over scale endpoints and a visual intensity`() {
+        val grounding = label("ROAST\nFilter Roast", "ROAST PROFILE\nLIGHT\nDARK")
+        val printed = requireNotNull(grounding.printedRoast)
+        assertEquals("Filter", printed.value)
+        assertEquals("Filter Roast", printed.supportingText)
+        assertEquals("front", printed.previewUri)
+        assertTrue(grounding.textCandidates(listOf(field("roastLevel", "LIGHT"))).isEmpty())
+        assertTrue(grounding.visionCandidates(
+            listOf(field("roastLevel", "Medium-Light", "2nd of 5 roast dots filled")), "back",
+        ).isEmpty())
+    }
+
+    @Test
+    fun `scale endpoints abstain unless the visual position supports the proposed intensity`() {
+        val grounding = label("Roast profile\nLIGHT\nDARK")
+        assertNull(grounding.printedRoast)
+        assertTrue(grounding.textCandidates(listOf(field("roastLevel", "Light"))).isEmpty())
+        assertTrue(grounding.visionCandidates(listOf(field("roastLevel", "Light", "2nd of 5 dots filled")), "front").isEmpty())
+
+        val visual = grounding.visionCandidates(
+            listOf(field("roastLevel", "Medium-Light", "2nd of 5 dots filled")), "front",
+        ).single()
+        assertEquals(BagFieldConfidence.LOW, visual.confidenceHint)
+    }
+
+    @Test
+    fun `copied expiry and inferred regular coffee are rejected`() {
+        val grounding = label("Datum pražení: 03.03.2026\nBezkofeinová káva")
+        val fields = grounding.textCandidates(listOf(
+            field("roastDate", "2026-03-03"), field("expiryDate", "2026-03-03"), field("isDecaf", "false"),
+        ))
+        assertEquals(listOf("roastDate"), fields.map { it.fieldName })
+        assertEquals("Datum pražení: 03.03.2026", fields.single().supportingText)
+        assertEquals("Bezkofeinová káva", grounding.textCandidates(listOf(field("isDecaf", "true"))).single().supportingText)
+        assertTrue(label("Whole bean").textCandidates(listOf(field("isDecaf", "false"))).isEmpty())
+        assertTrue(label("Whole bean").textCandidates(listOf(field("processType", "Decaf"))).isEmpty())
+    }
+
+    @Test
+    fun `a labelled date cannot lend its role to the next line or OCR pass`() {
+        assertTrue(label("Best before: 2026-09-03\nLOT 2026-03-03").textCandidates(
+            listOf(field("expiryDate", "2026-03-03")),
+        ).isEmpty())
+        val splitAcrossPasses = label("Best before\n\n2026-03-03")
+        assertEquals(BagFieldConfidence.LOW, splitAcrossPasses.textCandidates(
+            listOf(field("expiryDate", "2026-03-03")),
+        ).single().confidenceHint)
+        val genuineDate = label("Best before\n2026-09-03")
+        assertEquals("Best before\n2026-09-03", genuineDate.textCandidates(
+            listOf(field("expiryDate", "2026-09-03")),
+        ).single().supportingText)
+    }
+
+    @Test
+    fun `local roast labels keep their printed style`() {
+        assertEquals("Espresso", label("ROESTUNG: Espresso").printedRoast?.value)
+        assertEquals("Filter", label("TORRÉFACTION: Filtre").printedRoast?.value)
+    }
+
+    @Test
+    fun `unmarked choices do not ground roast or decaf and a negative mark cannot support a visual roast`() {
+        val grounding = label("ROAST\nFILTER\nESPRESSO\nOMNI\nREGULAR / DECAF")
+        assertNull(grounding.printedRoast)
+        assertTrue(grounding.textCandidates(listOf(
+            field("roastLevel", "Filter"), field("isDecaf", "true"), field("isDecaf", "false"),
+        )).isEmpty())
+        val joinedHeading = label("ROAST: FILTER\nESPRESSO")
+        assertNull(joinedHeading.printedRoast)
+        assertTrue(joinedHeading.textCandidates(listOf(field("roastLevel", "Espresso"))).isEmpty())
+        assertTrue(grounding.visionCandidates(
+            listOf(field("roastLevel", "Medium-Light", "2nd of 5 dots not filled")), "front",
+        ).isEmpty())
+        assertEquals("Medium", label("Roast profile\nMedium").textCandidates(
+            listOf(field("roastLevel", "Medium")),
+        ).single().value)
+    }
+
+    @Test
+    fun `a real quote from the wrong field is not offered as evidence`() {
+        val grounding = label("250 g\nORIGIN: COLOMBIA")
+        val evidence = grounding.textCandidates(listOf(
+            field("origin", "Ethiopia", "250 g"), field("origin", "Colombia", "ORIGIN: COLOMBIA"),
+        ))
+        assertNull(evidence.first().supportingText)
+        assertEquals("ORIGIN: COLOMBIA", evidence.last().supportingText)
+    }
+
+    private fun label(front: String, back: String? = null) = BagLabelGrounding(buildList {
+        val quality = BagCaptureQuality(30f, 0f, 0f, 0f, 1, true)
+        add(BagPhotoAnalysis("front", BagCaptureSide.FRONT, quality, front))
+        back?.let { add(BagPhotoAnalysis("back", BagCaptureSide.BACK, quality, it)) }
+    })
+
+    private fun field(name: String, value: String, evidence: String? = null) =
+        BagFieldCandidate(
+            name, value, sourceType = BagFieldSourceType.LLM, supportingText = evidence,
+            confidenceHint = BagFieldConfidence.HIGH,
+        )
+}
