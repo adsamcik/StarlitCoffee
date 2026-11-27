@@ -34,7 +34,7 @@ internal fun rememberReviewedMethodGuides(): List<ReviewedMethodGuide> {
     }
 }
 
-/** One profile row owns its source recipes and existing eligible exact recipes. */
+/** Keep the brewer picker order, with additional reviewed guides under their matching profile. */
 internal fun reviewedLearningProfiles(
     guides: List<ReviewedMethodGuide>,
     existing: List<LearningLibraryProfileOption>,
@@ -42,7 +42,7 @@ internal fun reviewedLearningProfiles(
     val reviewed = guides.map { guide -> LearningLibraryProfileOption(BrewerProfileId(guide.profileId),
         guide.methodName, requireNotNull(BuiltinBrewingCatalog.instance.findMethodFamily(guide.familyId)).displayName,
         listOf(LearningLibraryGuideOption.Reviewed(guide))) }
-    return (reviewed + existing).groupBy { it.profileId }.values.map { profiles ->
+    return (existing + reviewed).groupBy { it.profileId }.values.map { profiles ->
         profiles.first().copy(guides = profiles.flatMap { it.guides }.distinctBy { it.stableId })
     }
 }

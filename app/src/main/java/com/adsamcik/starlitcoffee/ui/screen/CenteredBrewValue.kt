@@ -165,6 +165,8 @@ internal fun CenteredBrewActions(
     modifier: Modifier = Modifier,
     backgroundBrews: @Composable () -> Unit = {},
 ) {
+    val hasPrimaryAction = primaryLabel != null && onPrimary != null
+    val hasFinishAction = finishLabel != null && onFinish != null
     val primaryInteraction = remember { MutableInteractionSource() }
     val primaryPressed by primaryInteraction.collectIsPressedAsState()
     val primaryScale by animateFloatAsState(if (primaryPressed) 0.96f else 1f,
@@ -173,7 +175,7 @@ internal fun CenteredBrewActions(
         Column(Modifier.navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().heightIn(min = 112.dp).padding(horizontal = 24.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (primaryLabel != null && onPrimary != null) {
+                if (hasPrimaryAction) {
                     Button(onClick = onPrimary, enabled = enabled, interactionSource = primaryInteraction,
                         modifier = Modifier.weight(1f).heightIn(min = 64.dp)
                             .graphicsLayer { scaleX = primaryScale; scaleY = primaryScale },
@@ -185,7 +187,7 @@ internal fun CenteredBrewActions(
                     }
                 } else {
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                        if (finishLabel != null && onFinish != null) {
+                        if (hasFinishAction) {
                             TextButton(onClick = onFinish, enabled = enabled,
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
                                 modifier = Modifier.heightIn(min = 48.dp)) {
@@ -196,8 +198,8 @@ internal fun CenteredBrewActions(
                     }
                 }
                 if (onToggle != null) {
-                    CenteredBrewPause(onToggle, paused, enabled, secondary = primaryLabel != null)
-                    if (primaryLabel == null) Spacer(Modifier.weight(1f))
+                    CenteredBrewPause(onToggle, paused, enabled, secondary = hasPrimaryAction)
+                    if (!hasPrimaryAction && !hasFinishAction) Spacer(Modifier.weight(1f))
                 }
             }
             backgroundBrews()

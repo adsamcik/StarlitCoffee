@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -22,7 +24,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
@@ -51,6 +52,8 @@ import com.adsamcik.starlitcoffee.domain.brewing.BuiltinBrewingCatalog
 import com.adsamcik.starlitcoffee.ui.brewerprofile.P1BrewerProfileSetupOption
 
 private val LearningContentMaxWidth = 720.dp
+private val RecipeOuterCorner = 20.dp
+private val RecipeInnerCorner = 6.dp
 
 enum class LearningLibraryAvailability {
     AVAILABLE,
@@ -147,6 +150,8 @@ internal fun LearningLibraryScreen(
                     Text(
                         text = stringResource(R.string.screen_learning_title),
                         modifier = Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 },
                 navigationIcon = {
@@ -172,7 +177,7 @@ internal fun LearningLibraryScreen(
                     .widthIn(max = LearningContentMaxWidth)
                     .fillMaxSize(),
                 state = listState,
-                contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(start = 14.dp, top = 4.dp, end = 14.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (availability != LearningLibraryAvailability.AVAILABLE || profileGroups.isEmpty()) {
@@ -231,7 +236,8 @@ private fun LearningProfileEntry(
         LearningGuideRow(
             title = name,
             supporting = supporting,
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            index = 0,
+            count = 1,
             leading = { LearningBrewerMark(profile.profileId) },
             onClick = { onOpenGuide(onlyGuide) },
         )
@@ -251,13 +257,14 @@ private fun LearningProfileEntry(
                 fontWeight = FontWeight.SemiBold,
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             profile.guides.forEachIndexed { index, guide ->
                 val label = learningRecipeLabel(guide)
                 LearningGuideRow(
                     title = label.title,
                     supporting = label.details,
-                    shapes = ListItemDefaults.segmentedShapes(index, profile.guides.size),
+                    index = index,
+                    count = profile.guides.size,
                     onClick = { onOpenGuide(guide) },
                 )
             }
@@ -268,13 +275,13 @@ private fun LearningProfileEntry(
 @Composable
 private fun LearningBrewerMark(profileId: BrewerProfileId) {
     Surface(
-        modifier = Modifier.size(44.dp),
-        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.size(42.dp),
+        shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            BrewerProfileIcon(profileId, Modifier.size(32.dp))
+            BrewerProfileIcon(profileId, Modifier.size(30.dp))
         }
     }
 }
@@ -293,14 +300,21 @@ private fun learningRecipeLabel(guide: LearningLibraryGuideOption): LearningReci
 private fun LearningGuideRow(
     title: String,
     supporting: String?,
-    shapes: ListItemShapes,
+    index: Int,
+    count: Int,
     leading: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
+    val top = if (index == 0) RecipeOuterCorner else RecipeInnerCorner
+    val bottom = if (index == count - 1) RecipeOuterCorner else RecipeInnerCorner
     SegmentedListItem(
         onClick = onClick,
-        shapes = shapes,
-        modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
+        shapes = ListItemDefaults.shapes(shape = RoundedCornerShape(
+            topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom,
+        )),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).semantics { role = Role.Button },
+        verticalAlignment = Alignment.CenterVertically,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         leadingContent = leading,
         supportingContent = supporting?.let { text -> { Text(text) } },

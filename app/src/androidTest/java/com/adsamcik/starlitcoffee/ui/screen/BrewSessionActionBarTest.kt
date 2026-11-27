@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
@@ -69,9 +70,18 @@ class BrewSessionActionBarTest {
             }
         }
         composeRule.onNodeWithText(context.getString(R.string.action_finish)).assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(context.getString(R.string.action_pause_brew_clock)).assertIsDisplayed().performClick()
+        val pause = composeRule.onNodeWithContentDescription(context.getString(R.string.action_pause_brew_clock))
+            .assertIsDisplayed()
+        val pauseBounds = pause.fetchSemanticsNode().boundsInRoot
+        val rootBounds = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+        val edgeGap = minOf(pauseBounds.left - rootBounds.left, rootBounds.right - pauseBounds.right)
+        assertTrue("Pause sits at the trailing edge when Finish is available",
+            edgeGap < pauseBounds.width / 2)
+        pause.performClick()
         composeRule.onNodeWithText(context.getString(R.string.action_finish)).assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(context.getString(R.string.action_resume)).assertIsDisplayed().performClick()
+        val resume = composeRule.onNodeWithContentDescription(context.getString(R.string.action_resume)).assertIsDisplayed()
+        assertEquals(pauseBounds, resume.fetchSemanticsNode().boundsInRoot)
+        resume.performClick()
         composeRule.onNodeWithText(context.getString(R.string.action_finish)).performClick()
         composeRule.runOnIdle {
             assertTrue(events[0] is SessionEvent.Pause)

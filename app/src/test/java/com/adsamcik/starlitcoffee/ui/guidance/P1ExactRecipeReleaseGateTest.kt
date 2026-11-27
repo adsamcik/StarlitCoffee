@@ -1,8 +1,13 @@
 package com.adsamcik.starlitcoffee.ui.guidance
 
 import com.adsamcik.starlitcoffee.R
+import com.adsamcik.starlitcoffee.data.brewing.guides.ReviewedMethodGuideLibrary
 import com.adsamcik.starlitcoffee.domain.brewing.BuiltInP1RecipeCatalog
 import com.adsamcik.starlitcoffee.domain.brewing.BuiltInRecipeId
+import com.adsamcik.starlitcoffee.navigation.reviewedLearningProfiles
+import com.adsamcik.starlitcoffee.ui.brewerprofile.P1BrewerProfileSetupStateFactory
+import com.adsamcik.starlitcoffee.ui.screen.groupLearningProfiles
+import com.adsamcik.starlitcoffee.ui.screen.toLearningLibraryProfile
 import java.io.File
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -19,6 +24,34 @@ class P1ExactRecipeReleaseGateTest {
     }
     private val loaded: BuiltInP1ExactGuidanceLoadResult
         get() = BuiltInP1ExactGuidanceLoadResult.Loaded(exactCatalog)
+
+    @Test
+    fun `learn opens with the manual gravity recipes and keeps added reviewed guides`() {
+        val gate = P1ExactRecipeReleaseGate(
+            guidanceLoadResult = loaded,
+            instructionAssets = BuiltInInstructionAssetCatalog.catalog,
+            localizationCoverage = P1ExactRecipeLocalizationCoverage.production,
+        )
+        val exact = P1BrewerProfileSetupStateFactory.create(executableRecipeIds = gate.eligibleRecipeIds)
+            .profiles.map { it.toLearningLibraryProfile() }
+        val reviewed = ReviewedMethodGuideLibrary.decode(listOf(
+            File("src/main/assets/${ReviewedMethodGuideLibrary.ASSET_PATH}"),
+            File("app/src/main/assets/${ReviewedMethodGuideLibrary.ASSET_PATH}"),
+        ).first(File::isFile).readText())
+        val library = reviewedLearningProfiles(reviewed, exact)
+        val firstSection = groupLearningProfiles(library).entries.first()
+
+        assertEquals("manual_gravity", firstSection.key)
+        assertEquals(
+            listOf("v60_02", "manual_wave_185", "manual_wedge_generic", "manual_thick_paper_carafe"),
+            firstSection.value.take(4).map { it.profileId.value },
+        )
+        assertEquals(
+            listOf("v60_official_15_250", "v60_rao_20_330", "reviewed_v60_v1"),
+            firstSection.value.first().guides.map { it.stableId },
+        )
+        assertTrue(library.flatMap { it.guides }.map { it.stableId }.containsAll(reviewed.map { it.id }))
+    }
 
     @Test
     fun `approved visuals and reviewed English guidance unlock the recipe`() {
