@@ -1,30 +1,9 @@
 package com.adsamcik.starlitcoffee.util
 
 /**
- * Carrier for raw OCR text + lightweight per-block geometry.
- *
- * **Architecture note:** field-level extraction (name / roaster / origin /
- * region / variety / process / roastLevel / weight / dates / tasting notes)
- * is the LLM's job — see [com.adsamcik.starlitcoffee.data.network.llm.MindlayerLlmInferenceProvider].
- * This object used to host a regex/keyword-based extractor that ran ahead of
- * the LLM as a pre-fill source. It produced wrong-confidence noise (Czech
- * UI labels classified as roaster, OCR typos surfaced as names, cursive
- * misreads passed through as canonical values) and was removed in favour of
- * the LLM-only extraction contract.
- *
- * What remains:
- *
- *  - [OcrExtractionResult] — data shape carrying the LLM-extracted fields,
- *    or all-nulls plus [OcrExtractionResult.rawText] when the LLM hasn't
- *    run yet. Downstream code (`ConsensusEngine`, `FrameEvidenceAccumulator`,
- *    `BagPhotoScanSupport`) reads field properties with null-tolerant
- *    `?.let { ... }`, so unpopulated fields gracefully contribute nothing.
- *  - [OcrTextBlock] — per-block geometry passed into image-preprocessing /
- *    quality heuristics.
- *  - [extractBarcodeFromText] — narrow EAN-13/12 numeric pattern detector,
- *    used as a fallback when ML Kit's barcode scanner missed a barcode but
- *    PaddleOCR happened to OCR the digits. Numeric format detection, not
- *    label-based field extraction.
+ * Shared scan field values, OCR text geometry and the numeric barcode fallback.
+ * [com.adsamcik.starlitcoffee.scan.BagPhotoExtractor] resolves evidence from label readings
+ * and optional enrichment into [OcrExtractionResult].
  */
 object OcrFieldExtractor {
 
@@ -44,7 +23,7 @@ object OcrFieldExtractor {
         val weight: String? = null,
         val isDecaf: Boolean? = null,
         val fieldConfidence: Map<String, BagFieldConfidence> = emptyMap(),
-        /** Full raw OCR text from PaddleOCR (via Mindlayer), preserved for LLM context. */
+        /** Full raw OCR text, when available. */
         val rawText: String = "",
     )
 
@@ -93,10 +72,6 @@ object OcrFieldExtractor {
     /**
      * Extracts a barcode number from OCR text as a fallback when ML Kit barcode
      * scanning fails. Looks for 12-13 digit sequences (possibly space-separated).
-     *
-     * This is NOT label-anchored field extraction — it's pure numeric pattern
-     * detection that survives the LLM-only extraction rule because EAN-13/12
-     * is an unambiguous, language-agnostic format.
      */
     fun extractBarcodeFromText(rawText: String): String? {
         for (match in eanBarcodeRegex.findAll(rawText)) {

@@ -1,5 +1,6 @@
 package com.adsamcik.starlitcoffee.util
 
+import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -39,12 +40,20 @@ object DateParser {
      * Tries multiple common formats. Returns null if none match.
      */
     @Synchronized
-    fun parse(dateString: String?): Long? {
+    fun parse(dateString: String?): Long? = parse(dateString, requireFullMatch = false)
+
+    /** Requires the entire OCR value to be one date. */
+    @Synchronized
+    internal fun parseExact(dateString: String?): Long? = parse(dateString, requireFullMatch = true)
+
+    private fun parse(dateString: String?, requireFullMatch: Boolean): Long? {
         if (dateString.isNullOrBlank()) return null
         val trimmed = dateString.trim()
         for (format in FORMATS) {
             try {
-                val date = format.parse(trimmed) ?: continue
+                val position = ParsePosition(0)
+                val date = format.parse(trimmed, position)
+                    ?.takeIf { !requireFullMatch || position.index == trimmed.length } ?: continue
                 // Sanity check: year should be 2000-2099
                 val cal = Calendar.getInstance().apply { time = date }
                 val year = cal.get(Calendar.YEAR)

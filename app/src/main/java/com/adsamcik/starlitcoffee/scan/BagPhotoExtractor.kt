@@ -3,6 +3,7 @@ package com.adsamcik.starlitcoffee.scan
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Rect
 import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
 import androidx.exifinterface.media.ExifInterface
@@ -305,7 +306,12 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         val grounding = BagLabelGrounding(photoAnalyses)
         val combinedOcrText = initial.combinedOcrText
         val allCandidates = initial.allCandidates
-        grounding.printedRoast?.let(allCandidates::add)
+        grounding.printedRoast?.takeUnless { printed ->
+            allCandidates.any { candidate ->
+                candidate.fieldName == "roastLevel" &&
+                    CoffeeMetadataNormalizer.equivalentValues("roastLevel", candidate.value, printed.value)
+            }
+        }?.let(allCandidates::add)
         val detectedBarcode = initial.detectedBarcode
 
         val matchedBagByBarcode = findLocalBagByBarcode(detectedBarcode)
@@ -767,110 +773,58 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         text: RecognizedText?,
     ): ScanPass? {
         val ocrText = text ?: return null
-        val blocks = ocrText.blocks.map { block ->
-            OcrFieldExtractor.OcrTextBlock(
-                text = block.text,
-                heightPx = block.boundingBox?.height() ?: 0,
-                topPx = block.boundingBox?.top ?: 0,
-                leftPx = block.boundingBox?.left ?: 0,
-                widthPx = block.boundingBox?.width() ?: 0,
-                imageWidthPx = bitmap.width,
-                imageHeightPx = bitmap.height,
-            )
-        }
+        fun block(value: String, box: Rect?) = OcrFieldExtractor.OcrTextBlock(
+            text = value,
+            heightPx = box?.height() ?: 0,
+            topPx = box?.top ?: 0,
+            leftPx = box?.left ?: 0,
+            widthPx = box?.width() ?: 0,
+            imageWidthPx = bitmap.width,
+            imageHeightPx = bitmap.height,
+        )
+        val lines = ocrText.blocks.flatMap { source ->
+            source.lines.map { block(it.text, it.boundingBox) }.ifEmpty {
+                source.text.lines().let { parts ->
+                    parts.map { block(it, source.boundingBox.takeIf { parts.size == 1 }) }
+                }
+            }
+        }.ifEmpty { ocrText.fullText.lines().map { block(it, null) } }
         return ScanPass(
             label = label,
-            result = OcrFieldExtractor.OcrExtractionResult(rawText = ocrText.fullText),
-            blocks = blocks,
+            blocks = ocrText.blocks.map { block(it.text, it.boundingBox) },
+            lines = lines,
             fullText = ocrText.fullText,
         )
     }
 
-    private fun buildFieldCandidates(
-        photo: ProcessedBagPhoto,
-        inferredLocale: Locale? = null,
-    ): List<BagFieldCandidate> = buildList {
-        val locale = inferredLocale ?: Locale.getDefault()
-        photo.passes.forEach { pass ->
-            val confidenceHint = confidenceHintForPass(photo.quality, pass.blocks.size)
-            addFieldCandidate("name", pass.result.name, photo, pass, confidenceHint, locale)
-            addFieldCandidate("roaster", pass.result.roaster, photo, pass, confidenceHint, locale)
-            addFieldCandidate("origin", pass.result.origin, photo, pass, confidenceHint, locale)
-            addFieldCandidate("region", pass.result.region, photo, pass, confidenceHint, locale)
-            addFieldCandidate("farm", pass.result.farm, photo, pass, confidenceHint, locale)
-            addFieldCandidate("variety", pass.result.variety, photo, pass, confidenceHint, locale)
-            addFieldCandidate("processType", pass.result.processType, photo, pass, confidenceHint, locale)
-            addFieldCandidate("altitude", pass.result.altitude, photo, pass, confidenceHint, locale)
-            addFieldCandidate("tastingNotes", pass.result.tastingNotes, photo, pass, confidenceHint, locale)
-            addFieldCandidate("roastLevel", pass.result.roastLevel, photo, pass, confidenceHint, locale)
-            addFieldCandidate("roastDate", pass.result.roastDate, photo, pass, confidenceHint, locale)
-            addFieldCandidate("expiryDate", pass.result.expiryDate, photo, pass, confidenceHint, locale)
-            addFieldCandidate("weight", pass.result.weight, photo, pass, confidenceHint, locale)
-            val decafSupportingBlock = pass.blocks.firstOrNull { block ->
-                CoffeeMetadataNormalizer.containsDecafMarker(block.text)
-            }
-            val decafSupportingText = decafSupportingBlock?.text
-                ?: pass.fullText.lineSequence().map(String::trim).firstOrNull { line ->
-                    CoffeeMetadataNormalizer.containsDecafMarker(line)
-                }
-            addDecafCandidate(
-                isDecaf = pass.result.isDecaf,
-                provenance = BagCandidateProvenance(
+    private fun buildFieldCandidates(photo: ProcessedBagPhoto): List<BagFieldCandidate> {
+        val candidatesByPass = photo.passes.flatMap { pass ->
+            BagOcrDraftFields.read(pass.lines).map { reading ->
+                val value = reading.value
+                val normalized = normalizeMetadataField(reading.field, value, Locale.getDefault())
+                    ?.takeIf { it.matchStrategy == CoffeeMetadataMatchStrategy.EXACT_ALIAS }
+                val bounds = sourcePhotoEvidenceRect(pass.label, reading.source)
+                pass.label to BagFieldCandidate(
+                    fieldName = reading.field,
+                    value = normalized?.value ?: value,
+                    rawValue = value,
+                    canonicalKey = normalized?.canonicalKey,
                     sourceType = BagFieldSourceType.OCR,
-                    confidenceHint = pass.result.fieldConfidence["isDecaf"] ?: confidenceHint,
-                    supportingText = decafSupportingText,
                     side = photo.side,
+                    confidenceHint = if (bounds != null) confidenceHintForPass(photo.quality, pass.blocks.size)
+                    else BagFieldConfidence.NEEDS_REVIEW,
+                    matchStrategy = normalized?.matchStrategy,
+                    supportingText = reading.source.text,
                     previewUri = photo.uri,
-                    previewRect = sourcePhotoEvidenceRect(pass.label, decafSupportingBlock),
-                ),
-                rawValue = decafSupportingText,
-            )
+                    previewRect = bounds,
+                )
+            }
         }
-    }
-
-    private fun MutableList<BagFieldCandidate>.addFieldCandidate(
-        fieldName: String,
-        value: String?,
-        photo: ProcessedBagPhoto,
-        pass: ScanPass,
-        confidenceHint: BagFieldConfidence,
-        locale: Locale,
-    ) {
-        val cleanValue = value?.trim()?.takeIf { it.isNotBlank() } ?: return
-        val supportingBlock = findSupportingBlock(pass.blocks, cleanValue)
-        val normalized = normalizeMetadataField(fieldName, cleanValue, locale)
-        add(
-            BagFieldCandidate(
-                fieldName = fieldName,
-                value = normalized?.value ?: cleanValue,
-                rawValue = cleanValue,
-                canonicalKey = normalized?.canonicalKey,
-                sourceType = BagFieldSourceType.OCR,
-                side = photo.side,
-                confidenceHint = confidenceHint,
-                matchStrategy = normalized?.matchStrategy,
-                supportingText = supportingBlock?.text ?: pass.fullText.lineSequence().firstOrNull { line ->
-                    line.contains(cleanValue, ignoreCase = true)
-                },
-                previewUri = photo.uri,
-                previewRect = sourcePhotoEvidenceRect(pass.label, supportingBlock),
-            ),
-        )
-        addInferredMetadataCandidates(
-            normalized = normalized,
-            rawValue = cleanValue,
-            locale = locale,
-            provenance = BagCandidateProvenance(
-                sourceType = BagFieldSourceType.OCR,
-                confidenceHint = confidenceHint,
-                side = photo.side,
-                supportingText = supportingBlock?.text ?: pass.fullText.lineSequence().firstOrNull { line ->
-                    line.contains(cleanValue, ignoreCase = true)
-                },
-                previewUri = photo.uri,
-                previewRect = sourcePhotoEvidenceRect(pass.label, supportingBlock),
-            ),
-        )
+        // Preprocessing the same photo may recover a reading, but cannot corroborate it.
+        return candidatesByPass.groupBy { it.second.fieldName }.values.mapNotNull { alternatives ->
+            alternatives.firstOrNull { it.first == "original" }?.second ?: alternatives.map { it.second }
+                .distinctBy { it.canonicalKey ?: it.value.lowercase(Locale.ROOT) }.singleOrNull()
+        }
     }
 
     private suspend fun buildQrLinkEnrichment(rawUrl: String?): QrLinkEnrichment {
@@ -937,39 +891,6 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
     ): NormalizedCoffeeField? =
         rawValue.takeIf { fieldName in CANONICAL_METADATA_FIELDS }
             ?.let { CoffeeMetadataNormalizer.normalizeField(fieldName, it, locale) }
-
-    private fun MutableList<BagFieldCandidate>.addInferredMetadataCandidates(
-        normalized: NormalizedCoffeeField?,
-        rawValue: String,
-        locale: Locale,
-        provenance: BagCandidateProvenance,
-    ) {
-        normalized?.relatedCanonicalKeys
-            ?.filterKeys { it in BAG_PHOTO_FIELD_NAMES }
-            ?.forEach { (fieldName, canonicalKey) ->
-                val localizedValue = CoffeeMetadataNormalizer.displayField(
-                    fieldName = fieldName,
-                    canonicalKey = canonicalKey,
-                    fallbackRaw = rawValue,
-                    locale = locale,
-                ) ?: return@forEach
-                add(
-                    BagFieldCandidate(
-                        fieldName = fieldName,
-                        value = localizedValue,
-                        rawValue = rawValue,
-                        canonicalKey = canonicalKey,
-                        sourceType = provenance.sourceType,
-                        side = provenance.side,
-                        confidenceHint = inferredConfidence(provenance.confidenceHint),
-                        matchStrategy = CoffeeMetadataMatchStrategy.RELATION_INFERENCE,
-                        supportingText = provenance.supportingText,
-                        previewUri = provenance.previewUri,
-                        previewRect = provenance.previewRect,
-                    ),
-                )
-            }
-    }
 
     private fun inferredConfidence(confidence: BagFieldConfidence): BagFieldConfidence = when (confidence) {
         BagFieldConfidence.HIGH -> BagFieldConfidence.MEDIUM
@@ -1708,32 +1629,6 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         else -> BagFieldConfidence.NEEDS_REVIEW
     }
 
-    private fun findSupportingBlock(
-        blocks: List<OcrFieldExtractor.OcrTextBlock>,
-        value: String,
-    ): OcrFieldExtractor.OcrTextBlock? {
-        val normalizedValue = normalizeMatchText(value)
-        if (normalizedValue.isBlank()) return null
-
-        blocks.firstOrNull { block ->
-            normalizeMatchText(block.text).contains(normalizedValue)
-        }?.let { return it }
-
-        val targetTokens = normalizedValue.split(" ").filter { it.length >= 3 }
-        if (targetTokens.isEmpty()) return null
-
-        return blocks.maxByOrNull { block ->
-            val normalizedBlock = normalizeMatchText(block.text)
-            targetTokens.count { token -> normalizedBlock.contains(token) }
-        }?.takeIf { block ->
-            val normalizedBlock = normalizeMatchText(block.text)
-            targetTokens.any { token -> normalizedBlock.contains(token) }
-        }
-    }
-
-    private fun normalizeMatchText(text: String): String =
-        text.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
-
     private suspend fun recognizeText(bitmap: Bitmap): RecognizedText? {
         val service = ocrService ?: return null
         return service.recognize(bitmap)
@@ -1805,8 +1700,8 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
 
     private data class ScanPass(
         val label: String,
-        val result: OcrFieldExtractor.OcrExtractionResult,
         val blocks: List<OcrFieldExtractor.OcrTextBlock>,
+        val lines: List<OcrFieldExtractor.OcrTextBlock>,
         val fullText: String,
     )
 }
