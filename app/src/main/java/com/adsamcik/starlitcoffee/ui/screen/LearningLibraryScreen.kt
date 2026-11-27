@@ -287,13 +287,11 @@ private fun LearningBrewerMark(profileId: BrewerProfileId) {
 }
 
 @Composable
-private fun learningRecipeLabel(guide: LearningLibraryGuideOption): LearningRecipeLabelParts = splitLearningRecipeLabel(
-    when (guide) {
-        is LearningLibraryGuideOption.ExactRecipe -> exactRecipeName(guide.recipe.id)
-        is LearningLibraryGuideOption.Standalone -> stringResource(guide.labelRes)
-        is LearningLibraryGuideOption.Reviewed -> guide.guide.name
-    },
-)
+private fun learningRecipeLabel(guide: LearningLibraryGuideOption): LearningRecipeLabelParts = when (guide) {
+    is LearningLibraryGuideOption.ExactRecipe -> splitLearningRecipeLabel(exactRecipeName(guide.recipe.id))
+    is LearningLibraryGuideOption.Standalone -> splitLearningRecipeLabel(stringResource(guide.labelRes))
+    is LearningLibraryGuideOption.Reviewed -> reviewedLearningRecipeLabel(guide.guide)
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

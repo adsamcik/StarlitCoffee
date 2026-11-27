@@ -32,8 +32,10 @@ data class ReviewedMethodGuide(
     val name: String get() = recipe.text("name")
     val methodName: String get() = requireNotNull(REVIEWED_METHOD_NAMES[methodId])
     val doseG: Double? get() = recipe.number("coffee_dose_g")
+    val doseTbsp: Double? get() = recipe.number("coffee_dose_tbsp")
     val waterG: Double? get() = recipe.number("brew_water_g")
     val waterMl: Double? get() = recipe.number("brew_water_ml")
+    val reservoirFillMark: Double? get() = recipe.number("reservoir_fill_mark")
     val yieldG: Double? get() = recipe.number("target_beverage_g")
     val steps: List<ReviewedGuideStep> get() = recipe.getValue("steps").jsonArray.map { raw ->
         val step = raw.jsonObject

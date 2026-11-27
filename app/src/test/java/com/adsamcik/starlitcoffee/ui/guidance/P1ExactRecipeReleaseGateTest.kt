@@ -7,6 +7,7 @@ import com.adsamcik.starlitcoffee.domain.brewing.BuiltInRecipeId
 import com.adsamcik.starlitcoffee.navigation.reviewedLearningProfiles
 import com.adsamcik.starlitcoffee.ui.brewerprofile.P1BrewerProfileSetupStateFactory
 import com.adsamcik.starlitcoffee.ui.screen.groupLearningProfiles
+import com.adsamcik.starlitcoffee.ui.screen.reviewedLearningTitleRes
 import com.adsamcik.starlitcoffee.ui.screen.toLearningLibraryProfile
 import java.io.File
 import java.time.LocalDate
@@ -41,6 +42,7 @@ class P1ExactRecipeReleaseGateTest {
         val library = reviewedLearningProfiles(reviewed, exact)
         val firstSection = groupLearningProfiles(library).entries.first()
 
+        assertEquals(reviewed.size, reviewed.mapNotNull { reviewedLearningTitleRes(it.id) }.distinct().size)
         assertEquals("manual_gravity", firstSection.key)
         assertEquals(
             listOf("v60_02", "manual_wave_185", "manual_wedge_generic", "manual_thick_paper_carafe"),

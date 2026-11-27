@@ -9,4 +9,24 @@
     <string name="label_measured_coffee_g">Použitá káva (g)</string>
     <string name="label_optional_measured_water_g">Zvážená voda (g, volitelné)</string>
     <string name="msg_reviewed_equipment_confirm">Moje vybavení odpovídá tomuto receptu.</string>
+    <string name="learn_recipe_wendelboe">Tim Wendelboe</string>
+    <string name="learn_recipe_counter_culture_batch">Překapávaná káva Counter Culture</string>
+    <string name="learn_recipe_chemex_everyday">Šest šálků na každý den</string>
+    <string name="learn_recipe_crema_water_first">Crema s vodou jako první</string>
+    <string name="learn_recipe_cold_brew_concentrate">Koncentrát ve sklenici</string>
+    <string name="learn_recipe_bambino_plus">Bambino Plus</string>
+    <string name="learn_recipe_french_press_classic">Klasické louhování</string>
+    <string name="learn_recipe_switch_steep_release">Louhování a vypuštění</string>
+    <string name="learn_recipe_ozone_single_cup">Jeden šálek Ozone</string>
+    <string name="learn_recipe_melitta">Melitta 1×4</string>
+    <string name="learn_recipe_moka_cold_fill">Moka Express se studenou vodou</string>
+    <string name="learn_recipe_presto_four_mark">Presto 02822</string>
+    <string name="learn_recipe_gravity_phin">Gravitační phin</string>
+    <string name="learn_recipe_gagne_bloom">Gagného bloom</string>
+    <string name="learn_recipe_hario_technica">Hario Technica</string>
+    <string name="learn_recipe_cold_start_single_rise">Jedno vzedmutí pěny</string>
+    <string name="learn_recipe_hario_uk_one_cup">Jeden šálek podle Hario UK</string>
+    <string name="unit_learn_tablespoons">PL</string>
+    <string name="format_learn_recipe_yield">%1$s v šálku</string>
+    <string name="format_learn_recipe_fill_mark">po rysku %1$s</string>
 </resources>

@@ -45,7 +45,9 @@ class ReviewedGuideNativeUiTest {
             LearningLibraryScreen(profiles, LearningLibraryAvailability.AVAILABLE,
                 onOpenGuide = { _, guide -> selected = guide.stableId }, onBack = {})
         } }
-        rule.onNodeWithText(guides.first().name).assertIsDisplayed()
+        val shortName = context.getString(R.string.learn_recipe_wendelboe)
+        rule.onNodeWithText("$shortName · 14 g / 200 g").assertIsDisplayed()
+        rule.onNodeWithText(guides.first().name).assertDoesNotExist()
         rule.onNodeWithText(guides.first().methodName).assertHasClickAction().performClick()
         rule.runOnIdle { assertEquals(guides.first().id, selected) }
         save("reviewed-native-library")
@@ -84,7 +86,13 @@ class ReviewedGuideNativeUiTest {
         val officialLabel = splitLearningRecipeLabel(context.getString(R.string.recipe_p1_v60_official_15_250))
         rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(officialLabel.title))
         rule.onNodeWithText(officialLabel.title).performClick()
-        rule.runOnIdle { assertEquals(listOf(raoId.value, officialId.value), opened) }
+        val reviewedTitle = context.getString(R.string.learn_recipe_hario_uk_one_cup)
+        val reviewed = guides.single { it.id == "reviewed_v60_v1" }
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(reviewedTitle))
+        rule.onNode(hasText(reviewedTitle) and hasText("15 g / 250 g")).assertHasClickAction().assertIsDisplayed()
+            .performClick()
+        rule.onNodeWithText(reviewed.name).assertDoesNotExist()
+        rule.runOnIdle { assertEquals(listOf(raoId.value, officialId.value, reviewed.id), opened) }
     }
 
     @Test fun volumeGuideAt200PercentRetainsUntimedReaderAndPostFillClockOrigin() {
