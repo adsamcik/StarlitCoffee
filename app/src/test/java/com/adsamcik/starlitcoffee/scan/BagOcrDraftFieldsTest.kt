@@ -12,8 +12,12 @@ class BagOcrDraftFieldsTest {
         val fields = BagOcrDraftFields.read(listOf(
             line("ORIGIN", 12, 10, 26),
             line("PROCESS", 12, 40, 34),
+            line("REGION", 12, 65, 34),
+            line("ROAST", 12, 90, 33),
             line("Brazil", 62, 11, 22),
             line("Washed", 62, 40, 25),
+            line("Cerrado", 62, 65, 33),
+            line("Light Roast", 62, 90, 35),
         )).associateBy { it.field }
 
         val origin = fields.getValue("origin")
@@ -22,6 +26,9 @@ class BagOcrDraftFieldsTest {
         assertEquals(12, origin.source.leftPx)
         assertEquals(72, origin.source.widthPx)
         assertEquals("Washed", fields.getValue("processType").value)
+        assertEquals("Cerrado", fields.getValue("region").value)
+        assertEquals("Light Roast", fields.getValue("roastLevel").value)
+        assertEquals("ROAST\nLight Roast", fields.getValue("roastLevel").source.text)
     }
 
     @Test

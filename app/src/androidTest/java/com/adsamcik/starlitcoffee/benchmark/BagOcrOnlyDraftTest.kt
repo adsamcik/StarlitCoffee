@@ -46,6 +46,7 @@ class BagOcrOnlyDraftTest {
         val evidenceByField = scan.storedResult.fieldEvidence
         val requiredFields = mapOf(
             BagDraftField.ORIGIN to "origin",
+            BagDraftField.REGION to "region",
             BagDraftField.PROCESS_TYPE to "process",
             BagDraftField.WEIGHT to "weight",
             BagDraftField.ROAST_LEVEL to "roastLevel",

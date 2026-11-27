@@ -12,11 +12,12 @@ internal object BagOcrDraftFields {
     data class Reading(val field: String, val value: String, val source: OcrTextBlock)
 
     private val dictionaries = CoffeeCountryDictionaries.ALL.map { it.sectionLabels }
+    private val regionCaptions = setOf("region", "growing region", "région", "anbauregion")
     private val captions = mapOf(
         "name" to listOf("coffee name", "product name", "blend name"),
         "roaster" to listOf("roaster", "roasted by", "roastery", "coffee roasters"),
-        "origin" to dictionaries.flatMap { it.origin },
-        "region" to listOf("region", "growing region", "région", "anbauregion"),
+        "origin" to dictionaries.flatMap { it.origin }.filterNot { it.lowercase(Locale.ROOT) in regionCaptions },
+        "region" to regionCaptions.toList(),
         "farm" to dictionaries.flatMap { it.farm },
         "variety" to dictionaries.flatMap { it.variety },
         "processType" to dictionaries.flatMap { it.processType },
