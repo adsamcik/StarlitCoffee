@@ -431,6 +431,7 @@ class MindlayerLlmInferenceProvider(
             LlmExtractionResult.Failed(
                 "Inference timed out after ${EXTRACTION_TIMEOUT_MS / 1000}s",
                 retryable = true,
+                timedOut = true,
             )
         } catch (e: kotlinx.coroutines.CancellationException) {
             // Cancellation must propagate so callers (e.g. LlmEscalationCoordinator)
@@ -597,7 +598,11 @@ class MindlayerLlmInferenceProvider(
             recordPass(
                 LlmPassDiagnostic.Pass.VISION, LlmPassDiagnostic.Status.TIMEOUT, startMs, prompt.length,
             )
-            LlmExtractionResult.Failed("Vision inference timed out after ${VISION_TIMEOUT_MS / 1000}s", retryable = false)
+            LlmExtractionResult.Failed(
+                "Vision inference timed out after ${VISION_TIMEOUT_MS / 1000}s",
+                retryable = false,
+                timedOut = true,
+            )
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: VisionInferenceBudgetConsumedException) {
@@ -664,6 +669,7 @@ class MindlayerLlmInferenceProvider(
             LlmExtractionResult.Failed(
                 "Combine inference timed out after ${EXTRACTION_TIMEOUT_MS / 1000}s",
                 retryable = false,
+                timedOut = true,
             )
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -718,6 +724,7 @@ class MindlayerLlmInferenceProvider(
             LlmExtractionResult.Failed(
                 "Refine inference timed out after ${EXTRACTION_TIMEOUT_MS / 1000}s",
                 retryable = false,
+                timedOut = true,
             )
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e

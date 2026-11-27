@@ -10,13 +10,15 @@ import com.adsamcik.starlitcoffee.test.corpus.CorpusFields
 import com.adsamcik.starlitcoffee.util.BagPhotoProcessingResult
 import com.adsamcik.starlitcoffee.util.KnownFieldValues
 import com.adsamcik.starlitcoffee.util.OcrFieldExtractor
+import com.adsamcik.starlitcoffee.util.ScanProgress
+import java.io.File
 
 /**
  * Runs the production extractor, including its scan deadline, translation, optional vision,
  * combine/refine passes, candidate resolution, and final prefill sanitization.
  *
- * This is a cold-start label-quality check: no saved collection or external barcode product
- * metadata supplies answers. It does not exercise WorkManager, draft recovery, review UI, or save.
+ * No saved collection or external barcode product metadata supplies answers.
+ * WorkManager, draft recovery, review UI, and save are outside this runner.
  */
 internal object BagPipelineRunner {
 
@@ -27,21 +29,28 @@ internal object BagPipelineRunner {
         ocr: OcrService,
         llm: LlmInferenceProvider,
         bag: CoffeeBagFixture,
+        runLlm: Boolean = true,
+        onProgress: (ScanProgress) -> Unit = {},
+        onPartialResult: (BagPhotoProcessingResult) -> Unit = {},
     ): BagPhotoProcessingResult {
-        val photos = buildList {
-            add(CorpusFixture.frontPhotoFile(bag).absolutePath)
-            CorpusFixture.backPhotoFile(bag)?.let { add(it.absolutePath) }
-        }
         return BagPhotoExtractor(
             appContext = context,
             ocrService = ocr,
             llmProvider = llm,
             openFoodFactsLookup = { null },
         ).extract(
-            photoUris = photos,
+            photoUris = photoFiles(bag).map(File::getAbsolutePath),
             knownFieldValues = KnownFieldValues.EMPTY,
+            runLlm = runLlm,
+            onProgress = onProgress,
+            onPartialResult = onPartialResult,
         )
     }
+
+    fun photoFiles(bag: CoffeeBagFixture): List<File> = listOfNotNull(
+        bag.photos.front?.let { CorpusFixture.frontPhotoFile(bag) },
+        CorpusFixture.backPhotoFile(bag),
+    )
 
     /** Score exactly the sanitized prefill returned to the production draft flow. */
     fun prefillByField(prefill: OcrFieldExtractor.OcrExtractionResult?): Map<String, String?> {

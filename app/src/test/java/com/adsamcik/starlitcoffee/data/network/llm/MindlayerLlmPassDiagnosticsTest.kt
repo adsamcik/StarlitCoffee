@@ -313,16 +313,29 @@ class MindlayerLlmPassDiagnosticsTest {
 
     @Test
     fun `owned inference timeout records timeout without invalid-response diagnosis`() = runTest {
-        val diagnostics = PassDiagnostics()
-        val client = PassMindlayer(onResponse = { withTimeout(1) { awaitCancellation() } })
+        val extractText: suspend (MindlayerLlmInferenceProvider) -> LlmExtractionResult = {
+            it.extractBagFields(textRequest())
+        }
+        val combine: suspend (MindlayerLlmInferenceProvider) -> LlmExtractionResult = {
+            it.combineBagFields(combineRequest())
+        }
+        val refine: suspend (MindlayerLlmInferenceProvider) -> LlmExtractionResult = {
+            it.refineBagFields(refineRequest())
+        }
+        for ((pass, extract) in listOf(Pass.TEXT to extractText, Pass.COMBINE to combine, Pass.REFINE to refine)) {
+            val diagnostics = PassDiagnostics()
+            val client = PassMindlayer(onResponse = { call ->
+                if (pass == Pass.TEXT && call == 1) "Coffee label" else withTimeout(1) { awaitCancellation() }
+            })
 
-        val result = MindlayerLlmInferenceProvider(client, diagnostics).combineBagFields(combineRequest())
-
-        assertTrue(result is LlmExtractionResult.Failed)
-        val record = diagnostics.records.single()
-        assertEquals(Status.TIMEOUT, record.status)
-        assertEquals(FailureReason.TIMEOUT, record.failureReason)
-        assertNull(record.errorCode)
+            val result = extract(MindlayerLlmInferenceProvider(client, diagnostics)) as LlmExtractionResult.Failed
+            assertTrue(result.timedOut)
+            assertEquals(pass == Pass.TEXT, result.retryable)
+            val record = diagnostics.records.single { it.pass == pass }
+            assertEquals(Status.TIMEOUT, record.status)
+            assertEquals(FailureReason.TIMEOUT, record.failureReason)
+            assertNull(record.errorCode)
+        }
     }
 
     @Test

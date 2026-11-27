@@ -64,3 +64,43 @@ object TranslateEvalSeedLoader {
     fun parse(raw: String): TranslateEvalSeed =
         parser.decodeFromString(TranslateEvalSeed.serializer(), raw)
 }
+
+internal data class TranslateEvalProbe(
+    val id: String,
+    val language: String,
+    val label: String,
+    val expected: Map<String, List<TranslateEvalTerm>>,
+)
+
+/** Use one concept per field per label, sharing the label across all four fields. */
+internal fun planTranslateEvalProbes(
+    language: TranslateEvalLang,
+    chunkSize: Int,
+): List<TranslateEvalProbe> {
+    val notes = language.tastingNotes.chunked(chunkSize.coerceAtLeast(1))
+    val count = maxOf(notes.size, language.process.size, language.roastLevel.size, language.origin.size)
+    return List(count) { index ->
+        val expected = mapOf(
+            "tastingNotes" to notes.getOrNull(index).orEmpty(),
+            "process" to listOfNotNull(language.process.getOrNull(index)),
+            "roastLevel" to listOfNotNull(language.roastLevel.getOrNull(index)),
+            "origin" to listOfNotNull(language.origin.getOrNull(index)),
+        ).filterValues { it.isNotEmpty() }
+        val label = buildString {
+            appendLine("--- FRONT ---")
+            appendLine(language.sampleName)
+            appendLine(language.sampleRoaster)
+            fun appendField(field: String, caption: String) {
+                expected[field]?.let { terms ->
+                    appendLine("$caption: ${terms.joinToString(", ") { it.src }}")
+                }
+            }
+            appendField("origin", language.labels.origin)
+            appendField("tastingNotes", language.labels.notes)
+            appendField("process", language.labels.process)
+            appendField("roastLevel", language.labels.roast)
+            appendLine("250 g")
+        }
+        TranslateEvalProbe("${language.lang}-${index + 1}", language.lang, label, expected)
+    }
+}
