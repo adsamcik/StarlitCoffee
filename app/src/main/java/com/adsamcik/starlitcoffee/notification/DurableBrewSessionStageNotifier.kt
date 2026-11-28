@@ -19,6 +19,7 @@ import com.adsamcik.starlitcoffee.data.brewing.session.BrewSessionStageAlertNoti
 import com.adsamcik.starlitcoffee.data.brewing.session.SessionEffectDelivery
 import com.adsamcik.starlitcoffee.data.model.BrewVibrationTheme
 import com.adsamcik.starlitcoffee.data.repository.UserPreferencesRepository
+import com.adsamcik.starlitcoffee.domain.brewing.TeaPreset
 import com.adsamcik.starlitcoffee.domain.brewing.session.BrewSessionStatus
 import com.adsamcik.starlitcoffee.domain.brewing.session.PendingSessionEffect
 import com.adsamcik.starlitcoffee.domain.brewing.session.SessionId
@@ -61,8 +62,9 @@ class DurableBrewSessionStageNotifier(context: Context) : BrewSessionStageAlertN
         if (timer?.reached != true || timer.revision != effect.timerRevision ||
             timer.stageInstanceId != effect.stageInstanceId
         ) return SessionEffectDelivery.Delivered
-        return deliverCue(session, effect.effectId.value, effect.timerRevision,
-            appContext.getString(R.string.msg_brew_reminder_reached))
+        val tea = TeaPreset.forSessionLabel(session.executionContext.logPresentation.methodLabel)
+        val messageRes = if (tea == null) R.string.msg_brew_reminder_reached else R.string.tea_remove_leaves
+        return deliverCue(session, effect.effectId.value, effect.timerRevision, appContext.getString(messageRes))
     }
 
     override fun synchronize(session: ActiveBrewSession) {

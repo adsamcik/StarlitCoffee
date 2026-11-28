@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Tea</string>
+    <string name="tea_type_black">Black tea</string>
+    <string name="tea_type_green">Green tea</string>
+    <string name="tea_type_white">White tea</string>
+    <string name="tea_type_oolong">Oolong</string>
+    <string name="tea_type_herbal">Herbal infusion</string>
+    <string name="tea_steep_time">Steep time</string>
+    <string name="tea_reduce_time">Subtract 30 seconds</string>
+    <string name="tea_increase_time">Add 30 seconds</string>
+    <string name="tea_water_target" translatable="false">%1$d ml · %2$d °C</string>
+    <string name="tea_prepare">Add 1 tea bag or about 2.5 g of loose tea. Pour in the hot water, then start the timer.</string>
+    <string name="tea_package_directions">Follow the package if it gives different directions.</string>
+    <string name="tea_remove_leaves">Remove the tea bag or strain the leaves.</string>
+</resources>

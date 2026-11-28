@@ -133,6 +133,11 @@ private fun Vibrator?.playDurableCue(
     }
 }
 
+internal fun Context.playBrewTargetReachedCue(theme: BrewVibrationTheme) {
+    durableBrewVibrator().playDurableCue(theme, BrewVibrationEvent.TARGET_REACHED)
+    playDurableTone(ToneGenerator.TONE_PROP_BEEP2, 250)
+}
+
 private fun playDurableTone(toneType: Int, durationMs: Int) {
     try {
         val tone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80)

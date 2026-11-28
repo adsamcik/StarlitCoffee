@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Herbata</string>
+    <string name="tea_type_black">Czarna herbata</string>
+    <string name="tea_type_green">Zielona herbata</string>
+    <string name="tea_type_white">Biała herbata</string>
+    <string name="tea_type_oolong">Oolong</string>
+    <string name="tea_type_herbal">Napar ziołowy</string>
+    <string name="tea_steep_time">Czas parzenia</string>
+    <string name="tea_reduce_time">Odejmij 30 sekund</string>
+    <string name="tea_increase_time">Dodaj 30 sekund</string>
+    <string name="tea_prepare">Użyj 1 torebki lub około 2,5 g sypanej herbaty. Zalej gorącą wodą i włącz minutnik.</string>
+    <string name="tea_package_directions">Jeśli instrukcja na opakowaniu jest inna, postępuj zgodnie z nią.</string>
+    <string name="tea_remove_leaves">Wyjmij torebkę lub odcedź liście.</string>
+</resources>

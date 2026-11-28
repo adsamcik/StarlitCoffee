@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Čaj</string>
+    <string name="tea_type_black">Črni čaj</string>
+    <string name="tea_type_green">Zeleni čaj</string>
+    <string name="tea_type_white">Beli čaj</string>
+    <string name="tea_type_oolong">Oolong</string>
+    <string name="tea_type_herbal">Zeliščni čaj</string>
+    <string name="tea_steep_time">Čas namakanja</string>
+    <string name="tea_reduce_time">Odštej 30 sekund</string>
+    <string name="tea_increase_time">Dodaj 30 sekund</string>
+    <string name="tea_prepare">Uporabi 1 vrečko ali približno 2,5 g čaja v razsutem stanju. Prelij z vročo vodo in zaženi časovnik.</string>
+    <string name="tea_package_directions">Če so na embalaži drugačna navodila, upoštevaj tista.</string>
+    <string name="tea_remove_leaves">Odstrani čajno vrečko ali precedi čaj.</string>
+</resources>

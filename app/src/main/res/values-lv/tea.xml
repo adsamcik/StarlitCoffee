@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Tēja</string>
+    <string name="tea_type_black">Melnā tēja</string>
+    <string name="tea_type_green">Zaļā tēja</string>
+    <string name="tea_type_white">Baltā tēja</string>
+    <string name="tea_type_oolong">Uluna tēja</string>
+    <string name="tea_type_herbal">Zāļu tēja</string>
+    <string name="tea_steep_time">Ievilkšanās laiks</string>
+    <string name="tea_reduce_time">Atņemt 30 sekundes</string>
+    <string name="tea_increase_time">Pievienot 30 sekundes</string>
+    <string name="tea_prepare">Izmanto 1 tējas maisiņu vai aptuveni 2,5 g beramās tējas. Pārlej ar karstu ūdeni un ieslēdz taimeri.</string>
+    <string name="tea_package_directions">Ja uz iepakojuma ir citas norādes, ievēro tās.</string>
+    <string name="tea_remove_leaves">Izņem tējas maisiņu vai nokās lapiņas.</string>
+</resources>

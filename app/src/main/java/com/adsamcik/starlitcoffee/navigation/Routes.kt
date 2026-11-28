@@ -8,6 +8,9 @@ import kotlinx.serialization.Serializable
 object CalculatorBrew
 
 @Serializable
+object TeaBrew
+
+@Serializable
 object BrewTimer
 
 @Serializable

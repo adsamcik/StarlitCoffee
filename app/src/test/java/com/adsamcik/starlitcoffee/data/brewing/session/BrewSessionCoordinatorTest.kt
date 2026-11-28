@@ -1,13 +1,17 @@
 package com.adsamcik.starlitcoffee.data.brewing.session
 
 import com.adsamcik.starlitcoffee.data.repository.ActiveBrewSessionRepository
+import com.adsamcik.starlitcoffee.domain.brewing.TeaPreset
 import com.adsamcik.starlitcoffee.domain.brewing.session.ClockedSessionEngine
 import com.adsamcik.starlitcoffee.domain.brewing.session.BrewSessionStatus
 import com.adsamcik.starlitcoffee.domain.brewing.session.MonotonicClock
 import com.adsamcik.starlitcoffee.domain.brewing.session.PendingSessionEffect
 import com.adsamcik.starlitcoffee.domain.brewing.session.SessionId
 import com.adsamcik.starlitcoffee.domain.brewing.session.SessionEvent
+import com.adsamcik.starlitcoffee.domain.brewing.session.SessionEventId
 import com.adsamcik.starlitcoffee.domain.brewing.session.WallClock
+import com.adsamcik.starlitcoffee.ui.session.ActiveBrewSessionPresentation
+import com.adsamcik.starlitcoffee.ui.session.ActiveBrewSessionPresentationMapper
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,6 +20,37 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BrewSessionCoordinatorTest {
+
+    @Test
+    fun `tea steep survives reopening and its reminder produces no coffee log`() = runTest {
+        val dao = FakeActiveBrewSessionDao()
+        val handler = RecordingEffectHandler(dao, SessionEffectDelivery.Delivered)
+        var elapsedMillis = 0L
+        val coordinator = coordinator(dao, handler) { elapsedMillis }
+        val request = TeaSessionStartFactory.create(TeaPreset.GREEN, steepSeconds = 150)
+        coordinator.createOrResume(request, startImmediately = true)
+
+        val alarm = handler.delivered.filterIsInstance<PendingSessionEffect.ScheduleTimerDeadline>().single()
+        assertEquals(151_000L, alarm.dueAtWallClockMillis)
+        val restored = (ActiveBrewSessionEntityMapper.restore(requireNotNull(dao.current(request.sessionId.value)))
+            as ActiveBrewSessionRestoreResult.Restored).value
+        assertEquals(TeaPreset.GREEN, TeaPreset.forSessionLabel(restored.executionContext.logPresentation.methodLabel))
+        assertEquals(80, restored.recipe.temperatureC)
+        assertEquals(null, restored.executionContext.coffeeBagId)
+        val presentation = ActiveBrewSessionPresentationMapper.map(restored, nowWallClockMillis = 31_000L)
+            as ActiveBrewSessionPresentation.Available
+        assertEquals(120_000L, presentation.userTimerRemainingMillis)
+
+        elapsedMillis = 150_000L
+        repeat(2) { delivery ->
+            coordinator.reconcileDeadline(request.sessionId, alarm.stageInstanceId.persistentKey, alarm.scheduleToken,
+                alarm.dueAtWallClockMillis, SessionEventId("tea-deadline-$delivery"))
+        }
+        assertEquals(1, handler.delivered.filterIsInstance<PendingSessionEffect.TimerAlert>().size)
+        val finished = coordinator.dispatch(request.sessionId, SessionEvent.Finish()) as BrewSessionOperationResult.Active
+        assertEquals(BrewSessionStatus.COMPLETED, finished.session.runtime.status)
+        assertTrue(handler.delivered.none { it is PendingSessionEffect.FinalizeBrewLog })
+    }
 
     @Test
     fun `waiting for physical start persists no extraction clock or effects`() = runTest {
@@ -110,11 +145,12 @@ class BrewSessionCoordinatorTest {
     private fun coordinator(
         dao: FakeActiveBrewSessionDao,
         handler: BrewSessionEffectHandler,
+        elapsedMillis: () -> Long = { 0L },
     ): BrewSessionCoordinator = BrewSessionCoordinator(
         sessionRepository = ActiveBrewSessionRepository(dao),
         clockedEngine = ClockedSessionEngine(
-            monotonicClock = MonotonicClock { 100L },
-            wallClock = WallClock { 1_000L },
+            monotonicClock = MonotonicClock { 100L + elapsedMillis() },
+            wallClock = WallClock { 1_000L + elapsedMillis() },
         ),
         effectHandler = handler,
     )
@@ -142,7 +178,7 @@ class BrewSessionCoordinatorTest {
             val restored = ActiveBrewSessionEntityMapper.restore(persisted)
                 as ActiveBrewSessionRestoreResult.Restored
             assertEquals(session.runtime.revision, persisted.revision)
-            assertEquals(effect.effectId, restored.value.runtime.pendingEffects.first().effectId)
+            assertTrue(restored.value.runtime.pendingEffects.any { it.effectId == effect.effectId })
             dao.operations += "deliver:${persisted.revision}"
             delivered += effect
             return delivery

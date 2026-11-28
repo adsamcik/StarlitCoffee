@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Чай</string>
+    <string name="tea_type_black">Черен чай</string>
+    <string name="tea_type_green">Зелен чай</string>
+    <string name="tea_type_white">Бял чай</string>
+    <string name="tea_type_oolong">Улун</string>
+    <string name="tea_type_herbal">Билкова запарка</string>
+    <string name="tea_steep_time">Време за запарване</string>
+    <string name="tea_reduce_time">Намали с 30 секунди</string>
+    <string name="tea_increase_time">Добави 30 секунди</string>
+    <string name="tea_prepare">Сложете 1 пакетче или около 2,5 г насипен чай. Залейте с горещата вода и пуснете таймера.</string>
+    <string name="tea_package_directions">Ако указанията на опаковката са различни, следвайте тях.</string>
+    <string name="tea_remove_leaves">Извадете пакетчето или прецедете листата.</string>
+</resources>

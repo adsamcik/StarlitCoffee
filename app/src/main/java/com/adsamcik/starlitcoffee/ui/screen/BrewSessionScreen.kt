@@ -73,6 +73,7 @@ import com.adsamcik.starlitcoffee.data.brewing.session.ActiveBrewSessionRestoreR
 import com.adsamcik.starlitcoffee.data.brewing.session.BrewSessionOperationResult
 import com.adsamcik.starlitcoffee.data.db.entity.ActiveBrewSessionEntity
 import com.adsamcik.starlitcoffee.domain.pickWeightedBloomSpritesheetId
+import com.adsamcik.starlitcoffee.domain.brewing.TeaPreset
 import com.adsamcik.starlitcoffee.domain.brewing.session.BrewSessionStatus
 import com.adsamcik.starlitcoffee.domain.brewing.session.BrewStageAction
 import com.adsamcik.starlitcoffee.ui.util.labelResource
@@ -90,6 +91,7 @@ import com.adsamcik.starlitcoffee.ui.session.BrewSessionLiveRegion
 import com.adsamcik.starlitcoffee.ui.session.BrewStageCompletionPresentation
 import com.adsamcik.starlitcoffee.ui.session.CurrentBrewStagePresentation
 import com.adsamcik.starlitcoffee.ui.session.DurableBrewSessionFeedback
+import com.adsamcik.starlitcoffee.ui.session.playBrewTargetReachedCue
 import com.adsamcik.starlitcoffee.ui.session.StageActualInputKind
 import com.adsamcik.starlitcoffee.ui.guidance.BuiltInInstructionAssetCatalog
 import com.adsamcik.starlitcoffee.ui.guidance.DurableBrewSessionGuidancePreferences
@@ -174,6 +176,7 @@ fun BrewSessionScreen(
     }
     val restoredSession = (restored as? ActiveBrewSessionRestoreResult.Restored)?.value
     val persistedRecipe = restoredSession?.recipe
+    val tea = TeaPreset.forSessionLabel(restoredSession?.executionContext?.logPresentation?.methodLabel)
     val contentSource = remember(restoredSession?.recipe, restoredSession?.runtime?.stagePlan,
         exactRecipeReleaseGate, guidancePreferences) {
         restoredSession?.let {
@@ -286,7 +289,7 @@ fun BrewSessionScreen(
             timeoutMillis = keepScreenOnTimeoutMillis((MAX_PICTURE_IN_PICTURE_STAGE_MILLIS / MILLIS_PER_SECOND).toInt()),
         )
     }
-    availablePresentation?.let { activePresentation ->
+    availablePresentation?.takeIf { tea == null }?.let { activePresentation ->
         DurableBrewSessionFeedback(
             presentation = activePresentation,
             vibrationTheme = vibrationTheme,
@@ -314,7 +317,7 @@ fun BrewSessionScreen(
         }
     }
     LaunchedEffect(status) {
-        if (status == BrewSessionStatus.CANCELLED) onBack()
+        if (status == BrewSessionStatus.CANCELLED || (tea != null && status == BrewSessionStatus.COMPLETED)) onBack()
     }
 
     val dispatch: (SessionEvent) -> Unit = { event ->
@@ -346,6 +349,22 @@ fun BrewSessionScreen(
                     dispatching = false
                 }
             }
+        }
+    }
+
+    if (tea != null && availablePresentation != null) {
+        val context = LocalContext.current
+        val teaTimerReached = availablePresentation.userTimerRemainingMillis?.let { it == 0L }
+        var observedCountdown by remember(sessionId) { mutableStateOf(false) }
+        LaunchedEffect(teaTimerReached, isLifecycleResumed) {
+            if (teaTimerReached == true && isLifecycleResumed) {
+                dimController.wake()
+                if (observedCountdown && !brewReminderAccess(context, vibrationTheme).notifications) {
+                    context.playBrewTargetReachedCue(vibrationTheme)
+                }
+                if (availablePresentation.userTimer?.reached == false) dispatch(SessionEvent.Reconcile())
+            }
+            observedCountdown = teaTimerReached == false && isLifecycleResumed
         }
     }
 
@@ -415,7 +434,26 @@ fun BrewSessionScreen(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
                                     .semantics { liveRegion = LiveRegionMode.Assertive })
                         }
-                        if (availablePresentation?.status == BrewSessionStatus.COMPLETED) {
+                        if (tea != null && availablePresentation != null) {
+                            val teaAction = when {
+                                availablePresentation.actions.canStart -> BrewSessionPrimaryAction.START
+                                availablePresentation.userTimerRemainingMillis == 0L && availablePresentation.actions.canFinish ->
+                                    BrewSessionPrimaryAction.FINISH
+                                else -> null
+                            }
+                            if (teaAction != null) {
+                                CenteredBrewActions(
+                                    primaryLabel = stringResource(if (teaAction == BrewSessionPrimaryAction.START) {
+                                        R.string.action_start_timer
+                                    } else R.string.action_brew_done),
+                                    onPrimary = { dispatch(teaAction.event()) },
+                                    enabled = !dispatching,
+                                    backgroundBrews = backgroundBrews,
+                                )
+                            } else {
+                                backgroundBrews()
+                            }
+                        } else if (availablePresentation?.status == BrewSessionStatus.COMPLETED) {
                             CenteredBrewActions(primaryLabel = stringResource(R.string.action_brew_done), onPrimary = onBack,
                                 enabled = entity?.completedLogId != null || availablePresentation.isTimerOnly,
                                 backgroundBrews = backgroundBrews)
@@ -437,8 +475,12 @@ fun BrewSessionScreen(
                 topBar = {
                     BrewSessionHeader(
                         onBack = onBack,
-                        onHelp = if (availablePresentation != null) {
+                        onHelp = if (tea == null && availablePresentation != null) {
                             { showHelp = true }
+                        } else null,
+                        title = tea?.let { stringResource(it.labelResource()) },
+                        onControls = if (tea != null && availablePresentation?.actions?.canCancel == true) {
+                            { showControls = true }
                         } else null,
                     )
                 },
@@ -458,7 +500,9 @@ fun BrewSessionScreen(
                         onBack = onBack,
                     )
 
-                    is ActiveBrewSessionPresentation.Available -> BrewSessionContent(
+                    is ActiveBrewSessionPresentation.Available -> if (tea != null) {
+                        TeaSteepContent(presentation, vibrationTheme, Modifier.fillMaxSize().padding(innerPadding))
+                    } else BrewSessionContent(
                         presentation = presentation,
                         completedLogId = entity?.completedLogId,
                         isDispatching = dispatching,
@@ -494,11 +538,11 @@ fun BrewSessionScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.action_brew_controls), style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.semantics { heading() })
-                BrewSessionTimerControl(availablePresentation, enabled = !dispatching, onDispatch = dispatch)
-                if (availablePresentation.hasPhysicalClockStarted && availablePresentation.isPhysicalOriginKnown) {
+                if (tea == null) BrewSessionTimerControl(availablePresentation, enabled = !dispatching, onDispatch = dispatch)
+                if (tea == null && availablePresentation.hasPhysicalClockStarted && availablePresentation.isPhysicalOriginKnown) {
                     BrewReminderAccess(vibrationTheme)
                 }
-                if (availablePresentation.actions.canPause) {
+                if (tea == null && availablePresentation.actions.canPause) {
                     TextButton(enabled = !dispatching, onClick = {
                         dispatch(SessionEvent.SetGuidancePaused(!availablePresentation.isGuidancePaused, newEventId()))
                     }) {
@@ -507,9 +551,13 @@ fun BrewSessionScreen(
                     }
                     Text(stringResource(R.string.msg_brew_clock_keeps_running), style = MaterialTheme.typography.bodySmall)
                 }
-                BrewSessionSecondaryControls(availablePresentation, dispatching, dispatch) {
-                    showControls = false
-                    showCancelDialog = true
+                val requestCancel = { showControls = false; showCancelDialog = true }
+                if (tea == null) {
+                    BrewSessionSecondaryControls(availablePresentation, dispatching, dispatch, requestCancel)
+                } else if (availablePresentation.actions.canCancel) {
+                    OutlinedButton(enabled = !dispatching, onClick = requestCancel) {
+                        Text(stringResource(R.string.action_cancel_brew))
+                    }
                 }
                 TextButton(onClick = { showControls = false }) { Text(stringResource(R.string.action_return_to_live_brew)) }
             }

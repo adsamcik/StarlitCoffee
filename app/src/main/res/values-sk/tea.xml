@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Čaj</string>
+    <string name="tea_type_black">Čierny čaj</string>
+    <string name="tea_type_green">Zelený čaj</string>
+    <string name="tea_type_white">Biely čaj</string>
+    <string name="tea_type_oolong">Oolong</string>
+    <string name="tea_type_herbal">Bylinkový nálev</string>
+    <string name="tea_steep_time">Čas lúhovania</string>
+    <string name="tea_reduce_time">Ubrať 30 sekúnd</string>
+    <string name="tea_increase_time">Pridať 30 sekúnd</string>
+    <string name="tea_prepare">Použite 1 vrecúško alebo asi 2,5 g sypaného čaju. Zalejte horúcou vodou a spustite časovač.</string>
+    <string name="tea_package_directions">Ak sú na obale iné pokyny, riaďte sa nimi.</string>
+    <string name="tea_remove_leaves">Vyberte vrecúško alebo čaj preceďte.</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Té</string>
+    <string name="tea_type_black">Té negro</string>
+    <string name="tea_type_green">Té verde</string>
+    <string name="tea_type_white">Té blanco</string>
+    <string name="tea_type_oolong">Oolong</string>
+    <string name="tea_type_herbal">Infusión de hierbas</string>
+    <string name="tea_steep_time">Tiempo de infusión</string>
+    <string name="tea_reduce_time">Restar 30 segundos</string>
+    <string name="tea_increase_time">Añadir 30 segundos</string>
+    <string name="tea_prepare">Usa 1 bolsita o unos 2,5 g de té a granel. Vierte el agua caliente y pon en marcha el temporizador.</string>
+    <string name="tea_package_directions">Si el envase indica otra cosa, sigue sus instrucciones.</string>
+    <string name="tea_remove_leaves">Retira la bolsita o cuela las hojas.</string>
+</resources>

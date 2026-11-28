@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Tee</string>
+    <string name="tea_type_black">Musta tee</string>
+    <string name="tea_type_green">Vihreä tee</string>
+    <string name="tea_type_white">Valkoinen tee</string>
+    <string name="tea_type_oolong">Oolong</string>
+    <string name="tea_type_herbal">Yrttihauduke</string>
+    <string name="tea_steep_time">Haudutusaika</string>
+    <string name="tea_reduce_time">Vähennä 30 sekuntia</string>
+    <string name="tea_increase_time">Lisää 30 sekuntia</string>
+    <string name="tea_prepare">Käytä 1 teepussi tai noin 2,5 g irtoteetä. Kaada kuuma vesi teen päälle ja käynnistä ajastin.</string>
+    <string name="tea_package_directions">Jos pakkauksessa on eri ohje, noudata sitä.</string>
+    <string name="tea_remove_leaves">Poista teepussi tai siivilöi lehdet pois.</string>
+</resources>

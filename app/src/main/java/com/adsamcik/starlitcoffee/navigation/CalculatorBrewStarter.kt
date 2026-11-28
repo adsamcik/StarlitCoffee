@@ -6,7 +6,9 @@ import androidx.compose.runtime.setValue
 import com.adsamcik.starlitcoffee.data.brewing.session.BrewSessionCoordinator
 import com.adsamcik.starlitcoffee.data.brewing.session.BrewSessionOperationResult
 import com.adsamcik.starlitcoffee.data.brewing.session.BrewSessionStartRequest
+import com.adsamcik.starlitcoffee.data.brewing.session.TeaSessionStartFactory
 import com.adsamcik.starlitcoffee.data.model.BrewMethod
+import com.adsamcik.starlitcoffee.domain.brewing.TeaPreset
 import com.adsamcik.starlitcoffee.viewmodel.ColdBrewStartFactory
 import com.adsamcik.starlitcoffee.viewmodel.BrewViewModel
 import com.adsamcik.starlitcoffee.viewmodel.CalculatorBrewSessionStartFactory
@@ -44,6 +46,11 @@ internal class CalculatorBrewStarter(
 
     fun dismissColdStart() { pendingColdRequest = null }
 
+    fun startTea(preset: TeaPreset, steepSeconds: Int, shouldOpen: () -> Boolean) {
+        if (isStarting || pendingColdRequest != null) return
+        submit(TeaSessionStartFactory.create(preset, steepSeconds), startImmediately = true, shouldOpen = shouldOpen)
+    }
+
     fun startCold(timerOnly: Boolean, durationMillis: Long, originKnown: Boolean, originMillis: Long?) {
         val request = pendingColdRequest ?: return
         pendingColdRequest = null
@@ -51,7 +58,11 @@ internal class CalculatorBrewStarter(
             startImmediately = true)
     }
 
-    private fun submit(request: BrewSessionStartRequest?, startImmediately: Boolean) {
+    private fun submit(
+        request: BrewSessionStartRequest?,
+        startImmediately: Boolean,
+        shouldOpen: () -> Boolean = { true },
+    ) {
         isStarting = true
         scope.launch {
             try {
@@ -61,7 +72,7 @@ internal class CalculatorBrewStarter(
                     val result = coordinator.createOrResume(request, startImmediately = startImmediately)
                     when (result) {
                         is BrewSessionOperationResult.Active, is BrewSessionOperationResult.PendingEffect ->
-                            onOpenSession(request.sessionId.value)
+                            if (shouldOpen()) onOpenSession(request.sessionId.value)
                         else -> onUnavailable()
                     }
                 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Čaj</string>
+    <string name="tea_type_black">Crni čaj</string>
+    <string name="tea_type_green">Zeleni čaj</string>
+    <string name="tea_type_white">Bijeli čaj</string>
+    <string name="tea_type_oolong">Oolong</string>
+    <string name="tea_type_herbal">Biljni čaj</string>
+    <string name="tea_steep_time">Vrijeme namakanja</string>
+    <string name="tea_reduce_time">Oduzmi 30 sekundi</string>
+    <string name="tea_increase_time">Dodaj 30 sekundi</string>
+    <string name="tea_prepare">Stavi 1 vrećicu ili oko 2,5 g čaja u rinfuzi. Prelij vrućom vodom i pokreni mjerač vremena.</string>
+    <string name="tea_package_directions">Ako na pakiranju pišu drukčije upute, slijedi njih.</string>
+    <string name="tea_remove_leaves">Izvadi vrećicu ili procijedi listiće.</string>
+</resources>

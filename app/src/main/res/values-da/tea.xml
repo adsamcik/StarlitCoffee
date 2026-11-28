@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Te</string>
+    <string name="tea_type_black">Sort te</string>
+    <string name="tea_type_green">Grøn te</string>
+    <string name="tea_type_white">Hvid te</string>
+    <string name="tea_type_oolong">Oolong</string>
+    <string name="tea_type_herbal">Urtete</string>
+    <string name="tea_steep_time">Trækketid</string>
+    <string name="tea_reduce_time">Træk 30 sekunder fra</string>
+    <string name="tea_increase_time">Tilføj 30 sekunder</string>
+    <string name="tea_prepare">Brug 1 tepose eller ca. 2,5 g løs te. Hæld det varme vand over teen, og start timeren.</string>
+    <string name="tea_package_directions">Følg anvisningerne på pakken, hvis de afviger.</string>
+    <string name="tea_remove_leaves">Fjern teposen, eller si tebladene fra.</string>
+</resources>

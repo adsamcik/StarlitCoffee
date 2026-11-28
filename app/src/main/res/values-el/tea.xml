@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Τσάι</string>
+    <string name="tea_type_black">Μαύρο τσάι</string>
+    <string name="tea_type_green">Πράσινο τσάι</string>
+    <string name="tea_type_white">Λευκό τσάι</string>
+    <string name="tea_type_oolong">Ούλονγκ</string>
+    <string name="tea_type_herbal">Έγχυμα βοτάνων</string>
+    <string name="tea_steep_time">Χρόνος εκχύλισης</string>
+    <string name="tea_reduce_time">Αφαίρεση 30 δευτερολέπτων</string>
+    <string name="tea_increase_time">Προσθήκη 30 δευτερολέπτων</string>
+    <string name="tea_prepare">Βάλε 1 φακελάκι ή περίπου 2,5 g χύμα τσάι. Πρόσθεσε το ζεστό νερό και ξεκίνα το χρονόμετρο.</string>
+    <string name="tea_package_directions">Αν οι οδηγίες στη συσκευασία διαφέρουν, ακολούθησέ τες.</string>
+    <string name="tea_remove_leaves">Βγάλε το φακελάκι ή σούρωσε τα φύλλα.</string>
+</resources>

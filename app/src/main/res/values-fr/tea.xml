@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Thé</string>
+    <string name="tea_type_black">Thé noir</string>
+    <string name="tea_type_green">Thé vert</string>
+    <string name="tea_type_white">Thé blanc</string>
+    <string name="tea_type_oolong">Oolong</string>
+    <string name="tea_type_herbal">Tisane</string>
+    <string name="tea_steep_time">Temps d’infusion</string>
+    <string name="tea_reduce_time">Retirer 30 secondes</string>
+    <string name="tea_increase_time">Ajouter 30 secondes</string>
+    <string name="tea_prepare">Utilisez 1 sachet ou environ 2,5 g de thé en vrac. Versez l’eau chaude, puis lancez le minuteur.</string>
+    <string name="tea_package_directions">Si les indications sur l’emballage diffèrent, suivez-les.</string>
+    <string name="tea_remove_leaves">Retirez le sachet ou filtrez les feuilles.</string>
+</resources>

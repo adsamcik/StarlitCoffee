@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Tee</string>
+    <string name="tea_type_black">Must tee</string>
+    <string name="tea_type_green">Roheline tee</string>
+    <string name="tea_type_white">Valge tee</string>
+    <string name="tea_type_oolong">Oolong</string>
+    <string name="tea_type_herbal">Taimetee</string>
+    <string name="tea_steep_time">Tõmbamisaeg</string>
+    <string name="tea_reduce_time">Lahuta 30 sekundit</string>
+    <string name="tea_increase_time">Lisa 30 sekundit</string>
+    <string name="tea_prepare">Kasuta 1 teekotti või umbes 2,5 g lahtist teed. Vala peale kuum vesi ja käivita taimer.</string>
+    <string name="tea_package_directions">Kui pakendil on teised juhised, järgi neid.</string>
+    <string name="tea_remove_leaves">Eemalda teekott või kurna teelehed välja.</string>
+</resources>

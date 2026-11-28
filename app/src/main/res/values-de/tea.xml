@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Tee</string>
+    <string name="tea_type_black">Schwarzer Tee</string>
+    <string name="tea_type_green">Grüner Tee</string>
+    <string name="tea_type_white">Weißer Tee</string>
+    <string name="tea_type_oolong">Oolong</string>
+    <string name="tea_type_herbal">Kräutertee</string>
+    <string name="tea_steep_time">Ziehzeit</string>
+    <string name="tea_reduce_time">30 Sekunden abziehen</string>
+    <string name="tea_increase_time">30 Sekunden hinzufügen</string>
+    <string name="tea_prepare">Nimm 1 Teebeutel oder etwa 2,5 g losen Tee. Gieße das heiße Wasser darüber und starte den Timer.</string>
+    <string name="tea_package_directions">Wenn die Packung andere Angaben macht, halte dich daran.</string>
+    <string name="tea_remove_leaves">Nimm den Teebeutel heraus oder seihe die Blätter ab.</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Arbata</string>
+    <string name="tea_type_black">Juodoji arbata</string>
+    <string name="tea_type_green">Žalioji arbata</string>
+    <string name="tea_type_white">Baltoji arbata</string>
+    <string name="tea_type_oolong">Ulongo arbata</string>
+    <string name="tea_type_herbal">Žolelių arbata</string>
+    <string name="tea_steep_time">Plikymo trukmė</string>
+    <string name="tea_reduce_time">Sutrumpinti 30 sekundžių</string>
+    <string name="tea_increase_time">Pridėti 30 sekundžių</string>
+    <string name="tea_prepare">Naudok 1 pakelį arba apie 2,5 g birios arbatos. Užpilk karštu vandeniu ir paleisk laikmatį.</string>
+    <string name="tea_package_directions">Jei nurodymai ant pakuotės skiriasi, vadovaukis jais.</string>
+    <string name="tea_remove_leaves">Išimk arbatos pakelį arba nukošk lapelius.</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Tè</string>
+    <string name="tea_type_black">Tè nero</string>
+    <string name="tea_type_green">Tè verde</string>
+    <string name="tea_type_white">Tè bianco</string>
+    <string name="tea_type_oolong">Oolong</string>
+    <string name="tea_type_herbal">Tisana</string>
+    <string name="tea_steep_time">Tempo di infusione</string>
+    <string name="tea_reduce_time">Sottrai 30 secondi</string>
+    <string name="tea_increase_time">Aggiungi 30 secondi</string>
+    <string name="tea_prepare">Usa 1 bustina o circa 2,5 g di tè sfuso. Versa l’acqua calda, poi avvia il timer.</string>
+    <string name="tea_package_directions">Se le istruzioni sulla confezione sono diverse, segui quelle.</string>
+    <string name="tea_remove_leaves">Togli la bustina o filtra le foglie.</string>
+</resources>

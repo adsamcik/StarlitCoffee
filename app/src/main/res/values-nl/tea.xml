@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Thee</string>
+    <string name="tea_type_black">Zwarte thee</string>
+    <string name="tea_type_green">Groene thee</string>
+    <string name="tea_type_white">Witte thee</string>
+    <string name="tea_type_oolong">Oolong</string>
+    <string name="tea_type_herbal">Kruidenthee</string>
+    <string name="tea_steep_time">Trektijd</string>
+    <string name="tea_reduce_time">30 seconden aftrekken</string>
+    <string name="tea_increase_time">30 seconden toevoegen</string>
+    <string name="tea_prepare">Gebruik 1 theezakje of ongeveer 2,5 g losse thee. Giet het hete water erbij en start de timer.</string>
+    <string name="tea_package_directions">Volg de aanwijzingen op de verpakking als die afwijken.</string>
+    <string name="tea_remove_leaves">Verwijder het theezakje of zeef de blaadjes eruit.</string>
+</resources>

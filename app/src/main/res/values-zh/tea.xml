@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">茶</string>
+    <string name="tea_type_black">红茶</string>
+    <string name="tea_type_green">绿茶</string>
+    <string name="tea_type_white">白茶</string>
+    <string name="tea_type_oolong">乌龙茶</string>
+    <string name="tea_type_herbal">花草茶</string>
+    <string name="tea_steep_time">浸泡时间</string>
+    <string name="tea_reduce_time">减少 30 秒</string>
+    <string name="tea_increase_time">增加 30 秒</string>
+    <string name="tea_prepare">放入 1 个茶包或约 2.5 克散茶。倒入热水，然后开始计时。</string>
+    <string name="tea_package_directions">如果包装上的冲泡说明不同，请以包装为准。</string>
+    <string name="tea_remove_leaves">取出茶包或滤掉茶叶。</string>
+</resources>

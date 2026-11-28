@@ -120,6 +120,7 @@ fun CalculatorBrewScreen(
     onScannedBarcodeResultConsumed: () -> Unit = {},
     onNavigateToSettings: (() -> Unit)? = null,
     isStartingBrew: Boolean = false,
+    onNavigateToTea: (() -> Unit)? = null,
 ) {
     val state by calculatorViewModel.uiState.collectAsStateWithLifecycle()
     val brewState by brewViewModel.uiState.collectAsStateWithLifecycle()
@@ -228,6 +229,7 @@ fun CalculatorBrewScreen(
             isBeverageYield = state.brewMethod.outputSemantics == BrewOutputSemantics.BEVERAGE_YIELD,
             isCompactHeight = isCompactHeight,
             onSaveSet = { newSetId = UUID.randomUUID().toString() },
+            onTea = onNavigateToTea,
         )
     }
 
@@ -476,6 +478,7 @@ private fun ExpressionHeader(
     isBeverageYield: Boolean,
     isCompactHeight: Boolean,
     onSaveSet: () -> Unit,
+    onTea: (() -> Unit)?,
 ) {
     Row(
         modifier = Modifier
@@ -517,6 +520,9 @@ private fun ExpressionHeader(
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
             )
+        }
+        if (onTea != null) {
+            TextButton(onClick = onTea) { Text(stringResource(R.string.tea_title)) }
         }
     }
 }

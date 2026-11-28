@@ -57,9 +57,9 @@ internal fun BrewReminderAccess(theme: BrewVibrationTheme) {
     }
 }
 
-private data class BrewReminderAccessState(val notifications: Boolean, val precise: Boolean)
+internal data class BrewReminderAccessState(val notifications: Boolean, val precise: Boolean)
 
-private fun brewReminderAccess(context: android.content.Context, theme: BrewVibrationTheme): BrewReminderAccessState {
+internal fun brewReminderAccess(context: android.content.Context, theme: BrewVibrationTheme): BrewReminderAccessState {
     val channel = context.getSystemService(NotificationManager::class.java)
         .getNotificationChannel(NotificationChannels.brewAlertsId(theme))
     return BrewReminderAccessState(NotificationManagerCompat.from(context).areNotificationsEnabled() &&

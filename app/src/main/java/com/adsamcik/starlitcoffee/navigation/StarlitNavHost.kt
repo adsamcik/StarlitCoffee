@@ -106,6 +106,7 @@ import java.util.UUID
 import com.adsamcik.starlitcoffee.ui.screen.OnboardingPersonalizeScreen
 import com.adsamcik.starlitcoffee.ui.screen.SavedRecipesScreen
 import com.adsamcik.starlitcoffee.ui.screen.SettingsScreen
+import com.adsamcik.starlitcoffee.ui.screen.TeaBrewScreen
 import com.adsamcik.starlitcoffee.viewmodel.BagScanCaptureViewModel
 import com.adsamcik.starlitcoffee.viewmodel.BagScanDraftViewModel
 import com.adsamcik.starlitcoffee.viewmodel.BagScanDraftViewModelFactory
@@ -540,6 +541,7 @@ fun StarlitNavHost() {
                         calculatorViewModel = calculatorViewModel,
                         brewViewModel = brewViewModel,
                         onNavigateToSettings = { navController.navigate(Settings) },
+                        onNavigateToTea = { navController.navigate(TeaBrew) { launchSingleTop = true } },
                         onNavigateToBrew = {
                             brewViewModel.startNewBrewSession()
                             if (prefs.skipMethodSelection) {
@@ -562,6 +564,17 @@ fun StarlitNavHost() {
                             backStackEntry.savedStateHandle
                                 .consumeOneShotResult<String>(SCANNED_BARCODE_RESULT_KEY)
                         },
+                    )
+                }
+                composable<TeaBrew> { backStackEntry ->
+                    TeaBrewScreen(
+                        isStarting = calculatorBrewStarter.isStarting,
+                        onStart = { preset, seconds ->
+                            calculatorBrewStarter.startTea(preset, seconds) {
+                                navController.currentBackStackEntry == backStackEntry
+                            }
+                        },
+                        onBack = { navController.popBackStack() },
                     )
                 }
                 p1BrewingRoutes(

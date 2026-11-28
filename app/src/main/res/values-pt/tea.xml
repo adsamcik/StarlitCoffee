@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Chá</string>
+    <string name="tea_type_black">Chá preto</string>
+    <string name="tea_type_green">Chá verde</string>
+    <string name="tea_type_white">Chá branco</string>
+    <string name="tea_type_oolong">Oolong</string>
+    <string name="tea_type_herbal">Infusão de ervas</string>
+    <string name="tea_steep_time">Tempo de infusão</string>
+    <string name="tea_reduce_time">Subtrair 30 segundos</string>
+    <string name="tea_increase_time">Adicionar 30 segundos</string>
+    <string name="tea_prepare">Usa 1 saqueta ou cerca de 2,5 g de chá a granel. Verte a água quente e inicia o temporizador.</string>
+    <string name="tea_package_directions">Segue as indicações da embalagem se forem diferentes.</string>
+    <string name="tea_remove_leaves">Retira a saqueta ou coa as folhas.</string>
+</resources>

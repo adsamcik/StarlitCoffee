@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tea_title">Tea</string>
+    <string name="tea_type_black">Fekete tea</string>
+    <string name="tea_type_green">Zöld tea</string>
+    <string name="tea_type_white">Fehér tea</string>
+    <string name="tea_type_oolong">Oolong</string>
+    <string name="tea_type_herbal">Gyógytea</string>
+    <string name="tea_steep_time">Áztatási idő</string>
+    <string name="tea_reduce_time">30 másodperc levonása</string>
+    <string name="tea_increase_time">30 másodperc hozzáadása</string>
+    <string name="tea_prepare">Használj 1 filtert vagy körülbelül 2,5 g szálas teát. Öntsd rá a forró vizet, majd indítsd el az időzítőt.</string>
+    <string name="tea_package_directions">Ha a csomagoláson eltérő utasítás szerepel, azt kövesd.</string>
+    <string name="tea_remove_leaves">Vedd ki a filtert, vagy szűrd le a tealeveleket.</string>
+</resources>
