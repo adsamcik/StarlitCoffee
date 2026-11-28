@@ -7,7 +7,7 @@ import com.adsamcik.starlitcoffee.util.OcrFieldExtractor.OcrTextBlock
 import java.util.Locale
 import kotlin.math.abs
 
-/** Reads printed caption/value pairs. OCR reading order alone cannot associate table cells. */
+/** Reads printed caption/value pairs and a visually distinct title. */
 internal object BagOcrDraftFields {
     data class Reading(val field: String, val value: String, val source: OcrTextBlock)
 
@@ -45,6 +45,29 @@ internal object BagOcrDraftFields {
             // A repeated word does not break agreement, but two distinct printed values do.
             readings.distinctBy { it.value.lowercase(Locale.ROOT) }.singleOrNull()
         }
+    }
+
+    /** A standalone title must sit between the roaster and the first printed detail. */
+    fun readUncaptionedName(lines: List<OcrTextBlock>): Reading? {
+        val readings = lines.mapNotNull { readLine(it, lines) }
+        if (readings.any { it.field == "name" }) return null
+        val roaster = readings.filter { it.field == "roaster" }
+            .distinctBy { it.value.lowercase(Locale.ROOT) }.singleOrNull()?.source
+            ?.takeIf { it.hasLocation() } ?: return null
+        val firstDetail = readings.asSequence()
+            .filter { it.field != "roaster" }
+            .map(Reading::source)
+            .filter { it.hasLocation() && it.topPx >= roaster.bottom }
+            .minByOrNull { it.topPx } ?: return null
+        val title = lines.singleOrNull {
+            it.hasLocation() && it.topPx >= roaster.bottom && it.bottom <= firstDetail.topPx
+        } ?: return null
+        val value = title.text.trim()
+        val titleLayout = title.centeredWith(roaster) && title.heightPx >= firstDetail.heightPx * 1.4f &&
+            title.topPx - roaster.bottom <= title.heightPx * 3 && firstDetail.topPx - title.bottom <= title.heightPx * 3
+        val distinctTitle = ':' !in value && '：' !in value &&
+            roaster.text.lineSequence().none { it.trim().equals(value, ignoreCase = true) }
+        return if (titleLayout && distinctTitle) reading("name", value, title) else null
     }
 
     private fun readLine(line: OcrTextBlock, lines: List<OcrTextBlock>): Reading? {

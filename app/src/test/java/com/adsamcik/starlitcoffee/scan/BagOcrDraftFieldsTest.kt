@@ -3,6 +3,7 @@ package com.adsamcik.starlitcoffee.scan
 import com.adsamcik.starlitcoffee.util.OcrFieldExtractor.OcrTextBlock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -66,9 +67,37 @@ class BagOcrDraftFieldsTest {
         assertTrue(BagOcrDraftFields.read(emptyList()).isEmpty())
     }
 
-    private fun line(text: String, left: Int, top: Int, width: Int) = OcrTextBlock(
+    @Test
+    fun `finds a prominent standalone title between the roaster and the facts`() {
+        val title = line("Moonlit Orchard", 30, 53, 90, height = 20)
+        val name = BagOcrDraftFields.readUncaptionedName((titleLayout + title).reversed())
+
+        assertEquals(BagOcrDraftFields.Reading("name", "Moonlit Orchard", title), name)
+    }
+
+    @Test
+    fun `leaves the uncaptioned name blank when the layout has competing or weak text`() {
+        val title = line("Moonlit Orchard", 30, 53, 90, height = 20)
+        val tagline = line("Roasted with care", 37, 74, 76)
+        val explicitName = line("Coffee name: Orchard Lot", 18, 120, 102)
+
+        assertNull(BagOcrDraftFields.readUncaptionedName(titleLayout + listOf(title, tagline)))
+        assertNull(BagOcrDraftFields.readUncaptionedName(titleLayout + title.copy(heightPx = 10)))
+        assertNull(BagOcrDraftFields.readUncaptionedName(titleLayout + listOf(title, explicitName)))
+        assertNull(BagOcrDraftFields.readUncaptionedName(titleLayout.drop(2) + title))
+        assertNull(BagOcrDraftFields.readUncaptionedName(titleLayout.take(2) + title))
+    }
+
+    private val titleLayout = listOf(
+        line("North Axis", 47, 18, 58, height = 16),
+        line("ROASTERY", 55, 38, 42),
+        line("ORIGIN", 19, 92, 30),
+        line("Ethiopia", 88, 92, 34),
+    )
+
+    private fun line(text: String, left: Int, top: Int, width: Int, height: Int = 10) = OcrTextBlock(
         text = text,
-        heightPx = 10,
+        heightPx = height,
         topPx = top,
         leftPx = left,
         widthPx = width,

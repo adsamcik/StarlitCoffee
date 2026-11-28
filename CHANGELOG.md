@@ -41,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Coffee-label scans can suggest a prominently printed coffee name for review
+  even when the label omits a separate name caption.
 - Coffee scanning in the optimized release opens the camera and reads text from
   imported bag photos.
 - Coffee-label drafts and saved bags preserve unknown caffeine status when the

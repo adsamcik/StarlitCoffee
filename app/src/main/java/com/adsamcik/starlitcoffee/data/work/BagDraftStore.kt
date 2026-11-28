@@ -223,7 +223,7 @@ internal fun BagScanDraft.applyRecognitionResult(
         updatedAtMillis = sourceRevision,
         phase = if (phase == BagDraftPhase.CAPTURING) BagDraftPhase.REVIEWING else phase,
         photoUris = incoming.updatedPhotoUrisOr(photoUris),
-        fields = reviewableDraft.mergeRecognitionFields(incomingFields, sourceRevision, focusedFields),
+        fields = reviewableDraft.mergeRecognitionFields(incomingFields, sourceRevision, focusedFields, terminal),
         recognitionRunState = incoming.resolveRecognitionRunState(incomingFields, terminal, recognitionPreference),
         recognitionCapability = incoming.updatedRecognitionCapabilityOr(recognitionCapability),
         workId = if (terminal && incoming.capturedPhotoUris?.isBlank() == true) null else workId ?: this.workId,
@@ -289,7 +289,16 @@ private fun BagScanDraft.mergeRecognitionFields(
     incomingFields: Map<BagDraftField, BagDraftFieldValue>,
     sourceRevision: Long,
     focusedFields: Set<BagDraftField>,
+    terminal: Boolean,
 ): Map<String, BagDraftFieldValue> = fields.toMutableMap().also { merged ->
+    val name = field(BagDraftField.NAME)
+    val pendingNameRevision = name.pendingSuggestion?.sourceRevision ?: Long.MAX_VALUE
+    if (terminal && BagDraftField.NAME !in incomingFields && sourceRevision > pendingNameRevision) {
+        merged[BagDraftField.NAME.wireName] = name.copy(
+            pendingSuggestion = null,
+            reviewState = if (name.value.isNullOrBlank()) BagDraftReviewState.MISSING else name.reviewState,
+        )
+    }
     incomingFields.forEach { (draftField, candidate) ->
         val current = field(draftField)
         merged[draftField.wireName] = when {

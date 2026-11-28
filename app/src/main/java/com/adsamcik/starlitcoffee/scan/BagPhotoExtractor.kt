@@ -332,12 +332,10 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         fun result(status: LlmEnrichmentStatus) = buildBagPhotoProcessingResult(
             photoUriList = photoUriList,
             processedPhotos = processedPhotos,
-            photoAnalyses = photoAnalyses,
-            detectedBarcode = detectedBarcode,
+            initial = initial,
             qrEnrichment = qrEnrichment,
             offSummary = offSummary,
             matchedBagByBarcode = matchedBagByBarcode,
-            allCandidates = allCandidates,
             llmStatus = status,
         )
         val initialStatus = if (runLlm && !llmProvider.isAvailable()) {
@@ -384,7 +382,9 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         val allCandidates = processedPhotos
             .flatMap { photo -> buildFieldCandidates(photo) }
             .toMutableList()
-        val ocrFieldEvidence = resolveBagPhotoFieldEvidence(allCandidates)
+        val fallbackName = if (allCandidates.any { it.fieldName == "name" }) null
+        else readUncaptionedOcrName(processedPhotos)
+        val ocrFieldEvidence = resolveBagPhotoFieldEvidence(allCandidates).withFallbackName(fallbackName)
         onPartialResult(
             BagPhotoProcessingResult(
                 ocrPrefill = ocrFieldEvidence
@@ -401,6 +401,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             photoAnalyses = photoAnalyses,
             combinedOcrText = combinedOcrText,
             allCandidates = allCandidates,
+            fallbackName = fallbackName,
             detectedBarcode = resolveDetectedBarcode(processedPhotos, combinedOcrText, allCandidates),
             detectedQrUrl = processedPhotos.firstNotNullOfOrNull { it.detectedQrUrl },
         )
@@ -409,22 +410,20 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
     private fun buildBagPhotoProcessingResult(
         photoUriList: List<String>,
         processedPhotos: List<ProcessedBagPhoto>,
-        photoAnalyses: List<BagPhotoAnalysis>,
-        detectedBarcode: String?,
+        initial: InitialOcrContext,
         qrEnrichment: QrLinkEnrichment,
         offSummary: OffLookupSummary,
         matchedBagByBarcode: CoffeeBagEntity?,
-        allCandidates: List<BagFieldCandidate>,
         llmStatus: LlmEnrichmentStatus,
     ): BagPhotoProcessingResult {
-        val fieldEvidence = resolveBagPhotoFieldEvidence(allCandidates)
+        val fieldEvidence = resolveBagPhotoFieldEvidence(initial.allCandidates).withFallbackName(initial.fallbackName)
         val reviewHints = BagPhotoScanSupport.buildReviewHints(
-            photoAnalyses = photoAnalyses,
+            photoAnalyses = initial.photoAnalyses,
             resolvedFields = fieldEvidence,
             additionalHints = BarcodeInsights.buildBarcodeReviewHints(
-                barcode = detectedBarcode,
+                barcode = initial.detectedBarcode,
                 matchedBag = matchedBagByBarcode,
-                observedStemMatch = BarcodeInsights.findObservedStemMatch(detectedBarcode),
+                observedStemMatch = BarcodeInsights.findObservedStemMatch(initial.detectedBarcode),
             ) + qrEnrichment.reviewHints,
             scanServiceUnavailable = llmStatus == LlmEnrichmentStatus.UNAVAILABLE ||
                 llmStatus == LlmEnrichmentStatus.AUTHORIZATION_REQUIRED ||
@@ -435,12 +434,12 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         return BagPhotoProcessingResult(
             ocrPrefill = ocrPrefill,
             capturedPhotoUris = photoUriList.joinToString(","),
-            detectedBarcode = detectedBarcode,
+            detectedBarcode = initial.detectedBarcode,
             detectedQrUrl = qrEnrichment.safeUrl,
             offLookupName = offSummary.name,
             offLookupRoaster = offSummary.brand,
             fieldEvidence = fieldEvidence,
-            photoAnalyses = photoAnalyses,
+            photoAnalyses = initial.photoAnalyses,
             reviewHints = reviewHints,
             llmStatus = llmStatus,
             thumbnailFocus = computeThumbnailFocus(processedPhotos),
@@ -826,6 +825,29 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
                 .distinctBy { it.canonicalKey ?: it.value.lowercase(Locale.ROOT) }.singleOrNull()
         }
     }
+
+    private fun readUncaptionedOcrName(photos: List<ProcessedBagPhoto>): BagFieldEvidence? {
+        val readings = photos.mapNotNull { photo ->
+            val original = photo.passes.firstOrNull { it.label == "original" } ?: return@mapNotNull null
+            val title = BagOcrDraftFields.readUncaptionedName(original.lines) ?: return@mapNotNull null
+            BagFieldCandidate(
+                fieldName = title.field,
+                value = title.value,
+                sourceType = BagFieldSourceType.OCR,
+                side = photo.side,
+                confidenceHint = BagFieldConfidence.MEDIUM,
+                supportingText = title.source.text,
+                previewUri = photo.uri,
+                previewRect = sourcePhotoEvidenceRect(original.label, title.source),
+            )
+        }
+        return readings.distinctBy { it.value.lowercase(Locale.ROOT) }.singleOrNull()
+            ?.let { BagPhotoScanSupport.resolveField("name", listOf(it)) }
+    }
+
+    // The title's visual role is inferred from the label. It cannot corroborate any other reading.
+    private fun Map<String, BagFieldEvidence>.withFallbackName(fallbackName: BagFieldEvidence?): Map<String, BagFieldEvidence> =
+        if (fallbackName != null && "name" !in this) this + ("name" to fallbackName) else this
 
     private suspend fun buildQrLinkEnrichment(rawUrl: String?): QrLinkEnrichment {
         val safeUrl = SafeQrLinkMetadataExplorer.sanitizePublicWebUrl(rawUrl)
@@ -1661,6 +1683,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         val photoAnalyses: List<BagPhotoAnalysis>,
         val combinedOcrText: String,
         val allCandidates: MutableList<BagFieldCandidate>,
+        val fallbackName: BagFieldEvidence?,
         val detectedBarcode: String?,
         val detectedQrUrl: String?,
     )

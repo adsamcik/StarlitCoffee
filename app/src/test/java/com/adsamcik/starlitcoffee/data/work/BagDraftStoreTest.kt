@@ -225,6 +225,26 @@ class BagDraftStoreTest {
     }
 
     @Test
+    fun `a terminal scan without name evidence withdraws the pending name and preserves accepted names`() {
+        val first = emptyDraft().applyRecognitionResult(
+            result("Possible coffee", null, BagFieldConfidence.MEDIUM), 2L, "first", null, terminal = true,
+        )
+        val rescanned = first.withPhotoUris(listOf("content://front", "content://back")).copy(generationId = "second")
+        val noName = BagPhotoProcessingResult(capturedPhotoUris = "content://front,content://back")
+        val partial = rescanned.applyRecognitionResult(noName, 3L, "second", null, terminal = false)
+        assertEquals("Possible coffee", partial.field(BagDraftField.NAME).pendingSuggestion?.value)
+
+        val completed = partial.applyRecognitionResult(noName, 4L, "second", null, terminal = true)
+        assertNull(completed.field(BagDraftField.NAME).pendingSuggestion)
+        assertEquals(BagDraftReviewState.MISSING, completed.field(BagDraftField.NAME).reviewState)
+
+        val accepted = rescanned.acceptPendingSuggestion(BagDraftField.NAME, 3L, "Possible coffee")
+            .applyRecognitionResult(noName, 4L, "second", null, terminal = true)
+        assertEquals("Possible coffee", accepted.field(BagDraftField.NAME).value)
+        assertEquals(BagDraftFieldSource.USER, accepted.field(BagDraftField.NAME).source)
+    }
+
+    @Test
     fun `accepted automatic reading fills an empty untouched field but material replacements are suggestions`() {
         val first = recognizedDraft()
         assertEquals("Recognized coffee", first.field(BagDraftField.NAME).value)
