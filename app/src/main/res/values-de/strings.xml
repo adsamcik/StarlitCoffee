@@ -657,4 +657,26 @@
     <string name="announce_label_recognition_no_result">Es wurden keine Details auf dem Etikett gefunden. Geben Sie die Details manuell ein.</string>
     <string name="label_show_cup_presets">Im Rechner anzeigen</string>
     <string name="cd_cup_preset_options">Optionen für Tassenvorlagen</string>
+    <string name="action_brew_agitation_done">Umgerührt</string>
+    <string name="action_brew_bloom_done">Bloom fertig</string>
+    <string name="action_brew_checked">Geprüft</string>
+    <string name="action_brew_cleanup_done">Gereinigt</string>
+    <string name="action_brew_coffee_added">Kaffee hinzugefügt</string>
+    <string name="action_brew_done">Fertig</string>
+    <string name="action_brew_filtered">Gefiltert</string>
+    <string name="action_brew_heating_done">Erhitzt</string>
+    <string name="action_brew_pour_done">Eingegossen</string>
+    <string name="action_brew_press_done">Gepresst</string>
+    <string name="action_brew_ready">Bereit</string>
+    <string name="action_brew_released">Kaffee läuft durch</string>
+    <string name="action_brew_rinse_done">Gespült</string>
+    <string name="action_brew_served">Serviert</string>
+    <string name="action_brew_start_short">Starten</string>
+    <string name="action_brew_steep_done">Ziehzeit beendet</string>
+    <string name="action_brew_step_done">Schritt erledigt</string>
+    <string name="action_brew_water_added">Wasser hinzugefügt</string>
+    <string name="label_brew_elapsed_paused">Verstrichen · pausiert</string>
+    <string name="label_live_add_short">Hinzufügen</string>
+    <string name="label_live_total_short">Gesamt</string>
+    <string name="warning_live_lift_base">Heben Sie das Gerät am Boden an.</string>
 </resources>

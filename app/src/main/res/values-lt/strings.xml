@@ -659,4 +659,26 @@
     <string name="announce_label_recognition_no_result">Etiketėje informacijos nerasta. Įveskite informaciją rankiniu būdu.</string>
     <string name="label_show_cup_presets">Rodyti skaičiuotuve</string>
     <string name="cd_cup_preset_options">Puodelių ruošinių parinktys</string>
+    <string name="action_brew_agitation_done">Išmaišyta</string>
+    <string name="action_brew_bloom_done">Sudrėkinta</string>
+    <string name="action_brew_checked">Patikrinta</string>
+    <string name="action_brew_cleanup_done">Sutvarkyta</string>
+    <string name="action_brew_coffee_added">Kava įdėta</string>
+    <string name="action_brew_done">Atlikta</string>
+    <string name="action_brew_filtered">Nufiltruota</string>
+    <string name="action_brew_heating_done">Įkaitinta</string>
+    <string name="action_brew_pour_done">Užpilta</string>
+    <string name="action_brew_press_done">Nuspausta</string>
+    <string name="action_brew_ready">Paruošta</string>
+    <string name="action_brew_released">Kava teka</string>
+    <string name="action_brew_rinse_done">Praskalauta</string>
+    <string name="action_brew_served">Patiekta</string>
+    <string name="action_brew_start_short">Pradėti</string>
+    <string name="action_brew_steep_done">Išmirkyta</string>
+    <string name="action_brew_step_done">Žingsnis atliktas</string>
+    <string name="action_brew_water_added">Vanduo įpiltas</string>
+    <string name="label_brew_elapsed_paused">Praėjo · pristabdyta</string>
+    <string name="label_live_add_short">Pridėti</string>
+    <string name="label_live_total_short">Iš viso</string>
+    <string name="warning_live_lift_base">Keldami kavos ruošimo įtaisą laikykite už pagrindo.</string>
 </resources>

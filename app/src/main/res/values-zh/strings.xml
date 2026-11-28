@@ -654,4 +654,26 @@
     <string name="announce_label_recognition_no_result">未找到标签详细信息。请手动输入详细信息。</string>
     <string name="label_show_cup_presets">在计算器中显示</string>
     <string name="cd_cup_preset_options">杯量预设选项</string>
+    <string name="action_brew_agitation_done">已搅拌</string>
+    <string name="action_brew_bloom_done">闷蒸完成</string>
+    <string name="action_brew_checked">已检查</string>
+    <string name="action_brew_cleanup_done">已清理</string>
+    <string name="action_brew_coffee_added">已加咖啡粉</string>
+    <string name="action_brew_done">完成</string>
+    <string name="action_brew_filtered">过滤完成</string>
+    <string name="action_brew_heating_done">加热完成</string>
+    <string name="action_brew_pour_done">注水完成</string>
+    <string name="action_brew_press_done">压滤完成</string>
+    <string name="action_brew_ready">准备就绪</string>
+    <string name="action_brew_released">已开始滴滤</string>
+    <string name="action_brew_rinse_done">已冲洗</string>
+    <string name="action_brew_served">已出杯</string>
+    <string name="action_brew_start_short">开始</string>
+    <string name="action_brew_steep_done">浸泡完成</string>
+    <string name="action_brew_step_done">步骤完成</string>
+    <string name="action_brew_water_added">已加水</string>
+    <string name="label_brew_elapsed_paused">已用时间 · 已暂停</string>
+    <string name="label_live_add_short">添加</string>
+    <string name="label_live_total_short">总量</string>
+    <string name="warning_live_lift_base">托住底座提起冲煮器。</string>
 </resources>

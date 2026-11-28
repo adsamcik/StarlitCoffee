@@ -658,4 +658,26 @@
     <string name="announce_label_recognition_no_result">Non sono stati trovati dettagli sull\'etichetta. Inserisci i dettagli manualmente.</string>
     <string name="label_show_cup_presets">Mostra nella calcolatrice</string>
     <string name="cd_cup_preset_options">Opzioni delle tazze preimpostate</string>
+    <string name="action_brew_agitation_done">Mescolato</string>
+    <string name="action_brew_bloom_done">Preinfusione completata</string>
+    <string name="action_brew_checked">Controllato</string>
+    <string name="action_brew_cleanup_done">Pulizia completata</string>
+    <string name="action_brew_coffee_added">Caffè aggiunto</string>
+    <string name="action_brew_done">Fatto</string>
+    <string name="action_brew_filtered">Filtrato</string>
+    <string name="action_brew_heating_done">Riscaldamento completato</string>
+    <string name="action_brew_pour_done">Versamento terminato</string>
+    <string name="action_brew_press_done">Pressatura completata</string>
+    <string name="action_brew_ready">Pronto</string>
+    <string name="action_brew_released">Il caffè scende</string>
+    <string name="action_brew_rinse_done">Risciacquo fatto</string>
+    <string name="action_brew_served">Servito</string>
+    <string name="action_brew_start_short">Avvia</string>
+    <string name="action_brew_steep_done">Infusione terminata</string>
+    <string name="action_brew_step_done">Passaggio completato</string>
+    <string name="action_brew_water_added">Acqua aggiunta</string>
+    <string name="label_brew_elapsed_paused">Trascorso · in pausa</string>
+    <string name="label_live_add_short">Aggiungi</string>
+    <string name="label_live_total_short">Totale</string>
+    <string name="warning_live_lift_base">Solleva dalla base.</string>
 </resources>

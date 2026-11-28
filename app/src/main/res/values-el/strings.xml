@@ -657,4 +657,26 @@
     <string name="announce_label_recognition_no_result">Δεν βρέθηκαν λεπτομέρειες στην ετικέτα. Εισαγάγετε τις λεπτομέρειες χειροκίνητα.</string>
     <string name="label_show_cup_presets">Εμφάνιση στην αριθμομηχανή</string>
     <string name="cd_cup_preset_options">Επιλογές προεπιλογών φλιτζανιών</string>
+    <string name="action_brew_agitation_done">Ανακατεύτηκε</string>
+    <string name="action_brew_bloom_done">Ολοκληρώθηκε το bloom</string>
+    <string name="action_brew_checked">Ελέγχθηκε</string>
+    <string name="action_brew_cleanup_done">Καθαρίστηκε</string>
+    <string name="action_brew_coffee_added">Προστέθηκε ο καφές</string>
+    <string name="action_brew_done">Τέλος</string>
+    <string name="action_brew_filtered">Φιλτραρίστηκε</string>
+    <string name="action_brew_heating_done">Ζεστάθηκε</string>
+    <string name="action_brew_pour_done">Ολοκληρώθηκε η προσθήκη νερού</string>
+    <string name="action_brew_press_done">Ολοκληρώθηκε η πίεση</string>
+    <string name="action_brew_ready">Έτοιμο</string>
+    <string name="action_brew_released">Άρχισε η ροή</string>
+    <string name="action_brew_rinse_done">Ξεπλύθηκε</string>
+    <string name="action_brew_served">Σερβιρίστηκε</string>
+    <string name="action_brew_start_short">Έναρξη</string>
+    <string name="action_brew_steep_done">Ολοκληρώθηκε η εμβάπτιση</string>
+    <string name="action_brew_step_done">Βήμα ολοκληρωμένο</string>
+    <string name="action_brew_water_added">Προστέθηκε το νερό</string>
+    <string name="label_brew_elapsed_paused">Πέρασε · σε παύση</string>
+    <string name="label_live_add_short">Πρόσθεσε</string>
+    <string name="label_live_total_short">Σύνολο</string>
+    <string name="warning_live_lift_base">Σηκώστε τη συσκευή κρατώντας τη βάση.</string>
 </resources>

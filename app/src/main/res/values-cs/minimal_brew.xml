@@ -6,4 +6,5 @@
     <string name="label_live_brew_total">celkem</string>
     <string name="label_live_step_added">v tomto kroku</string>
     <string name="label_live_recipe_total">celkem v receptu</string>
+    <string name="label_live_target">Cíl</string>
 </resources>

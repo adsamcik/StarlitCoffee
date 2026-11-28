@@ -657,4 +657,26 @@
     <string name="announce_label_recognition_no_result">Inga detaljer hittades på etiketten. Ange detaljerna manuellt.</string>
     <string name="label_show_cup_presets">Visa i kalkylatorn</string>
     <string name="cd_cup_preset_options">Alternativ för koppförval</string>
+    <string name="action_brew_agitation_done">Omrört</string>
+    <string name="action_brew_bloom_done">Förblötläggning klar</string>
+    <string name="action_brew_checked">Kontrollerat</string>
+    <string name="action_brew_cleanup_done">Rengjort</string>
+    <string name="action_brew_coffee_added">Kaffe tillsatt</string>
+    <string name="action_brew_done">Klart</string>
+    <string name="action_brew_filtered">Filtrerat</string>
+    <string name="action_brew_heating_done">Uppvärmt</string>
+    <string name="action_brew_pour_done">Vatten påhällt</string>
+    <string name="action_brew_press_done">Pressat</string>
+    <string name="action_brew_ready">Redo</string>
+    <string name="action_brew_released">Kaffet rinner</string>
+    <string name="action_brew_rinse_done">Sköljt</string>
+    <string name="action_brew_served">Serverat</string>
+    <string name="action_brew_start_short">Starta</string>
+    <string name="action_brew_steep_done">Dragtid klar</string>
+    <string name="action_brew_step_done">Steget klart</string>
+    <string name="action_brew_water_added">Vatten tillsatt</string>
+    <string name="label_brew_elapsed_paused">Förfluten tid · pausad</string>
+    <string name="label_live_add_short">Tillsätt</string>
+    <string name="label_live_total_short">Totalt</string>
+    <string name="warning_live_lift_base">Håll i basen när du lyfter bryggaren.</string>
 </resources>

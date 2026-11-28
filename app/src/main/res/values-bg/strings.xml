@@ -657,4 +657,26 @@
     <string name="announce_label_recognition_no_result">Не са намерени подробности на етикета. Въведете подробностите ръчно.</string>
     <string name="label_show_cup_presets">Показване в калкулатора</string>
     <string name="cd_cup_preset_options">Опции за чашите</string>
+    <string name="action_brew_agitation_done">Разбъркано</string>
+    <string name="action_brew_bloom_done">Блумът приключи</string>
+    <string name="action_brew_checked">Проверено</string>
+    <string name="action_brew_cleanup_done">Почистено</string>
+    <string name="action_brew_coffee_added">Кафето е добавено</string>
+    <string name="action_brew_done">Готово</string>
+    <string name="action_brew_filtered">Филтрирано</string>
+    <string name="action_brew_heating_done">Загрято</string>
+    <string name="action_brew_pour_done">Налято</string>
+    <string name="action_brew_press_done">Притиснато</string>
+    <string name="action_brew_ready">Готово за приготвяне</string>
+    <string name="action_brew_released">Кафето се отцежда</string>
+    <string name="action_brew_rinse_done">Изплакнато</string>
+    <string name="action_brew_served">Сервирано</string>
+    <string name="action_brew_start_short">Старт</string>
+    <string name="action_brew_steep_done">Накисването приключи</string>
+    <string name="action_brew_step_done">Стъпката е завършена</string>
+    <string name="action_brew_water_added">Водата е добавена</string>
+    <string name="label_brew_elapsed_paused">Изтекло · на пауза</string>
+    <string name="label_live_add_short">Добави</string>
+    <string name="label_live_total_short">Общо</string>
+    <string name="warning_live_lift_base">Повдигайте, като държите за основата.</string>
 </resources>

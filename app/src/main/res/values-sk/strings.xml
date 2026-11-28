@@ -658,4 +658,26 @@
     <string name="announce_label_recognition_no_result">Na štítku sa nenašli žiadne podrobnosti. Zadajte ich manuálne.</string>
     <string name="label_show_cup_presets">Zobraziť v kalkulačke</string>
     <string name="cd_cup_preset_options">Možnosti predvolieb šálok</string>
+    <string name="action_brew_agitation_done">Premiešané</string>
+    <string name="action_brew_bloom_done">Bloom dokončený</string>
+    <string name="action_brew_checked">Skontrolované</string>
+    <string name="action_brew_cleanup_done">Upratané</string>
+    <string name="action_brew_coffee_added">Káva pridaná</string>
+    <string name="action_brew_done">Hotovo</string>
+    <string name="action_brew_filtered">Prefiltrované</string>
+    <string name="action_brew_heating_done">Zohriate</string>
+    <string name="action_brew_pour_done">Naliate</string>
+    <string name="action_brew_press_done">Stlačené</string>
+    <string name="action_brew_ready">Pripravené</string>
+    <string name="action_brew_released">Odtok spustený</string>
+    <string name="action_brew_rinse_done">Prepláchnuté</string>
+    <string name="action_brew_served">Podané</string>
+    <string name="action_brew_start_short">Spustiť</string>
+    <string name="action_brew_steep_done">Vylúhované</string>
+    <string name="action_brew_step_done">Krok dokončený</string>
+    <string name="action_brew_water_added">Voda pridaná</string>
+    <string name="label_brew_elapsed_paused">Uplynulo · pozastavené</string>
+    <string name="label_live_add_short">Pridať</string>
+    <string name="label_live_total_short">Spolu</string>
+    <string name="warning_live_lift_base">Zdvíhajte uchopením za základňu.</string>
 </resources>

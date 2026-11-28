@@ -657,4 +657,26 @@
     <string name="announce_label_recognition_no_result">Tarrasta ei löytynyt tietoja. Syötä tiedot manuaalisesti.</string>
     <string name="label_show_cup_presets">Näytä laskimessa</string>
     <string name="cd_cup_preset_options">Kuppiesiasetusten valinnat</string>
+    <string name="action_brew_agitation_done">Sekoitettu</string>
+    <string name="action_brew_bloom_done">Esikostutus valmis</string>
+    <string name="action_brew_checked">Tarkistettu</string>
+    <string name="action_brew_cleanup_done">Siivottu</string>
+    <string name="action_brew_coffee_added">Kahvi lisätty</string>
+    <string name="action_brew_done">Valmis</string>
+    <string name="action_brew_filtered">Suodatettu</string>
+    <string name="action_brew_heating_done">Kuumennettu</string>
+    <string name="action_brew_pour_done">Kaato valmis</string>
+    <string name="action_brew_press_done">Painettu</string>
+    <string name="action_brew_ready">Valmiina</string>
+    <string name="action_brew_released">Kahvi valuu</string>
+    <string name="action_brew_rinse_done">Huuhdeltu</string>
+    <string name="action_brew_served">Tarjoiltu</string>
+    <string name="action_brew_start_short">Aloita</string>
+    <string name="action_brew_steep_done">Uutto valmis</string>
+    <string name="action_brew_step_done">Vaihe valmis</string>
+    <string name="action_brew_water_added">Vesi lisätty</string>
+    <string name="label_brew_elapsed_paused">Kulunut · tauolla</string>
+    <string name="label_live_add_short">Lisää</string>
+    <string name="label_live_total_short">Yhteensä</string>
+    <string name="warning_live_lift_base">Nosta keitintä pohjasta pitäen.</string>
 </resources>

@@ -658,4 +658,26 @@
     <string name="announce_label_recognition_no_result">Etiķetē informācija netika atrasta. Ievadiet informāciju manuāli.</string>
     <string name="label_show_cup_presets">Rādīt kalkulatorā</string>
     <string name="cd_cup_preset_options">Krūžu sagatavju opcijas</string>
+    <string name="action_brew_agitation_done">Samaisīts</string>
+    <string name="action_brew_bloom_done">Samitrināts</string>
+    <string name="action_brew_checked">Pārbaudīts</string>
+    <string name="action_brew_cleanup_done">Sakopts</string>
+    <string name="action_brew_coffee_added">Kafija pievienota</string>
+    <string name="action_brew_done">Pabeigts</string>
+    <string name="action_brew_filtered">Izfiltrēts</string>
+    <string name="action_brew_heating_done">Uzsildīts</string>
+    <string name="action_brew_pour_done">Ūdens uzliets</string>
+    <string name="action_brew_press_done">Nospiests</string>
+    <string name="action_brew_ready">Sagatavots</string>
+    <string name="action_brew_released">Kafija tek</string>
+    <string name="action_brew_rinse_done">Izskalots</string>
+    <string name="action_brew_served">Pasniegts</string>
+    <string name="action_brew_start_short">Sākt</string>
+    <string name="action_brew_steep_done">Mērcēšana pabeigta</string>
+    <string name="action_brew_step_done">Solis pabeigts</string>
+    <string name="action_brew_water_added">Ūdens pievienots</string>
+    <string name="label_brew_elapsed_paused">Pagājis · pauze</string>
+    <string name="label_live_add_short">Pievienot</string>
+    <string name="label_live_total_short">Kopā</string>
+    <string name="warning_live_lift_base">Paceļot turiet pagatavošanas ierīci aiz pamatnes.</string>
 </resources>

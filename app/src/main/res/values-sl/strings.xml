@@ -659,4 +659,26 @@
     <string name="announce_label_recognition_no_result">Na oznaki ni bilo najdenih podrobnosti. Vnesite jih ročno.</string>
     <string name="label_show_cup_presets">Prikaži v kalkulatorju</string>
     <string name="cd_cup_preset_options">Možnosti prednastavitev skodelic</string>
+    <string name="action_brew_agitation_done">Premešano</string>
+    <string name="action_brew_bloom_done">Bloom končan</string>
+    <string name="action_brew_checked">Preverjeno</string>
+    <string name="action_brew_cleanup_done">Pospravljeno</string>
+    <string name="action_brew_coffee_added">Kava dodana</string>
+    <string name="action_brew_done">Končano</string>
+    <string name="action_brew_filtered">Filtrirano</string>
+    <string name="action_brew_heating_done">Segreto</string>
+    <string name="action_brew_pour_done">Prelivanje končano</string>
+    <string name="action_brew_press_done">Stisnjeno</string>
+    <string name="action_brew_ready">Pripravljeno</string>
+    <string name="action_brew_released">Odtok se je začel</string>
+    <string name="action_brew_rinse_done">Sprano</string>
+    <string name="action_brew_served">Postreženo</string>
+    <string name="action_brew_start_short">Začni</string>
+    <string name="action_brew_steep_done">Namakanje končano</string>
+    <string name="action_brew_step_done">Korak končan</string>
+    <string name="action_brew_water_added">Voda dodana</string>
+    <string name="label_brew_elapsed_paused">Preteklo · na premoru</string>
+    <string name="label_live_add_short">Dodaj</string>
+    <string name="label_live_total_short">Skupaj</string>
+    <string name="warning_live_lift_base">Dvignite tako, da držite podstavek.</string>
 </resources>

@@ -657,4 +657,26 @@
     <string name="announce_label_recognition_no_result">Sildilt ei leitud üksikasju. Sisestage need käsitsi.</string>
     <string name="label_show_cup_presets">Näita kalkulaatoris</string>
     <string name="cd_cup_preset_options">Tassi eelseadete valikud</string>
+    <string name="action_brew_agitation_done">Segatud</string>
+    <string name="action_brew_bloom_done">Eelniisutus tehtud</string>
+    <string name="action_brew_checked">Kontrollitud</string>
+    <string name="action_brew_cleanup_done">Koristatud</string>
+    <string name="action_brew_coffee_added">Kohv lisatud</string>
+    <string name="action_brew_done">Valmis</string>
+    <string name="action_brew_filtered">Filtreeritud</string>
+    <string name="action_brew_heating_done">Kuumutatud</string>
+    <string name="action_brew_pour_done">Vesi valatud</string>
+    <string name="action_brew_press_done">Pressitud</string>
+    <string name="action_brew_ready">Valmis</string>
+    <string name="action_brew_released">Kohv voolab</string>
+    <string name="action_brew_rinse_done">Loputatud</string>
+    <string name="action_brew_served">Serveeritud</string>
+    <string name="action_brew_start_short">Alusta</string>
+    <string name="action_brew_steep_done">Leotus lõppenud</string>
+    <string name="action_brew_step_done">Samm tehtud</string>
+    <string name="action_brew_water_added">Vesi lisatud</string>
+    <string name="label_brew_elapsed_paused">Kulunud aeg · pausil</string>
+    <string name="label_live_add_short">Lisa</string>
+    <string name="label_live_total_short">Kokku</string>
+    <string name="warning_live_lift_base">Tõsta kohvivalmistajat põhjast kinni hoides.</string>
 </resources>

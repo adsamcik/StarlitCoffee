@@ -658,4 +658,26 @@
     <string name="announce_label_recognition_no_result">Nie znaleziono szczegółów na etykiecie. Wprowadź je ręcznie.</string>
     <string name="label_show_cup_presets">Pokaż w kalkulatorze</string>
     <string name="cd_cup_preset_options">Opcje ustawień filiżanek</string>
+    <string name="action_brew_agitation_done">Wymieszane</string>
+    <string name="action_brew_bloom_done">Bloom zakończony</string>
+    <string name="action_brew_checked">Sprawdzone</string>
+    <string name="action_brew_cleanup_done">Posprzątane</string>
+    <string name="action_brew_coffee_added">Kawa dodana</string>
+    <string name="action_brew_done">Gotowe</string>
+    <string name="action_brew_filtered">Przefiltrowane</string>
+    <string name="action_brew_heating_done">Podgrzane</string>
+    <string name="action_brew_pour_done">Zalewanie zakończone</string>
+    <string name="action_brew_press_done">Dociśnięte</string>
+    <string name="action_brew_ready">Przygotowane</string>
+    <string name="action_brew_released">Spływ rozpoczęty</string>
+    <string name="action_brew_rinse_done">Przepłukane</string>
+    <string name="action_brew_served">Podane</string>
+    <string name="action_brew_start_short">Start</string>
+    <string name="action_brew_steep_done">Zaparzanie zakończone</string>
+    <string name="action_brew_step_done">Krok zakończony</string>
+    <string name="action_brew_water_added">Woda dodana</string>
+    <string name="label_brew_elapsed_paused">Upłynęło · wstrzymano</string>
+    <string name="label_live_add_short">Dodaj</string>
+    <string name="label_live_total_short">Łącznie</string>
+    <string name="warning_live_lift_base">Podnoś, trzymając za podstawę.</string>
 </resources>
