@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="action_brew_start_short">Pornește</string>
+    <string name="action_brew_done">Gata</string>
+    <string name="label_brew_elapsed_paused">Timp scurs · în pauză</string>
     <string name="app_name">Starlit Coffee</string>
 
     <!-- Navigation -->
@@ -72,16 +75,11 @@
     <string name="prep_tip_moka">Umpleți camera inferioară până la supapă. Umpleți coșul cu cafea măcinată, nivelați — nu tasați. Asamblați cu grijă.</string>
 
     <!-- Brew Timer Screen -->
-    <string name="action_pause">Pauzați</string>
     <string name="action_resume">Reluați</string>
     <string name="cd_disable_minute_alerts">Dezactivați alertele la fiecare minut</string>
     <string name="cd_enable_minute_alerts">Activați alertele la fiecare minut</string>
     <string name="cd_bloom_animation">Animație de bloom cu bob de cafea</string>
     <string name="format_pour_bloom_water">Turnați %1$.0fg de apă pentru bloom</string>
-    <string name="format_bloom_total">Bloom %1$.0fg · Total %2$.0fg</string>
-    <string name="action_start_bloom">☕ Începeți bloom-ul</string>
-    <string name="label_bloom_done">✅ Bloom finalizat!</string>
-    <string name="action_finish_brew">Finalizați prepararea</string>
     <string name="dialog_exit_brew_title">Ieșiți din preparare?</string>
     <string name="dialog_exit_brew_message">Progresul preparării curente se va pierde.</string>
     <string name="action_exit_brew">Ieșiți</string>
@@ -202,6 +200,7 @@
     <string name="msg_favorites_subtitle">Reluați preparările favorite</string>
     <string name="label_your_beans">Boabele dumneavoastră</string>
     <string name="msg_beans_subtitle">Prospețime, stoc și ce să preparați în continuare</string>
+    <string name="label_brew_this_next">De preparat în continuare</string>
     <string name="msg_settings_subtitle">Metode, râșniță și preferințe</string>
 
     <!-- Barcode Scanner Screen -->
@@ -658,4 +657,23 @@
     <string name="announce_label_recognition_no_result">Nu s-au găsit detalii pe etichetă. Introduceți detaliile manual.</string>
     <string name="label_show_cup_presets">Afișează în calculator</string>
     <string name="cd_cup_preset_options">Opțiuni pentru presetările de ceașcă</string>
+    <string name="action_brew_ready">Pregătit</string>
+    <string name="action_brew_rinse_done">Clătire încheiată</string>
+    <string name="action_brew_coffee_added">Cafea adăugată</string>
+    <string name="action_brew_water_added">Apă adăugată</string>
+    <string name="action_brew_bloom_done">Preinfuzie încheiată</string>
+    <string name="action_brew_pour_done">Turnare încheiată</string>
+    <string name="action_brew_agitation_done">Amestecare încheiată</string>
+    <string name="action_brew_steep_done">Infuzare încheiată</string>
+    <string name="action_brew_released">Cafeaua curge</string>
+    <string name="action_brew_press_done">Presare încheiată</string>
+    <string name="action_brew_heating_done">Încălzire încheiată</string>
+    <string name="action_brew_checked">Verificat</string>
+    <string name="action_brew_filtered">Filtrat</string>
+    <string name="action_brew_served">Servit</string>
+    <string name="action_brew_cleanup_done">Curățare încheiată</string>
+    <string name="action_brew_step_done">Pas încheiat</string>
+    <string name="label_live_total_short">Total</string>
+    <string name="label_live_add_short">Adaugă</string>
+    <string name="warning_live_lift_base">Ridică ținând de bază.</string>
 </resources>

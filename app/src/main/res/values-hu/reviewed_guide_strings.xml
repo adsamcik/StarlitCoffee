@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Főzés e recept szerint</string>
-    <string name="label_freshly_boiled_water">Frissen forralt víz</string>
-    <string name="label_machine_temperature">A gép szabályozza a hőmérsékletet</string>
     <string name="action_prepare_this_guide">Kávé előkészítése</string>
     <string name="label_reviewed_guide_english">Angol nyelvű recept</string>
     <string name="heading_reviewed_sources">Recept és források</string>
@@ -9,4 +7,24 @@
     <string name="label_measured_coffee_g">Betöltött kávé (g)</string>
     <string name="label_optional_measured_water_g">Lemért víz (g, nem kötelező)</string>
     <string name="msg_reviewed_equipment_confirm">A felszerelésem megfelel ennek a receptnek.</string>
+    <string name="learn_recipe_wendelboe">Tim Wendelboe</string>
+    <string name="learn_recipe_counter_culture_batch">Counter Culture filterkávé</string>
+    <string name="learn_recipe_chemex_everyday">Hat csésze hétköznapokra</string>
+    <string name="learn_recipe_crema_water_first">Crema, először a víz</string>
+    <string name="learn_recipe_cold_brew_concentrate">Koncentrátum befőttesüvegben</string>
+    <string name="learn_recipe_bambino_plus">Bambino Plus</string>
+    <string name="learn_recipe_french_press_classic">Klasszikus áztatás</string>
+    <string name="learn_recipe_switch_steep_release">Áztatás és leeresztés</string>
+    <string name="learn_recipe_ozone_single_cup">Ozone egy csészére</string>
+    <string name="learn_recipe_melitta">Melitta 1×4</string>
+    <string name="learn_recipe_moka_cold_fill">Moka Express hideg vízzel</string>
+    <string name="learn_recipe_presto_four_mark">Presto 02822</string>
+    <string name="learn_recipe_gravity_phin">Gravitációs phin</string>
+    <string name="learn_recipe_gagne_bloom">Gagné áztatásos bloomja</string>
+    <string name="learn_recipe_hario_technica">Hario Technica</string>
+    <string name="learn_recipe_cold_start_single_rise">Hideg indítás, egyszeri felhabzás</string>
+    <string name="learn_recipe_hario_uk_one_cup">Hario UK egy csészére</string>
+    <string name="unit_learn_tablespoons">ek.</string>
+    <string name="format_learn_recipe_yield">%1$s a csészében</string>
+    <string name="format_learn_recipe_fill_mark">a(z) %1$s jelzésig</string>
 </resources>

@@ -15,7 +15,6 @@
     <string name="action_follow_brew_guide">Anleitung folgen</string>
     <string name="action_just_set_brew_timer">Nur Timer einstellen</string>
     <string name="action_start_timer">Timer starten</string>
-    <string name="action_start_steeping">Ziehen lassen starten</string>
     <string name="action_end_brew_timer">Timer beenden</string>
     <string name="action_add_brew_start_time">Startzeit hinzufügen</string>
     <string name="label_brew_start_now">Beginnt jetzt</string>
@@ -26,7 +25,6 @@
     <string name="msg_cold_brew_refrigerated">Abgedeckt bei höchstens 4 °C im Kühlschrank aufbewahren. Die voreingestellte Ziehzeit beträgt 14 Stunden.</string>
     <string name="msg_cold_brew_start_origin">Starte, wenn der Kaffee vollständig nass ist und das abgedeckte Gefäß in den Kühlschrank kommt.</string>
     <string name="msg_brew_start_unknown">Gib die tatsächliche Startzeit ein, um eine Erinnerung zu berechnen. Bis dahin wird keine Endzeit geschätzt.</string>
-    <string name="msg_brew_timer_ended">Timer beendet</string>
     <string name="label_brew_extraction_ended">Extraktion beendet</string>
     <string name="msg_brew_notifications_disabled">Erinnerungen sind aus. Dein Brühvorgang läuft weiter.</string>
     <string name="action_allow_brew_notifications">Erinnerungen erlauben</string>

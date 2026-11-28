@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="action_brew_start_short">Starten</string>
+    <string name="action_brew_done">Klaar</string>
+    <string name="label_brew_elapsed_paused">Verstreken · gepauzeerd</string>
     <string name="app_name">Starlit Coffee</string>
 
     <!-- Navigation -->
@@ -72,16 +75,11 @@
     <string name="prep_tip_moka">Vul de onderste kamer tot het ventiel. Vul het mandje met gemalen koffie, strijk vlak — niet tampen. Zet voorzichtig in elkaar.</string>
 
     <!-- Brew Timer Screen -->
-    <string name="action_pause">Pauzeren</string>
     <string name="action_resume">Hervatten</string>
     <string name="cd_disable_minute_alerts">Minuutmeldingen uitzetten</string>
     <string name="cd_enable_minute_alerts">Minuutmeldingen aanzetten</string>
     <string name="cd_bloom_animation">Bloomanimatie van koffieboon</string>
 <string name="format_pour_bloom_water">Schenk %1$.0fg bloomwater</string>
-    <string name="format_bloom_total">Bloom %1$.0fg · Totaal %2$.0fg</string>
-<string name="action_start_bloom">☕ Bloom starten</string>
-<string name="label_bloom_done">✅ Bloom klaar!</string>
-    <string name="action_finish_brew">Bereiding afronden</string>
     <string name="dialog_exit_brew_title">Bereiding verlaten?</string>
     <string name="dialog_exit_brew_message">Je huidige voortgang gaat verloren.</string>
     <string name="action_exit_brew">Verlaten</string>
@@ -202,6 +200,7 @@
     <string name="msg_favorites_subtitle">Zet je favoriete bereidingen opnieuw</string>
     <string name="label_your_beans">Je bonen</string>
     <string name="msg_beans_subtitle">Versheid, voorraad en wat je hierna zet</string>
+    <string name="label_brew_this_next">Hierna zetten</string>
     <string name="msg_settings_subtitle">Methoden, molen en voorkeuren</string>
 
     <!-- Barcode Scanner Screen -->
@@ -656,4 +655,23 @@
     <string name="announce_label_recognition_no_result">Er zijn geen details op het etiket gevonden. Voer de details handmatig in.</string>
     <string name="label_show_cup_presets">Tonen op rekenmachine</string>
     <string name="cd_cup_preset_options">Opties voor kopvoorinstellingen</string>
+    <string name="action_brew_ready">Gereed</string>
+    <string name="action_brew_rinse_done">Gespoeld</string>
+    <string name="action_brew_coffee_added">Koffie toegevoegd</string>
+    <string name="action_brew_water_added">Water toegevoegd</string>
+    <string name="action_brew_bloom_done">Bloom klaar</string>
+    <string name="action_brew_pour_done">Water gegoten</string>
+    <string name="action_brew_agitation_done">Geroerd</string>
+    <string name="action_brew_steep_done">Klaar met trekken</string>
+    <string name="action_brew_released">De koffie loopt door</string>
+    <string name="action_brew_press_done">Geperst</string>
+    <string name="action_brew_heating_done">Opgewarmd</string>
+    <string name="action_brew_checked">Gecontroleerd</string>
+    <string name="action_brew_filtered">Gefilterd</string>
+    <string name="action_brew_served">Geserveerd</string>
+    <string name="action_brew_cleanup_done">Schoongemaakt</string>
+    <string name="action_brew_step_done">Stap klaar</string>
+    <string name="label_live_total_short">Totaal</string>
+    <string name="label_live_add_short">Toevoegen</string>
+    <string name="warning_live_lift_base">Til op aan de onderkant.</string>
 </resources>

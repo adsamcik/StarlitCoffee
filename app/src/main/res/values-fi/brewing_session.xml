@@ -5,6 +5,8 @@
     <string name="format_brew_stage_progress">Vaihe %1$d / %2$d</string>
     <string name="label_elapsed">Kulunut</string>
     <string name="label_remaining">Jäljellä</string>
+    <string name="label_brew_remaining_paused">Jäljellä · tauolla</string>
+    <string name="label_brew_wait_before_continuing">Odota ennen jatkamista</string>
     <string name="label_measured_amount">Mitattu määrä (g)</string>
     <string name="action_brew_prepare">Valmistele</string>
     <string name="action_brew_rinse">Huuhtele</string>
@@ -22,7 +24,6 @@
     <string name="action_brew_serve">Tarjoile</string>
     <string name="action_brew_clean_up">Siivoa</string>
     <string name="action_brew_custom">Jatka</string>
-    <string name="action_complete_step">Viimeistele vaihe</string>
     <string name="action_mark_observed">Merkitse havaituksi</string>
     <string name="action_mark_signal_received">Merkitse signaali vastaanotetuksi</string>
     <string name="action_save_measurement">Tallenna mittaus</string>
@@ -41,7 +42,6 @@
     <string name="action_resume_brew_guide">Jatka opastusta</string>
     <string name="action_pause_brew_clock">Keskeytä ajastin</string>
     <string name="msg_brew_clock_keeps_running">Ajastin jatkaa käyntiä.</string>
-    <string name="msg_brew_guide_paused">Opastus on keskeytetty. Ajastin jatkaa käyntiä.</string>
     <string name="msg_brew_reference_cues_not_completion">Vain ohjeeksi. Aikavihje ei suorita fyysistä vaihetta loppuun.</string>
     <string name="action_show_more_brew_reference_cues">Näytä lisää viitearvoja</string>
     <string name="action_hide_brew_reference_cues">Piilota ylimääräiset viitearvot</string>

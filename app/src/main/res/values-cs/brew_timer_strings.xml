@@ -15,7 +15,6 @@
     <string name="action_follow_brew_guide">Postupovat podle průvodce</string>
     <string name="action_just_set_brew_timer">Pouze nastavit časovač</string>
     <string name="action_start_timer">Spustit časovač</string>
-    <string name="action_start_steeping">Začít louhování</string>
     <string name="action_end_brew_timer">Ukončit časovač</string>
     <string name="action_add_brew_start_time">Přidat čas začátku</string>
     <string name="label_brew_start_now">Začínám teď</string>
@@ -26,7 +25,6 @@
     <string name="msg_cold_brew_refrigerated">Uchovávejte zakryté v chladničce při 4 °C nebo méně. Výchozí doba louhování je 14 hodin.</string>
     <string name="msg_cold_brew_start_origin">Spusťte, když je káva plně namočená a zakrytá nádoba je v chladničce.</string>
     <string name="msg_brew_start_unknown">Zadejte skutečný čas začátku pro výpočet připomenutí. Do té doby se čas dokončení neodhaduje.</string>
-    <string name="msg_brew_timer_ended">Časovač ukončen</string>
     <string name="label_brew_extraction_ended">Extrakce dokončena</string>
     <string name="msg_brew_notifications_disabled">Připomenutí jsou vypnutá. Příprava kávy pokračuje.</string>
     <string name="action_allow_brew_notifications">Povolit připomenutí</string>

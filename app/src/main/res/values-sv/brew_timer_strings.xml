@@ -15,7 +15,6 @@
     <string name="action_follow_brew_guide">Följ guiden</string>
     <string name="action_just_set_brew_timer">Ställ bara in timer</string>
     <string name="action_start_timer">Starta timer</string>
-    <string name="action_start_steeping">Börja dra</string>
     <string name="action_end_brew_timer">Avsluta timer</string>
     <string name="action_add_brew_start_time">Lägg till starttid</string>
     <string name="label_brew_start_now">Börjar nu</string>
@@ -26,7 +25,6 @@
     <string name="msg_cold_brew_refrigerated">Förvara täckt i kylskåp vid högst 4 °C. Förvald dragtid är 14 timmar.</string>
     <string name="msg_cold_brew_start_origin">Starta när kaffet är helt blött och den täckta behållaren ställs i kylskåpet.</string>
     <string name="msg_brew_start_unknown">Ange den faktiska starttiden för att beräkna en påminnelse. Tills dess uppskattas ingen sluttid.</string>
-    <string name="msg_brew_timer_ended">Timer avslutad</string>
     <string name="label_brew_extraction_ended">Extraktion avslutad</string>
     <string name="msg_brew_notifications_disabled">Påminnelser är avstängda. Bryggningen fortsätter.</string>
     <string name="action_allow_brew_notifications">Tillåt påminnelser</string>

@@ -6,7 +6,6 @@
     <string name="label_guide_untimed">Lasiet savā tempā</string>
     <string name="action_continue_reading">Turpināt lasīt</string>
     <string name="action_read_guide">Lasīt ceļvedi</string>
-    <string name="action_read_ahead">Apskatīt nākamos soļus</string>
     <string name="action_return_to_live_brew">Atgriezties pie gatavošanas</string>
     <string name="label_guide_done_when">Gatavs, kad</string>
 </resources>

@@ -6,7 +6,6 @@
     <string name="label_guide_untimed">Läs i din egen takt</string>
     <string name="action_continue_reading">Fortsätt läsa</string>
     <string name="action_read_guide">Läs guiden</string>
-    <string name="action_read_ahead">Läs framåt</string>
     <string name="action_return_to_live_brew">Tillbaka till bryggningen</string>
     <string name="label_guide_done_when">Klart när</string>
 </resources>

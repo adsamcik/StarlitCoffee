@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Brygg enligt receptet</string>
-    <string name="label_freshly_boiled_water">Nykokt vatten</string>
-    <string name="label_machine_temperature">Maskinen styr temperaturen</string>
     <string name="action_prepare_this_guide">Förbered kaffe</string>
     <string name="label_reviewed_guide_english">Recept på engelska</string>
     <string name="heading_reviewed_sources">Recept och källor</string>
@@ -9,4 +7,24 @@
     <string name="label_measured_coffee_g">Tillsatt kaffe (g)</string>
     <string name="label_optional_measured_water_g">Vägt vatten (g, valfritt)</string>
     <string name="msg_reviewed_equipment_confirm">Min utrustning passar detta recept.</string>
+    <string name="learn_recipe_wendelboe">Tim Wendelboe</string>
+    <string name="learn_recipe_counter_culture_batch">Counter Culture för flera koppar</string>
+    <string name="learn_recipe_chemex_everyday">Sex koppar till vardags</string>
+    <string name="learn_recipe_crema_water_first">Crema med vatten först</string>
+    <string name="learn_recipe_cold_brew_concentrate">Koncentrat i burk</string>
+    <string name="learn_recipe_bambino_plus">Bambino Plus</string>
+    <string name="learn_recipe_french_press_classic">Klassisk blötläggning</string>
+    <string name="learn_recipe_switch_steep_release">Låt dra och rinna av</string>
+    <string name="learn_recipe_ozone_single_cup">En kopp enligt Ozone</string>
+    <string name="learn_recipe_melitta">Melitta 1×4</string>
+    <string name="learn_recipe_moka_cold_fill">Moka Express med kallt vatten</string>
+    <string name="learn_recipe_presto_four_mark">Presto 02822</string>
+    <string name="learn_recipe_gravity_phin">Phin med gravitationsflöde</string>
+    <string name="learn_recipe_gagne_bloom">Gagnés bloom med dragtid</string>
+    <string name="learn_recipe_hario_technica">Hario Technica</string>
+    <string name="learn_recipe_cold_start_single_rise">Kallstart, skummet stiger en gång</string>
+    <string name="learn_recipe_hario_uk_one_cup">En kopp enligt Hario UK</string>
+    <string name="unit_learn_tablespoons">msk</string>
+    <string name="format_learn_recipe_yield">%1$s färdigt kaffe</string>
+    <string name="format_learn_recipe_fill_mark">fyll till markering %1$s</string>
 </resources>

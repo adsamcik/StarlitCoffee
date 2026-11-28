@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Pagatavot pēc šīs receptes</string>
-    <string name="label_freshly_boiled_water">Tikko uzvārīts ūdens</string>
-    <string name="label_machine_temperature">Temperatūru regulē ierīce</string>
     <string name="action_prepare_this_guide">Sagatavot kafiju</string>
     <string name="label_reviewed_guide_english">Recepte angļu valodā</string>
     <string name="heading_reviewed_sources">Recepte un avoti</string>
@@ -9,4 +7,24 @@
     <string name="label_measured_coffee_g">Pievienotā kafija (g)</string>
     <string name="label_optional_measured_water_g">Nosvērtais ūdens (g, pēc izvēles)</string>
     <string name="msg_reviewed_equipment_confirm">Mans aprīkojums atbilst šai receptei.</string>
+    <string name="learn_recipe_wendelboe">Tim Wendelboe</string>
+    <string name="learn_recipe_counter_culture_batch">Counter Culture vairākām tasītēm</string>
+    <string name="learn_recipe_chemex_everyday">Sešas tasītes ikdienai</string>
+    <string name="learn_recipe_crema_water_first">Crema, vispirms ūdens</string>
+    <string name="learn_recipe_cold_brew_concentrate">Koncentrāts burkā</string>
+    <string name="learn_recipe_bambino_plus">Bambino Plus</string>
+    <string name="learn_recipe_french_press_classic">Klasiska mērcēšana</string>
+    <string name="learn_recipe_switch_steep_release">Mērcēšana un notecināšana</string>
+    <string name="learn_recipe_ozone_single_cup">Viena tasīte pēc Ozone receptes</string>
+    <string name="learn_recipe_melitta">Melitta 1×4</string>
+    <string name="learn_recipe_moka_cold_fill">Moka Express ar aukstu ūdeni</string>
+    <string name="learn_recipe_presto_four_mark">Presto 02822</string>
+    <string name="learn_recipe_gravity_phin">Phin ar gravitācijas plūsmu</string>
+    <string name="learn_recipe_gagne_bloom">Gagné sākotnējā mērcēšana</string>
+    <string name="learn_recipe_hario_technica">Hario Technica</string>
+    <string name="learn_recipe_cold_start_single_rise">Auksts sākums ar vienu putu pacelšanos</string>
+    <string name="learn_recipe_hario_uk_one_cup">Viena tasīte pēc Hario UK receptes</string>
+    <string name="unit_learn_tablespoons">ēdk.</string>
+    <string name="format_learn_recipe_yield">%1$s gatavas kafijas</string>
+    <string name="format_learn_recipe_fill_mark">uzpildīt līdz atzīmei %1$s</string>
 </resources>

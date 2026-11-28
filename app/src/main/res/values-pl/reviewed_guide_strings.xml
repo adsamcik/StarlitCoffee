@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Zaparz według tego przepisu</string>
-    <string name="label_freshly_boiled_water">Świeżo zagotowana woda</string>
-    <string name="label_machine_temperature">Urządzenie reguluje temperaturę</string>
     <string name="action_prepare_this_guide">Przygotuj kawę</string>
     <string name="label_reviewed_guide_english">Przepis po angielsku</string>
     <string name="heading_reviewed_sources">Przepis i źródła</string>
@@ -9,4 +7,24 @@
     <string name="label_measured_coffee_g">Wsypana kawa (g)</string>
     <string name="label_optional_measured_water_g">Zważona woda (g, opcjonalnie)</string>
     <string name="msg_reviewed_equipment_confirm">Mój sprzęt odpowiada temu przepisowi.</string>
+    <string name="learn_recipe_wendelboe">Tim Wendelboe</string>
+    <string name="learn_recipe_counter_culture_batch">Dzbanek według Counter Culture</string>
+    <string name="learn_recipe_chemex_everyday">Sześć filiżanek na co dzień</string>
+    <string name="learn_recipe_crema_water_first">Crema, najpierw woda</string>
+    <string name="learn_recipe_cold_brew_concentrate">Koncentrat w słoiku</string>
+    <string name="learn_recipe_bambino_plus">Bambino Plus</string>
+    <string name="learn_recipe_french_press_classic">Klasyczne parzenie zanurzeniowe</string>
+    <string name="learn_recipe_switch_steep_release">Zaparzanie i spuszczanie naparu</string>
+    <string name="learn_recipe_ozone_single_cup">Jedna filiżanka według Ozone</string>
+    <string name="learn_recipe_melitta">Melitta 1×4</string>
+    <string name="learn_recipe_moka_cold_fill">Moka Express z zimną wodą</string>
+    <string name="learn_recipe_presto_four_mark">Presto 02822</string>
+    <string name="learn_recipe_gravity_phin">Phin grawitacyjny</string>
+    <string name="learn_recipe_gagne_bloom">Bloom Gagnégo z zanurzeniem</string>
+    <string name="learn_recipe_hario_technica">Hario Technica</string>
+    <string name="learn_recipe_cold_start_single_rise">Zimny start, jedno podniesienie piany</string>
+    <string name="learn_recipe_hario_uk_one_cup">Jedna filiżanka według Hario UK</string>
+    <string name="unit_learn_tablespoons">łyż.</string>
+    <string name="format_learn_recipe_yield">%1$s w filiżance</string>
+    <string name="format_learn_recipe_fill_mark">do kreski %1$s</string>
 </resources>

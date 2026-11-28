@@ -6,7 +6,6 @@
     <string name="label_guide_untimed">Read at your own pace</string>
     <string name="action_continue_reading">Continue reading</string>
     <string name="action_read_guide">Read the guide</string>
-    <string name="action_read_ahead">Read ahead</string>
     <string name="action_return_to_live_brew">Return to brew</string>
     <string name="label_guide_done_when">Done when</string>
 </resources>

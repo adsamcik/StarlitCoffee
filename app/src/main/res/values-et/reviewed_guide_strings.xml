@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Valmista selle retsepti järgi</string>
-    <string name="label_freshly_boiled_water">Värskelt keedetud vesi</string>
-    <string name="label_machine_temperature">Temperatuuri reguleerib masin</string>
     <string name="action_prepare_this_guide">Valmista kohv ette</string>
     <string name="label_reviewed_guide_english">Retsept inglise keeles</string>
     <string name="heading_reviewed_sources">Retsept ja allikad</string>
@@ -9,4 +7,24 @@
     <string name="label_measured_coffee_g">Lisatud kohv (g)</string>
     <string name="label_optional_measured_water_g">Kaalutud vesi (g, valikuline)</string>
     <string name="msg_reviewed_equipment_confirm">Minu varustus sobib selle retseptiga.</string>
+    <string name="learn_recipe_wendelboe">Tim Wendelboe</string>
+    <string name="learn_recipe_counter_culture_batch">Counter Culture mitmele tassile</string>
+    <string name="learn_recipe_chemex_everyday">Kuus tassi igaks päevaks</string>
+    <string name="learn_recipe_crema_water_first">Crema, vesi esimesena</string>
+    <string name="learn_recipe_cold_brew_concentrate">Kontsentraat purgis</string>
+    <string name="learn_recipe_bambino_plus">Bambino Plus</string>
+    <string name="learn_recipe_french_press_classic">Klassikaline leotus</string>
+    <string name="learn_recipe_switch_steep_release">Leota ja lase nõrguda</string>
+    <string name="learn_recipe_ozone_single_cup">Üks tass Ozone’i retsepti järgi</string>
+    <string name="learn_recipe_melitta">Melitta 1×4</string>
+    <string name="learn_recipe_moka_cold_fill">Moka Express külma veega</string>
+    <string name="learn_recipe_presto_four_mark">Presto 02822</string>
+    <string name="learn_recipe_gravity_phin">Gravitatsiooniga phin</string>
+    <string name="learn_recipe_gagne_bloom">Gagné eelniisutus leotamisega</string>
+    <string name="learn_recipe_hario_technica">Hario Technica</string>
+    <string name="learn_recipe_cold_start_single_rise">Külmalt, ühe vahukerkimisega</string>
+    <string name="learn_recipe_hario_uk_one_cup">Üks tass Hario UK järgi</string>
+    <string name="unit_learn_tablespoons">spl</string>
+    <string name="format_learn_recipe_yield">%1$s valmis jooki</string>
+    <string name="format_learn_recipe_fill_mark">täida märgini %1$s</string>
 </resources>

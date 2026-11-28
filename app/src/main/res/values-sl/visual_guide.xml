@@ -6,7 +6,6 @@
     <string name="label_guide_untimed">Berite v svojem tempu</string>
     <string name="action_continue_reading">Nadaljuj branje</string>
     <string name="action_read_guide">Preberi vodnik</string>
-    <string name="action_read_ahead">Poglej naslednje korake</string>
     <string name="action_return_to_live_brew">Nazaj na pripravo</string>
     <string name="label_guide_done_when">Končano, ko</string>
 </resources>

@@ -24,7 +24,6 @@
     <string name="action_brew_serve">Serve</string>
     <string name="action_brew_clean_up">Clean up</string>
     <string name="action_brew_custom">Continue</string>
-    <string name="action_complete_step">Complete step</string>
     <string name="action_mark_observed">Mark observed</string>
     <string name="action_mark_signal_received">Mark signal received</string>
     <string name="action_save_measurement">Save measurement</string>
@@ -33,7 +32,6 @@
     <string name="action_resume_brew_guide">Resume guide</string>
     <string name="action_pause_brew_clock">Pause timer</string>
     <string name="msg_brew_clock_keeps_running">Timer keeps running.</string>
-    <string name="msg_brew_guide_paused">Guide paused. Timer keeps running.</string>
     <string name="msg_brew_session_not_found">This active brew is no longer available.</string>
     <string name="msg_brew_session_unavailable">This saved brew cannot be opened safely. It has been left unchanged.</string>
     <string name="msg_brew_session_finished">Brew saved.</string>

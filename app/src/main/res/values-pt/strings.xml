@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="action_brew_start_short">Iniciar</string>
+    <string name="action_brew_done">Concluído</string>
+    <string name="label_brew_elapsed_paused">Decorrido · em pausa</string>
     <string name="app_name">Starlit Coffee</string>
 
     <!-- Navigation -->
@@ -72,16 +75,11 @@
     <string name="prep_tip_moka">Encha a câmara inferior até à válvula. Encha o cesto com café moído, nivele — não compacte. Monte com cuidado.</string>
 
     <!-- Brew Timer Screen -->
-    <string name="action_pause">Pausar</string>
     <string name="action_resume">Retomar</string>
     <string name="cd_disable_minute_alerts">Desativar alertas por minuto</string>
     <string name="cd_enable_minute_alerts">Ativar alertas por minuto</string>
     <string name="cd_bloom_animation">Animação de bloom do grão de café</string>
 <string name="format_pour_bloom_water">Verta %1$.0fg de água para o bloom</string>
-    <string name="format_bloom_total">Bloom %1$.0fg · Total %2$.0fg</string>
-<string name="action_start_bloom">☕ Começar bloom</string>
-<string name="label_bloom_done">✅ Bloom concluído!</string>
-    <string name="action_finish_brew">Terminar preparação</string>
     <string name="dialog_exit_brew_title">Sair da preparação?</string>
     <string name="dialog_exit_brew_message">O progresso da preparação atual será perdido.</string>
     <string name="action_exit_brew">Sair</string>
@@ -202,6 +200,7 @@
     <string name="msg_favorites_subtitle">Repita as suas preparações favoritas</string>
     <string name="label_your_beans">Os seus grãos</string>
     <string name="msg_beans_subtitle">Frescura, stock e o que preparar a seguir</string>
+    <string name="label_brew_this_next">A preparar a seguir</string>
     <string name="msg_settings_subtitle">Métodos, moinho e preferências</string>
 
     <!-- Barcode Scanner Screen -->
@@ -658,4 +657,23 @@
     <string name="announce_label_recognition_no_result">Não foram encontrados detalhes no rótulo. Insira os detalhes manualmente.</string>
     <string name="label_show_cup_presets">Mostrar na calculadora</string>
     <string name="cd_cup_preset_options">Opções das chávenas predefinidas</string>
+    <string name="action_brew_ready">Pronto</string>
+    <string name="action_brew_rinse_done">Enxaguamento concluído</string>
+    <string name="action_brew_coffee_added">Café adicionado</string>
+    <string name="action_brew_water_added">Água adicionada</string>
+    <string name="action_brew_bloom_done">Pré-infusão concluída</string>
+    <string name="action_brew_pour_done">Água vertida</string>
+    <string name="action_brew_agitation_done">Mistura concluída</string>
+    <string name="action_brew_steep_done">Infusão concluída</string>
+    <string name="action_brew_released">O café está a escoar</string>
+    <string name="action_brew_press_done">Prensagem concluída</string>
+    <string name="action_brew_heating_done">Aquecimento concluído</string>
+    <string name="action_brew_checked">Verificado</string>
+    <string name="action_brew_filtered">Filtrado</string>
+    <string name="action_brew_served">Servido</string>
+    <string name="action_brew_cleanup_done">Limpeza concluída</string>
+    <string name="action_brew_step_done">Etapa concluída</string>
+    <string name="label_live_total_short">Total</string>
+    <string name="label_live_add_short">Adicionar</string>
+    <string name="warning_live_lift_base">Levante pela base.</string>
 </resources>

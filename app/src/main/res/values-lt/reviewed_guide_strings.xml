@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Ruošti pagal šį receptą</string>
-    <string name="label_freshly_boiled_water">Ką tik užvirintas vanduo</string>
-    <string name="label_machine_temperature">Temperatūrą reguliuoja aparatas</string>
     <string name="action_prepare_this_guide">Paruošti kavą</string>
     <string name="label_reviewed_guide_english">Receptas anglų kalba</string>
     <string name="heading_reviewed_sources">Receptas ir šaltiniai</string>
@@ -9,4 +7,24 @@
     <string name="label_measured_coffee_g">Įdėta kava (g)</string>
     <string name="label_optional_measured_water_g">Pasvertas vanduo (g, neprivaloma)</string>
     <string name="msg_reviewed_equipment_confirm">Mano įranga atitinka šį receptą.</string>
+    <string name="learn_recipe_wendelboe">Tim Wendelboe</string>
+    <string name="learn_recipe_counter_culture_batch">Counter Culture keliems puodeliams</string>
+    <string name="learn_recipe_chemex_everyday">Šeši puodeliai kasdienai</string>
+    <string name="learn_recipe_crema_water_first">Crema, pirmiausia vanduo</string>
+    <string name="learn_recipe_cold_brew_concentrate">Koncentratas stiklainyje</string>
+    <string name="learn_recipe_bambino_plus">Bambino Plus</string>
+    <string name="learn_recipe_french_press_classic">Klasikinis mirkymas</string>
+    <string name="learn_recipe_switch_steep_release">Mirkymas ir nuleidimas</string>
+    <string name="learn_recipe_ozone_single_cup">Vienas puodelis pagal Ozone</string>
+    <string name="learn_recipe_melitta">Melitta 1×4</string>
+    <string name="learn_recipe_moka_cold_fill">Moka Express su šaltu vandeniu</string>
+    <string name="learn_recipe_presto_four_mark">Presto 02822</string>
+    <string name="learn_recipe_gravity_phin">Gravitacinis phin</string>
+    <string name="learn_recipe_gagne_bloom">Gagné pradinis mirkymas</string>
+    <string name="learn_recipe_hario_technica">Hario Technica</string>
+    <string name="learn_recipe_cold_start_single_rise">Šalta pradžia, vienas putų pakilimas</string>
+    <string name="learn_recipe_hario_uk_one_cup">Vienas puodelis pagal Hario UK</string>
+    <string name="unit_learn_tablespoons">valg. š.</string>
+    <string name="format_learn_recipe_yield">%1$s paruoštos kavos</string>
+    <string name="format_learn_recipe_fill_mark">pripilti iki žymos %1$s</string>
 </resources>

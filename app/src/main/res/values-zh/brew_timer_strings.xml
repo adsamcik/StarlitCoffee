@@ -15,7 +15,6 @@
     <string name="action_follow_brew_guide">跟随指南</string>
     <string name="action_just_set_brew_timer">仅设置计时器</string>
     <string name="action_start_timer">启动计时器</string>
-    <string name="action_start_steeping">开始浸泡</string>
     <string name="action_end_brew_timer">结束计时器</string>
     <string name="action_add_brew_start_time">添加开始时间</string>
     <string name="label_brew_start_now">现在开始</string>
@@ -26,7 +25,6 @@
     <string name="msg_cold_brew_refrigerated">加盖并冷藏在 4 °C 或更低温度。默认浸泡时间为 14 小时。</string>
     <string name="msg_cold_brew_start_origin">咖啡完全浸湿且加盖容器放入冰箱时开始计时。</string>
     <string name="msg_brew_start_unknown">添加实际开始时间以计算提醒。在此之前不会估计结束时间。</string>
-    <string name="msg_brew_timer_ended">计时器已结束</string>
     <string name="label_brew_extraction_ended">萃取已完成</string>
     <string name="msg_brew_notifications_disabled">提醒已关闭。咖啡冲煮仍在继续。</string>
     <string name="action_allow_brew_notifications">允许提醒</string>

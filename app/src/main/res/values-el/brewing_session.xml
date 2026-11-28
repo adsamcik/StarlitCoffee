@@ -5,6 +5,8 @@
     <string name="format_brew_stage_progress">Βήμα %1$d από %2$d</string>
     <string name="label_elapsed">Χρόνος που πέρασε</string>
     <string name="label_remaining">Απομένει</string>
+    <string name="label_brew_remaining_paused">Απομένει · σε παύση</string>
+    <string name="label_brew_wait_before_continuing">Περιμένετε πριν συνεχίσετε</string>
     <string name="label_measured_amount">Μετρημένη ποσότητα (g)</string>
     <string name="action_brew_prepare">Προετοίμασε</string>
     <string name="action_brew_rinse">Ξέπλυνε</string>
@@ -22,7 +24,6 @@
     <string name="action_brew_serve">Σέρβιρε</string>
     <string name="action_brew_clean_up">Καθάρισε</string>
     <string name="action_brew_custom">Συνέχισε</string>
-    <string name="action_complete_step">Ολοκλήρωση βήματος</string>
     <string name="action_mark_observed">Επισήμανση ως παρατηρημένου</string>
     <string name="action_mark_signal_received">Επισήμανση λήψης σήματος</string>
     <string name="action_save_measurement">Αποθήκευση μέτρησης</string>
@@ -41,7 +42,6 @@
     <string name="action_resume_brew_guide">Συνέχιση οδηγού</string>
     <string name="action_pause_brew_clock">Παύση χρονομέτρου</string>
     <string name="msg_brew_clock_keeps_running">Το χρονόμετρο συνεχίζει.</string>
-    <string name="msg_brew_guide_paused">Ο οδηγός είναι σε παύση. Το χρονόμετρο συνεχίζει.</string>
     <string name="msg_brew_reference_cues_not_completion">Μόνο για καθοδήγηση. Μια χρονική ένδειξη δεν ολοκληρώνει μια φυσική ενέργεια.</string>
     <string name="action_show_more_brew_reference_cues">Εμφάνιση περισσότερων σημείων</string>
     <string name="action_hide_brew_reference_cues">Απόκρυψη πρόσθετων σημείων</string>

@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Pripravi po tem receptu</string>
-    <string name="label_freshly_boiled_water">Sveže zavreta voda</string>
-    <string name="label_machine_temperature">Naprava uravnava temperaturo</string>
     <string name="action_prepare_this_guide">Pripravi kavo</string>
     <string name="label_reviewed_guide_english">Recept v angleščini</string>
     <string name="heading_reviewed_sources">Recept in viri</string>
@@ -9,4 +7,24 @@
     <string name="label_measured_coffee_g">Dodana kava (g)</string>
     <string name="label_optional_measured_water_g">Stehtana voda (g, neobvezno)</string>
     <string name="msg_reviewed_equipment_confirm">Moja oprema ustreza temu receptu.</string>
+    <string name="learn_recipe_wendelboe">Tim Wendelboe</string>
+    <string name="learn_recipe_counter_culture_batch">Filter kava po receptu Counter Culture</string>
+    <string name="learn_recipe_chemex_everyday">Šest skodelic za vsak dan</string>
+    <string name="learn_recipe_crema_water_first">Crema, najprej voda</string>
+    <string name="learn_recipe_cold_brew_concentrate">Koncentrat v kozarcu</string>
+    <string name="learn_recipe_bambino_plus">Bambino Plus</string>
+    <string name="learn_recipe_french_press_classic">Klasično namakanje</string>
+    <string name="learn_recipe_switch_steep_release">Namakanje in odtekanje</string>
+    <string name="learn_recipe_ozone_single_cup">Ena skodelica po receptu Ozone</string>
+    <string name="learn_recipe_melitta">Melitta 1×4</string>
+    <string name="learn_recipe_moka_cold_fill">Moka Express s hladno vodo</string>
+    <string name="learn_recipe_presto_four_mark">Presto 02822</string>
+    <string name="learn_recipe_gravity_phin">Gravitacijski phin</string>
+    <string name="learn_recipe_gagne_bloom">Gagnéjev bloom z namakanjem</string>
+    <string name="learn_recipe_hario_technica">Hario Technica</string>
+    <string name="learn_recipe_cold_start_single_rise">Hladen začetek, en dvig pene</string>
+    <string name="learn_recipe_hario_uk_one_cup">Ena skodelica po receptu Hario UK</string>
+    <string name="unit_learn_tablespoons">j. ž.</string>
+    <string name="format_learn_recipe_yield">%1$s v skodelici</string>
+    <string name="format_learn_recipe_fill_mark">do oznake %1$s</string>
 </resources>

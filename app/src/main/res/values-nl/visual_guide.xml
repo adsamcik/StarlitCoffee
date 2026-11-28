@@ -6,7 +6,6 @@
     <string name="label_guide_untimed">Lees in je eigen tempo</string>
     <string name="action_continue_reading">Verder lezen</string>
     <string name="action_read_guide">Lees de handleiding</string>
-    <string name="action_read_ahead">Vooruit lezen</string>
     <string name="action_return_to_live_brew">Terug naar het zetten</string>
     <string name="label_guide_done_when">Klaar wanneer</string>
 </resources>

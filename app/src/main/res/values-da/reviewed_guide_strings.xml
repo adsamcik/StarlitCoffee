@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Bryg efter denne opskrift</string>
-    <string name="label_freshly_boiled_water">Friskkogt vand</string>
-    <string name="label_machine_temperature">Maskinen styrer temperaturen</string>
     <string name="action_prepare_this_guide">Forbered kaffe</string>
     <string name="label_reviewed_guide_english">Opskrift på engelsk</string>
     <string name="heading_reviewed_sources">Opskrift og kilder</string>
@@ -9,4 +7,24 @@
     <string name="label_measured_coffee_g">Tilført kaffe (g)</string>
     <string name="label_optional_measured_water_g">Vejet vand (g, valgfrit)</string>
     <string name="msg_reviewed_equipment_confirm">Mit udstyr passer til denne opskrift.</string>
+    <string name="learn_recipe_wendelboe">Tim Wendelboe</string>
+    <string name="learn_recipe_counter_culture_batch">Counter Culture til flere kopper</string>
+    <string name="learn_recipe_chemex_everyday">Seks kopper til hverdag</string>
+    <string name="learn_recipe_crema_water_first">Crema med vand først</string>
+    <string name="learn_recipe_cold_brew_concentrate">Koncentrat i glasbeholder</string>
+    <string name="learn_recipe_bambino_plus">Bambino Plus</string>
+    <string name="learn_recipe_french_press_classic">Klassisk trækkemetode</string>
+    <string name="learn_recipe_switch_steep_release">Trækketid og gennemløb</string>
+    <string name="learn_recipe_ozone_single_cup">Én kop fra Ozone</string>
+    <string name="learn_recipe_melitta">Melitta 1×4</string>
+    <string name="learn_recipe_moka_cold_fill">Moka Express med koldt vand</string>
+    <string name="learn_recipe_presto_four_mark">Presto 02822</string>
+    <string name="learn_recipe_gravity_phin">Phin med naturligt gennemløb</string>
+    <string name="learn_recipe_gagne_bloom">Gagnés bloom med trækketid</string>
+    <string name="learn_recipe_hario_technica">Hario Technica</string>
+    <string name="learn_recipe_cold_start_single_rise">Kold start, én skumhævning</string>
+    <string name="learn_recipe_hario_uk_one_cup">Én kop fra Hario UK</string>
+    <string name="unit_learn_tablespoons">spsk.</string>
+    <string name="format_learn_recipe_yield">%1$s færdig kaffe</string>
+    <string name="format_learn_recipe_fill_mark">fyld til mærke %1$s</string>
 </resources>

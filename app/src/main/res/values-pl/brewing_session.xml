@@ -5,6 +5,8 @@
     <string name="format_brew_stage_progress">Krok %1$d z %2$d</string>
     <string name="label_elapsed">Upłynęło</string>
     <string name="label_remaining">Pozostało</string>
+    <string name="label_brew_remaining_paused">Pozostało · wstrzymano</string>
+    <string name="label_brew_wait_before_continuing">Poczekaj przed przejściem dalej</string>
     <string name="label_measured_amount">Zmierzona ilość (g)</string>
     <string name="action_brew_prepare">Przygotuj</string>
     <string name="action_brew_rinse">Przepłucz</string>
@@ -22,7 +24,6 @@
     <string name="action_brew_serve">Podaj</string>
     <string name="action_brew_clean_up">Posprzątaj</string>
     <string name="action_brew_custom">Kontynuuj</string>
-    <string name="action_complete_step">Zakończ krok</string>
     <string name="action_mark_observed">Oznacz jako zaobserwowane</string>
     <string name="action_mark_signal_received">Oznacz odebrany sygnał</string>
     <string name="action_save_measurement">Zapisz pomiar</string>
@@ -41,7 +42,6 @@
     <string name="action_resume_brew_guide">Wznów instrukcję</string>
     <string name="action_pause_brew_clock">Wstrzymaj minutnik</string>
     <string name="msg_brew_clock_keeps_running">Minutnik nadal działa.</string>
-    <string name="msg_brew_guide_paused">Instrukcja wstrzymana. Minutnik nadal działa.</string>
     <string name="msg_brew_reference_cues_not_completion">Tylko wskazówka. Sygnał czasowy nie kończy czynności fizycznej.</string>
     <string name="action_show_more_brew_reference_cues">Pokaż więcej wartości</string>
     <string name="action_hide_brew_reference_cues">Ukryj dodatkowe wartości</string>

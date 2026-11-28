@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Prepara questa ricetta</string>
-    <string name="label_freshly_boiled_water">Acqua appena bollita</string>
-    <string name="label_machine_temperature">La macchina regola la temperatura</string>
     <string name="action_prepare_this_guide">Prepara il caffè</string>
     <string name="label_reviewed_guide_english">Ricetta in inglese</string>
     <string name="heading_reviewed_sources">Ricetta e fonti</string>
@@ -9,4 +7,24 @@
     <string name="label_measured_coffee_g">Caffè inserito (g)</string>
     <string name="label_optional_measured_water_g">Acqua pesata (g, facoltativo)</string>
     <string name="msg_reviewed_equipment_confirm">La mia attrezzatura corrisponde a questa ricetta.</string>
+    <string name="learn_recipe_wendelboe">Tim Wendelboe</string>
+    <string name="learn_recipe_counter_culture_batch">Caffè filtro di Counter Culture</string>
+    <string name="learn_recipe_chemex_everyday">Sei tazze per tutti i giorni</string>
+    <string name="learn_recipe_crema_water_first">Crema, prima l’acqua</string>
+    <string name="learn_recipe_cold_brew_concentrate">Concentrato in barattolo</string>
+    <string name="learn_recipe_bambino_plus">Bambino Plus</string>
+    <string name="learn_recipe_french_press_classic">Infusione classica</string>
+    <string name="learn_recipe_switch_steep_release">Infusione e apertura della valvola</string>
+    <string name="learn_recipe_ozone_single_cup">Una tazza Ozone</string>
+    <string name="learn_recipe_melitta">Melitta 1×4</string>
+    <string name="learn_recipe_moka_cold_fill">Moka Express con acqua fredda</string>
+    <string name="learn_recipe_presto_four_mark">Presto 02822</string>
+    <string name="learn_recipe_gravity_phin">Phin a gravità</string>
+    <string name="learn_recipe_gagne_bloom">Preinfusione per immersione di Gagné</string>
+    <string name="learn_recipe_hario_technica">Hario Technica</string>
+    <string name="learn_recipe_cold_start_single_rise">Partenza a freddo, una salita della schiuma</string>
+    <string name="learn_recipe_hario_uk_one_cup">Una tazza secondo Hario UK</string>
+    <string name="unit_learn_tablespoons">cucchiai</string>
+    <string name="format_learn_recipe_yield">%1$s in tazza</string>
+    <string name="format_learn_recipe_fill_mark">fino alla tacca %1$s</string>
 </resources>

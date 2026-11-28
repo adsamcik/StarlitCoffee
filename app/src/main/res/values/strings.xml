@@ -82,16 +82,11 @@
     <string name="prep_tip_cold_brew" translatable="false">Use a clean food-safe vessel. Add coffee and cold water, cover, and refrigerate at 4 °C or colder for the full steep.</string>
 
     <!-- Brew Timer Screen -->
-    <string name="action_pause">Pause</string>
     <string name="action_resume">Resume</string>
     <string name="cd_disable_minute_alerts">Disable minute alerts</string>
     <string name="cd_enable_minute_alerts">Enable minute alerts</string>
     <string name="cd_bloom_animation">Coffee bean bloom animation</string>
 <string name="format_pour_bloom_water">Pour %1$.0fg bloom water</string>
-    <string name="format_bloom_total">Bloom %1$.0fg · Total %2$.0fg</string>
-<string name="action_start_bloom">☕ Start Bloom</string>
-<string name="label_bloom_done">✅ Bloom done!</string>
-    <string name="action_finish_brew">Finish Brew</string>
     <string name="dialog_exit_brew_title">Exit brew?</string>
     <string name="dialog_exit_brew_message">Your current brew progress will be lost.</string>
     <string name="action_exit_brew">Exit</string>
@@ -858,7 +853,6 @@
     <string name="action_follow_brew_guide">Follow guide</string>
     <string name="action_just_set_brew_timer">Just set timer</string>
     <string name="action_start_timer">Start timer</string>
-    <string name="action_start_steeping">Start steeping</string>
     <string name="action_end_brew_timer">End timer</string>
     <string name="action_add_brew_start_time">Add start time</string>
     <string name="label_brew_start_now">Starting now</string>
@@ -869,7 +863,6 @@
     <string name="msg_cold_brew_refrigerated">Keep covered and refrigerated at 4 °C or colder. The default steep is 14 hours.</string>
     <string name="msg_cold_brew_start_origin">Start when the coffee is fully wet and the covered vessel enters the refrigerator.</string>
     <string name="msg_brew_start_unknown">Add the actual start time to calculate a reminder. Until then, no deadline is estimated.</string>
-    <string name="msg_brew_timer_ended">Timer ended</string>
     <string name="label_brew_extraction_ended">Extraction finished</string>
     <string name="msg_brew_notifications_disabled">Reminders are off. Your brew keeps running.</string>
     <string name="action_allow_brew_notifications">Allow reminders</string>

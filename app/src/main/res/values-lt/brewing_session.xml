@@ -5,6 +5,8 @@
     <string name="format_brew_stage_progress">Žingsnis %1$d iš %2$d</string>
     <string name="label_elapsed">Praėjo</string>
     <string name="label_remaining">Liko</string>
+    <string name="label_brew_remaining_paused">Liko · pristabdyta</string>
+    <string name="label_brew_wait_before_continuing">Prieš tęsdami palaukite</string>
     <string name="label_measured_amount">Išmatuotas kiekis (g)</string>
     <string name="action_brew_prepare">Paruošti</string>
     <string name="action_brew_rinse">Išskalauti</string>
@@ -22,7 +24,6 @@
     <string name="action_brew_serve">Patiekti</string>
     <string name="action_brew_clean_up">Sutvarkyti</string>
     <string name="action_brew_custom">Tęsti</string>
-    <string name="action_complete_step">Užbaigti žingsnį</string>
     <string name="action_mark_observed">Pažymėti kaip pastebėtą</string>
     <string name="action_mark_signal_received">Pažymėti gautą signalą</string>
     <string name="action_save_measurement">Išsaugoti matavimą</string>
@@ -41,7 +42,6 @@
     <string name="action_resume_brew_guide">Tęsti vadovą</string>
     <string name="action_pause_brew_clock">Pristabdyti laikmatį</string>
     <string name="msg_brew_clock_keeps_running">Laikmatis veikia toliau.</string>
-    <string name="msg_brew_guide_paused">Vadovas pristabdytas. Laikmatis veikia toliau.</string>
     <string name="msg_brew_reference_cues_not_completion">Tik orientacijai. Laiko nuoroda neužbaigia fizinio veiksmo.</string>
     <string name="action_show_more_brew_reference_cues">Rodyti daugiau orientyrų</string>
     <string name="action_hide_brew_reference_cues">Slėpti papildomus orientyrus</string>

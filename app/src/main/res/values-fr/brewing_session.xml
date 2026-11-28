@@ -5,6 +5,8 @@
     <string name="format_brew_stage_progress">Étape %1$d sur %2$d</string>
     <string name="label_elapsed">Écoulé</string>
     <string name="label_remaining">Restant</string>
+    <string name="label_brew_remaining_paused">Restant · en pause</string>
+    <string name="label_brew_wait_before_continuing">Attendez avant de continuer</string>
     <string name="label_measured_amount">Quantité mesurée (g)</string>
     <string name="action_brew_prepare">Préparer</string>
     <string name="action_brew_rinse">Rincer</string>
@@ -22,7 +24,6 @@
     <string name="action_brew_serve">Servir</string>
     <string name="action_brew_clean_up">Nettoyer</string>
     <string name="action_brew_custom">Continuer</string>
-    <string name="action_complete_step">Terminer l’étape</string>
     <string name="action_mark_observed">Marquer comme observé</string>
     <string name="action_mark_signal_received">Marquer le signal reçu</string>
     <string name="action_save_measurement">Enregistrer la mesure</string>
@@ -41,7 +42,6 @@
     <string name="action_resume_brew_guide">Reprendre le guide</string>
     <string name="action_pause_brew_clock">Mettre le minuteur en pause</string>
     <string name="msg_brew_clock_keeps_running">Le minuteur continue.</string>
-    <string name="msg_brew_guide_paused">Guide en pause. Le minuteur continue.</string>
     <string name="msg_brew_reference_cues_not_completion">À titre indicatif. Une indication de temps ne termine pas une étape physique.</string>
     <string name="action_show_more_brew_reference_cues">Afficher plus de repères</string>
     <string name="action_hide_brew_reference_cues">Masquer les repères supplémentaires</string>

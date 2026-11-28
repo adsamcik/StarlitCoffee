@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Préparer cette recette</string>
-    <string name="label_freshly_boiled_water">Eau fraîchement bouillie</string>
-    <string name="label_machine_temperature">La machine règle la température</string>
     <string name="action_prepare_this_guide">Préparer le café</string>
     <string name="label_reviewed_guide_english">Recette en anglais</string>
     <string name="heading_reviewed_sources">Recette et sources</string>
@@ -9,4 +7,24 @@
     <string name="label_measured_coffee_g">Café ajouté (g)</string>
     <string name="label_optional_measured_water_g">Eau pesée (g, facultatif)</string>
     <string name="msg_reviewed_equipment_confirm">Mon matériel correspond à cette recette.</string>
+    <string name="learn_recipe_wendelboe">Tim Wendelboe</string>
+    <string name="learn_recipe_counter_culture_batch">Café filtre Counter Culture</string>
+    <string name="learn_recipe_chemex_everyday">Six tasses au quotidien</string>
+    <string name="learn_recipe_crema_water_first">Crema, eau d’abord</string>
+    <string name="learn_recipe_cold_brew_concentrate">Concentré en bocal</string>
+    <string name="learn_recipe_bambino_plus">Bambino Plus</string>
+    <string name="learn_recipe_french_press_classic">Infusion classique</string>
+    <string name="learn_recipe_switch_steep_release">Infuser puis ouvrir la vanne</string>
+    <string name="learn_recipe_ozone_single_cup">Une tasse Ozone</string>
+    <string name="learn_recipe_melitta">Melitta 1×4</string>
+    <string name="learn_recipe_moka_cold_fill">Moka Express à l’eau froide</string>
+    <string name="learn_recipe_presto_four_mark">Presto 02822</string>
+    <string name="learn_recipe_gravity_phin">Phin par gravité</string>
+    <string name="learn_recipe_gagne_bloom">Préinfusion par immersion de Gagné</string>
+    <string name="learn_recipe_hario_technica">Hario Technica</string>
+    <string name="learn_recipe_cold_start_single_rise">Départ à froid, une montée de mousse</string>
+    <string name="learn_recipe_hario_uk_one_cup">Une tasse selon Hario UK</string>
+    <string name="unit_learn_tablespoons">c. à s.</string>
+    <string name="format_learn_recipe_yield">%1$s en tasse</string>
+    <string name="format_learn_recipe_fill_mark">jusqu’au repère %1$s</string>
 </resources>

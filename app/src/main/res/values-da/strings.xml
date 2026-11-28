@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="action_brew_start_short">Start</string>
+    <string name="action_brew_done">Færdig</string>
+    <string name="label_brew_elapsed_paused">Forløbet tid · på pause</string>
     <string name="app_name">Starlit Coffee</string>
 
     <!-- Navigation -->
@@ -72,16 +75,11 @@
     <string name="prep_tip_moka">Fyld bundkammeret op til ventilen. Fyld kurven med kaffe, jævn — tamp ikke. Saml forsigtigt.</string>
 
     <!-- Brew Timer Screen -->
-    <string name="action_pause">Pause</string>
     <string name="action_resume">Fortsæt</string>
     <string name="cd_disable_minute_alerts">Slå minutalarmer fra</string>
     <string name="cd_enable_minute_alerts">Slå minutalarmer til</string>
     <string name="cd_bloom_animation">Bloom-animation med kaffebønne</string>
     <string name="format_pour_bloom_water">Hæld %1$.0fg bloom-vand</string>
-    <string name="format_bloom_total">Bloom %1$.0fg · I alt %2$.0fg</string>
-    <string name="action_start_bloom">☕ Start bloom</string>
-    <string name="label_bloom_done">✅ Bloom færdig!</string>
-    <string name="action_finish_brew">Afslut bryg</string>
     <string name="dialog_exit_brew_title">Afslut bryg?</string>
     <string name="dialog_exit_brew_message">Din aktuelle brygstatus går tabt.</string>
     <string name="action_exit_brew">Afslut</string>
@@ -202,6 +200,7 @@
     <string name="msg_favorites_subtitle">Gentag dine favoritbryg</string>
     <string name="label_your_beans">Dine bønner</string>
     <string name="msg_beans_subtitle">Friskhed, beholdning og hvad du kan brygge næste gang</string>
+    <string name="label_brew_this_next">Bryg denne næste gang</string>
     <string name="msg_settings_subtitle">Metoder, kværn og præferencer</string>
 
     <!-- Barcode Scanner Screen -->
@@ -656,4 +655,24 @@
     <string name="announce_label_recognition_no_result">Der blev ikke fundet oplysninger på etiketten. Indtast oplysningerne manuelt.</string>
     <string name="label_show_cup_presets">Vis på lommeregneren</string>
     <string name="cd_cup_preset_options">Muligheder for kopforvalg</string>
+
+    <string name="action_brew_ready">Klar</string>
+    <string name="action_brew_rinse_done">Skyllet</string>
+    <string name="action_brew_coffee_added">Kaffe tilsat</string>
+    <string name="action_brew_water_added">Vand tilsat</string>
+    <string name="action_brew_bloom_done">Bloom færdig</string>
+    <string name="action_brew_pour_done">Vandet er hældt på</string>
+    <string name="action_brew_agitation_done">Omrørt</string>
+    <string name="action_brew_steep_done">Trækketid slut</string>
+    <string name="action_brew_released">Kaffen løber</string>
+    <string name="action_brew_press_done">Presset</string>
+    <string name="action_brew_heating_done">Opvarmning færdig</string>
+    <string name="action_brew_checked">Kontrolleret</string>
+    <string name="action_brew_filtered">Filtreret</string>
+    <string name="action_brew_served">Serveret</string>
+    <string name="action_brew_cleanup_done">Oprydning færdig</string>
+    <string name="action_brew_step_done">Trin færdigt</string>
+    <string name="label_live_total_short">I alt</string>
+    <string name="label_live_add_short">Tilsæt</string>
+    <string name="warning_live_lift_base">Hold om bunden, når du løfter bryggeren.</string>
 </resources>

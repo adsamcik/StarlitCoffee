@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Zet volgens dit recept</string>
-    <string name="label_freshly_boiled_water">Vers gekookt water</string>
-    <string name="label_machine_temperature">Het apparaat regelt de temperatuur</string>
     <string name="action_prepare_this_guide">Koffie voorbereiden</string>
     <string name="label_reviewed_guide_english">Recept in het Engels</string>
     <string name="heading_reviewed_sources">Recept en bronnen</string>
@@ -9,4 +7,24 @@
     <string name="label_measured_coffee_g">Toegevoegde koffie (g)</string>
     <string name="label_optional_measured_water_g">Gewogen water (g, optioneel)</string>
     <string name="msg_reviewed_equipment_confirm">Mijn apparatuur past bij dit recept.</string>
+    <string name="learn_recipe_wendelboe">Tim Wendelboe</string>
+    <string name="learn_recipe_counter_culture_batch">Filterkoffie van Counter Culture</string>
+    <string name="learn_recipe_chemex_everyday">Zes kopjes voor elke dag</string>
+    <string name="learn_recipe_crema_water_first">Crema, eerst het water</string>
+    <string name="learn_recipe_cold_brew_concentrate">Concentraat in een pot</string>
+    <string name="learn_recipe_bambino_plus">Bambino Plus</string>
+    <string name="learn_recipe_french_press_classic">Klassiek laten trekken</string>
+    <string name="learn_recipe_switch_steep_release">Laten trekken en het ventiel openen</string>
+    <string name="learn_recipe_ozone_single_cup">Eén kopje van Ozone</string>
+    <string name="learn_recipe_melitta">Melitta 1×4</string>
+    <string name="learn_recipe_moka_cold_fill">Moka Express met koud water</string>
+    <string name="learn_recipe_presto_four_mark">Presto 02822</string>
+    <string name="learn_recipe_gravity_phin">Phin op zwaartekracht</string>
+    <string name="learn_recipe_gagne_bloom">Gagnés bloom met onderdompeling</string>
+    <string name="learn_recipe_hario_technica">Hario Technica</string>
+    <string name="learn_recipe_cold_start_single_rise">Koude start, schuim stijgt één keer</string>
+    <string name="learn_recipe_hario_uk_one_cup">Eén kopje volgens Hario UK</string>
+    <string name="unit_learn_tablespoons">el</string>
+    <string name="format_learn_recipe_yield">%1$s in het kopje</string>
+    <string name="format_learn_recipe_fill_mark">tot streepje %1$s</string>
 </resources>

@@ -15,7 +15,6 @@
     <string name="action_follow_brew_guide">Sledi vodniku</string>
     <string name="action_just_set_brew_timer">Samo nastavi časovnik</string>
     <string name="action_start_timer">Zaženi časovnik</string>
-    <string name="action_start_steeping">Začni namakanje</string>
     <string name="action_end_brew_timer">Končaj časovnik</string>
     <string name="action_add_brew_start_time">Dodaj čas začetka</string>
     <string name="label_brew_start_now">Začne se zdaj</string>
@@ -26,7 +25,6 @@
     <string name="msg_cold_brew_refrigerated">Hranite pokrito v hladilniku pri 4 °C ali manj. Privzeti čas namakanja je 14 ur.</string>
     <string name="msg_cold_brew_start_origin">Zaženite, ko je kava povsem namočena in je pokrita posoda v hladilniku.</string>
     <string name="msg_brew_start_unknown">Dodajte dejanski čas začetka za izračun opomnika. Do takrat se čas konca ne ocenjuje.</string>
-    <string name="msg_brew_timer_ended">Časovnik končan</string>
     <string name="label_brew_extraction_ended">Ekstrakcija končana</string>
     <string name="msg_brew_notifications_disabled">Opomniki so izklopljeni. Priprava kave se nadaljuje.</string>
     <string name="action_allow_brew_notifications">Dovoli opomnike</string>

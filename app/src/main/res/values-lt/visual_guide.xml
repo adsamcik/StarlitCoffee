@@ -6,7 +6,6 @@
     <string name="label_guide_untimed">Skaitykite savo tempu</string>
     <string name="action_continue_reading">Tęsti skaitymą</string>
     <string name="action_read_guide">Skaityti vadovą</string>
-    <string name="action_read_ahead">Skaityti toliau</string>
     <string name="action_return_to_live_brew">Grįžti prie ruošimo</string>
     <string name="label_guide_done_when">Baigta, kai</string>
 </resources>

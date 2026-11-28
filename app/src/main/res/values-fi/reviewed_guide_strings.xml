@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Valmista tällä reseptillä</string>
-    <string name="label_freshly_boiled_water">Juuri keitetty vesi</string>
-    <string name="label_machine_temperature">Laite säätää lämpötilan</string>
     <string name="action_prepare_this_guide">Valmistele kahvi</string>
     <string name="label_reviewed_guide_english">Resepti englanniksi</string>
     <string name="heading_reviewed_sources">Resepti ja lähteet</string>
@@ -9,4 +7,24 @@
     <string name="label_measured_coffee_g">Lisätty kahvi (g)</string>
     <string name="label_optional_measured_water_g">Punnittu vesi (g, valinnainen)</string>
     <string name="msg_reviewed_equipment_confirm">Välineeni sopivat tähän reseptiin.</string>
+    <string name="learn_recipe_wendelboe">Tim Wendelboe</string>
+    <string name="learn_recipe_counter_culture_batch">Counter Culture usealle kupille</string>
+    <string name="learn_recipe_chemex_everyday">Kuusi kuppia arkeen</string>
+    <string name="learn_recipe_crema_water_first">Creman resepti, vesi ensin</string>
+    <string name="learn_recipe_cold_brew_concentrate">Tiiviste purkissa</string>
+    <string name="learn_recipe_bambino_plus">Bambino Plus</string>
+    <string name="learn_recipe_french_press_classic">Perinteinen haudutus</string>
+    <string name="learn_recipe_switch_steep_release">Haudutus ja valutus</string>
+    <string name="learn_recipe_ozone_single_cup">Kupillinen Ozonen tapaan</string>
+    <string name="learn_recipe_melitta">Melitta 1×4</string>
+    <string name="learn_recipe_moka_cold_fill">Moka Express kylmällä vedellä</string>
+    <string name="learn_recipe_presto_four_mark">Presto 02822</string>
+    <string name="learn_recipe_gravity_phin">Painovoimainen phin</string>
+    <string name="learn_recipe_gagne_bloom">Gagnén esikostutus liottamalla</string>
+    <string name="learn_recipe_hario_technica">Hario Technica</string>
+    <string name="learn_recipe_cold_start_single_rise">Kylmä aloitus, yksi vaahdon nousu</string>
+    <string name="learn_recipe_hario_uk_one_cup">Kupillinen Hario UK:n tapaan</string>
+    <string name="unit_learn_tablespoons">rkl</string>
+    <string name="format_learn_recipe_yield">%1$s valmista kahvia</string>
+    <string name="format_learn_recipe_fill_mark">täytä merkkiin %1$s asti</string>
 </resources>

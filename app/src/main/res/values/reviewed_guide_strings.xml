@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Brew this recipe</string>
-    <string name="label_freshly_boiled_water">Freshly boiled water</string>
-    <string name="label_machine_temperature">Machine controls the temperature</string>
     <string name="action_prepare_this_guide">Prepare brew</string>
     <string name="label_reviewed_guide_english">Recipe in English</string>
     <string name="heading_reviewed_sources">Recipe &amp; sources</string>

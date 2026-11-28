@@ -15,7 +15,6 @@
     <string name="action_follow_brew_guide">Útmutató követése</string>
     <string name="action_just_set_brew_timer">Csak időzítő beállítása</string>
     <string name="action_start_timer">Időzítő indítása</string>
-    <string name="action_start_steeping">Áztatás indítása</string>
     <string name="action_end_brew_timer">Időzítő befejezése</string>
     <string name="action_add_brew_start_time">Kezdési idő hozzáadása</string>
     <string name="label_brew_start_now">Most kezdődik</string>
@@ -26,7 +25,6 @@
     <string name="msg_cold_brew_refrigerated">Lefedve, hűtőben, legfeljebb 4 °C-on tartsa. Az alapértelmezett áztatási idő 14 óra.</string>
     <string name="msg_cold_brew_start_origin">Akkor indítsa, amikor a kávé teljesen átnedvesedett, és a lefedett edény a hűtőbe kerül.</string>
     <string name="msg_brew_start_unknown">Adja meg a tényleges kezdési időt az emlékeztető kiszámításához. Addig nincs becsült befejezési idő.</string>
-    <string name="msg_brew_timer_ended">Az időzítő befejeződött</string>
     <string name="label_brew_extraction_ended">Az extrakció befejeződött</string>
     <string name="msg_brew_notifications_disabled">Az emlékeztetők ki vannak kapcsolva. A kávékészítés folytatódik.</string>
     <string name="action_allow_brew_notifications">Emlékeztetők engedélyezése</string>

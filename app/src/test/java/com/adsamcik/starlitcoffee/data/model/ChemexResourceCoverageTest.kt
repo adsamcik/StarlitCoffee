@@ -35,8 +35,12 @@ class ChemexResourceCoverageTest {
 
     @Test
     fun `Chemex preparation and timer resources cover all supported locales`() {
-        val keys = setOf("prep_tip_chemex", "instruction_chemex_bloom", "instruction_chemex_pour",
-            "instruction_chemex_drawdown", "label_filter_chemex_bonded")
+        val keys = setOf(
+            "prep_tip_chemex",
+            "instruction_chemex_bloom",
+            "instruction_chemex_pour",
+            "instruction_chemex_drawdown",
+        )
         val directories = resources.listFiles().orEmpty().filter { File(it, "chemex_strings.xml").isFile }
         assertEquals(23, directories.size)
         directories.forEach { directory ->

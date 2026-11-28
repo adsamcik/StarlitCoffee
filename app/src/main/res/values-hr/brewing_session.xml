@@ -5,6 +5,8 @@
     <string name="format_brew_stage_progress">Korak %1$d od %2$d</string>
     <string name="label_elapsed">Proteklo</string>
     <string name="label_remaining">Preostalo</string>
+    <string name="label_brew_remaining_paused">Preostalo · pauzirano</string>
+    <string name="label_brew_wait_before_continuing">Pričekajte prije nastavka</string>
     <string name="label_measured_amount">Izmjerena količina (g)</string>
     <string name="action_brew_prepare">Pripremi</string>
     <string name="action_brew_rinse">Isperi</string>
@@ -22,7 +24,6 @@
     <string name="action_brew_serve">Posluži</string>
     <string name="action_brew_clean_up">Očisti</string>
     <string name="action_brew_custom">Nastavi</string>
-    <string name="action_complete_step">Dovrši korak</string>
     <string name="action_mark_observed">Označi kao opaženo</string>
     <string name="action_mark_signal_received">Označi primljeni signal</string>
     <string name="action_save_measurement">Spremi mjerenje</string>
@@ -41,7 +42,6 @@
     <string name="action_resume_brew_guide">Nastavi vodič</string>
     <string name="action_pause_brew_clock">Pauziraj mjerač vremena</string>
     <string name="msg_brew_clock_keeps_running">Mjerač vremena nastavlja raditi.</string>
-    <string name="msg_brew_guide_paused">Vodič je pauziran. Mjerač vremena nastavlja raditi.</string>
     <string name="msg_brew_reference_cues_not_completion">Samo kao smjernica. Vremenska naznaka ne dovršava fizički korak.</string>
     <string name="action_show_more_brew_reference_cues">Prikaži više vrijednosti</string>
     <string name="action_hide_brew_reference_cues">Sakrij dodatne vrijednosti</string>

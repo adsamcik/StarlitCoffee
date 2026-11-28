@@ -5,6 +5,8 @@
     <string name="format_brew_stage_progress">Стъпка %1$d от %2$d</string>
     <string name="label_elapsed">Изминало време</string>
     <string name="label_remaining">Оставащо време</string>
+    <string name="label_brew_remaining_paused">Остава · на пауза</string>
+    <string name="label_brew_wait_before_continuing">Изчакайте, преди да продължите</string>
     <string name="label_measured_amount">Измерено количество (g)</string>
     <string name="action_brew_prepare">Подготви</string>
     <string name="action_brew_rinse">Изплакни</string>
@@ -22,7 +24,6 @@
     <string name="action_brew_serve">Сервирай</string>
     <string name="action_brew_clean_up">Почисти</string>
     <string name="action_brew_custom">Продължи</string>
-    <string name="action_complete_step">Завърши стъпката</string>
     <string name="action_mark_observed">Отбележи като наблюдавано</string>
     <string name="action_mark_signal_received">Отбележи получения сигнал</string>
     <string name="action_save_measurement">Запази измерването</string>
@@ -41,7 +42,6 @@
     <string name="action_resume_brew_guide">Продължи ръководството</string>
     <string name="action_pause_brew_clock">Пауза на таймера</string>
     <string name="msg_brew_clock_keeps_running">Таймерът продължава да работи.</string>
-    <string name="msg_brew_guide_paused">Ръководството е на пауза. Таймерът продължава да работи.</string>
     <string name="msg_brew_reference_cues_not_completion">Само за ориентир. Времевият сигнал не завършва физическата стъпка.</string>
     <string name="action_show_more_brew_reference_cues">Покажи още ориентири</string>
     <string name="action_hide_brew_reference_cues">Скрий допълнителните ориентири</string>

@@ -5,6 +5,8 @@
     <string name="format_brew_stage_progress">Lépés %1$d / %2$d</string>
     <string name="label_elapsed">Eltelt idő</string>
     <string name="label_remaining">Hátralévő</string>
+    <string name="label_brew_remaining_paused">Hátra · szünetel</string>
+    <string name="label_brew_wait_before_continuing">Várj a következő lépés előtt</string>
     <string name="label_measured_amount">Mért mennyiség (g)</string>
     <string name="action_brew_prepare">Készítsd elő</string>
     <string name="action_brew_rinse">Öblítsd át</string>
@@ -22,7 +24,6 @@
     <string name="action_brew_serve">Tálald</string>
     <string name="action_brew_clean_up">Takarítsd el</string>
     <string name="action_brew_custom">Folytasd</string>
-    <string name="action_complete_step">Lépés befejezése</string>
     <string name="action_mark_observed">Megfigyeltként jelölés</string>
     <string name="action_mark_signal_received">Beérkezett jel jelölése</string>
     <string name="action_save_measurement">Mérés mentése</string>
@@ -41,7 +42,6 @@
     <string name="action_resume_brew_guide">Útmutató folytatása</string>
     <string name="action_pause_brew_clock">Időzítő szüneteltetése</string>
     <string name="msg_brew_clock_keeps_running">Az időzítő tovább működik.</string>
-    <string name="msg_brew_guide_paused">Az útmutató szünetel. Az időzítő tovább működik.</string>
     <string name="msg_brew_reference_cues_not_completion">Csak útmutatás. Az időjelzés nem fejez be egy fizikai lépést.</string>
     <string name="action_show_more_brew_reference_cues">További referenciaértékek megjelenítése</string>
     <string name="action_hide_brew_reference_cues">További referenciaértékek elrejtése</string>

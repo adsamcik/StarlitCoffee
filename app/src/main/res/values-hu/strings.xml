@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="action_brew_start_short">Indítás</string>
+    <string name="action_brew_done">Kész</string>
+    <string name="label_brew_elapsed_paused">Eltelt · szünetel</string>
     <string name="app_name">Starlit Coffee</string>
 
     <!-- Navigation -->
@@ -72,16 +75,11 @@
     <string name="prep_tip_moka">Töltse fel az alsó kamrát a szelepig. Töltse meg a kosarat őrleménnyel, egyengesse el — ne tömörítse. Óvatosan szerelje össze.</string>
 
     <!-- Brew Timer Screen -->
-    <string name="action_pause">Szünet</string>
     <string name="action_resume">Folytatás</string>
     <string name="cd_disable_minute_alerts">Perc-jelzések kikapcsolása</string>
     <string name="cd_enable_minute_alerts">Perc-jelzések bekapcsolása</string>
     <string name="cd_bloom_animation">Kávébab bloom animáció</string>
     <string name="format_pour_bloom_water">Öntsön %1$.0fg bloom vizet</string>
-    <string name="format_bloom_total">Bloom %1$.0fg · Összesen %2$.0fg</string>
-    <string name="action_start_bloom">☕ Bloom indítása</string>
-    <string name="label_bloom_done">✅ Bloom kész!</string>
-    <string name="action_finish_brew">Főzés befejezése</string>
     <string name="dialog_exit_brew_title">Kilép a főzésből?</string>
     <string name="dialog_exit_brew_message">A jelenlegi főzés folyamata elveszik.</string>
     <string name="action_exit_brew">Kilépés</string>
@@ -202,6 +200,7 @@
     <string name="msg_favorites_subtitle">Játssza le újra a kedvenc főzéseit</string>
     <string name="label_your_beans">Kávékészlet</string>
     <string name="msg_beans_subtitle">Frissesség, készlet és a következő főzés</string>
+    <string name="label_brew_this_next">Ezt főzd legközelebb</string>
     <string name="msg_settings_subtitle">Módszerek, daráló és beállítások</string>
 
     <!-- Barcode Scanner Screen -->
@@ -657,4 +656,23 @@
     <string name="announce_label_recognition_no_result">Nem találtunk részleteket a címkén. Adja meg őket kézzel.</string>
     <string name="label_show_cup_presets">Megjelenítés a számológépen</string>
     <string name="cd_cup_preset_options">Csészebeállítások lehetőségei</string>
+    <string name="action_brew_ready">Előkészítve</string>
+    <string name="action_brew_rinse_done">Átöblítve</string>
+    <string name="action_brew_coffee_added">Kávé hozzáadva</string>
+    <string name="action_brew_water_added">Víz hozzáadva</string>
+    <string name="action_brew_bloom_done">Bloom kész</string>
+    <string name="action_brew_pour_done">Felöntve</string>
+    <string name="action_brew_agitation_done">Megkeverve</string>
+    <string name="action_brew_steep_done">Áztatás kész</string>
+    <string name="action_brew_released">Lefolyás elindítva</string>
+    <string name="action_brew_press_done">Lenyomva</string>
+    <string name="action_brew_heating_done">Felmelegítve</string>
+    <string name="action_brew_checked">Ellenőrizve</string>
+    <string name="action_brew_filtered">Leszűrve</string>
+    <string name="action_brew_served">Tálalva</string>
+    <string name="action_brew_cleanup_done">Elmosva</string>
+    <string name="action_brew_step_done">Lépés kész</string>
+    <string name="label_live_total_short">Összesen</string>
+    <string name="label_live_add_short">Adj hozzá</string>
+    <string name="warning_live_lift_base">Az aljánál fogva emeld fel.</string>
 </resources>

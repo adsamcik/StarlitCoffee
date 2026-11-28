@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Preparar esta receita</string>
-    <string name="label_freshly_boiled_water">Água acabada de ferver</string>
-    <string name="label_machine_temperature">A máquina controla a temperatura</string>
     <string name="action_prepare_this_guide">Preparar café</string>
     <string name="label_reviewed_guide_english">Receita em inglês</string>
     <string name="heading_reviewed_sources">Receita e fontes</string>
@@ -9,4 +7,24 @@
     <string name="label_measured_coffee_g">Café colocado (g)</string>
     <string name="label_optional_measured_water_g">Água pesada (g, opcional)</string>
     <string name="msg_reviewed_equipment_confirm">O meu equipamento corresponde a esta receita.</string>
+    <string name="learn_recipe_wendelboe">Tim Wendelboe</string>
+    <string name="learn_recipe_counter_culture_batch">Café de filtro Counter Culture</string>
+    <string name="learn_recipe_chemex_everyday">Seis chávenas para o dia a dia</string>
+    <string name="learn_recipe_crema_water_first">Crema, primeiro a água</string>
+    <string name="learn_recipe_cold_brew_concentrate">Concentrado em frasco</string>
+    <string name="learn_recipe_bambino_plus">Bambino Plus</string>
+    <string name="learn_recipe_french_press_classic">Infusão clássica</string>
+    <string name="learn_recipe_switch_steep_release">Infusão e abertura da válvula</string>
+    <string name="learn_recipe_ozone_single_cup">Uma chávena Ozone</string>
+    <string name="learn_recipe_melitta">Melitta 1×4</string>
+    <string name="learn_recipe_moka_cold_fill">Moka Express com água fria</string>
+    <string name="learn_recipe_presto_four_mark">Presto 02822</string>
+    <string name="learn_recipe_gravity_phin">Phin por gravidade</string>
+    <string name="learn_recipe_gagne_bloom">Pré-infusão por imersão de Gagné</string>
+    <string name="learn_recipe_hario_technica">Hario Technica</string>
+    <string name="learn_recipe_cold_start_single_rise">Início a frio, uma subida da espuma</string>
+    <string name="learn_recipe_hario_uk_one_cup">Uma chávena segundo Hario UK</string>
+    <string name="unit_learn_tablespoons">c. de sopa</string>
+    <string name="format_learn_recipe_yield">%1$s na chávena</string>
+    <string name="format_learn_recipe_fill_mark">até à marca %1$s</string>
 </resources>

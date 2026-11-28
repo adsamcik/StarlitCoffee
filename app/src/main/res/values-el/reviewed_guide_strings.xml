@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Εκχύλιση με αυτή τη συνταγή</string>
-    <string name="label_freshly_boiled_water">Φρεσκοβρασμένο νερό</string>
-    <string name="label_machine_temperature">Η μηχανή ρυθμίζει τη θερμοκρασία</string>
     <string name="action_prepare_this_guide">Προετοιμασία καφέ</string>
     <string name="label_reviewed_guide_english">Συνταγή στα αγγλικά</string>
     <string name="heading_reviewed_sources">Συνταγή και πηγές</string>
@@ -9,4 +7,24 @@
     <string name="label_measured_coffee_g">Καφές που προστέθηκε (g)</string>
     <string name="label_optional_measured_water_g">Ζυγισμένο νερό (g, προαιρετικό)</string>
     <string name="msg_reviewed_equipment_confirm">Ο εξοπλισμός μου ταιριάζει με αυτή τη συνταγή.</string>
+    <string name="learn_recipe_wendelboe">Tim Wendelboe</string>
+    <string name="learn_recipe_counter_culture_batch">Καφές φίλτρου κατά Counter Culture</string>
+    <string name="learn_recipe_chemex_everyday">Έξι φλιτζάνια για κάθε μέρα</string>
+    <string name="learn_recipe_crema_water_first">Crema με το νερό πρώτα</string>
+    <string name="learn_recipe_cold_brew_concentrate">Συμπύκνωμα σε βάζο</string>
+    <string name="learn_recipe_bambino_plus">Bambino Plus</string>
+    <string name="learn_recipe_french_press_classic">Κλασική εμβάπτιση</string>
+    <string name="learn_recipe_switch_steep_release">Εμβάπτιση και αποστράγγιση</string>
+    <string name="learn_recipe_ozone_single_cup">Ένα φλιτζάνι κατά Ozone</string>
+    <string name="learn_recipe_melitta">Melitta 1×4</string>
+    <string name="learn_recipe_moka_cold_fill">Moka Express με κρύο νερό</string>
+    <string name="learn_recipe_presto_four_mark">Presto 02822</string>
+    <string name="learn_recipe_gravity_phin">Phin με βαρύτητα</string>
+    <string name="learn_recipe_gagne_bloom">Bloom με εμβάπτιση του Gagné</string>
+    <string name="learn_recipe_hario_technica">Hario Technica</string>
+    <string name="learn_recipe_cold_start_single_rise">Κρύα εκκίνηση, μία άνοδος αφρού</string>
+    <string name="learn_recipe_hario_uk_one_cup">Ένα φλιτζάνι κατά Hario UK</string>
+    <string name="unit_learn_tablespoons">κ.σ.</string>
+    <string name="format_learn_recipe_yield">%1$s στο φλιτζάνι</string>
+    <string name="format_learn_recipe_fill_mark">έως την ένδειξη %1$s</string>
 </resources>

@@ -6,7 +6,6 @@
     <string name="label_guide_untimed">Olvass a saját tempódban</string>
     <string name="action_continue_reading">Olvasás folytatása</string>
     <string name="action_read_guide">Útmutató olvasása</string>
-    <string name="action_read_ahead">Következő lépések</string>
     <string name="action_return_to_live_brew">Vissza a készítéshez</string>
     <string name="label_guide_done_when">Akkor kész, ha</string>
 </resources>

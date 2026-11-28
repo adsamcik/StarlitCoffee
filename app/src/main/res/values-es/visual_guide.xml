@@ -6,7 +6,6 @@
     <string name="label_guide_untimed">Lee a tu ritmo</string>
     <string name="action_continue_reading">Seguir leyendo</string>
     <string name="action_read_guide">Leer la guía</string>
-    <string name="action_read_ahead">Ver próximos pasos</string>
     <string name="action_return_to_live_brew">Volver a la preparación</string>
     <string name="label_guide_done_when">Listo cuando</string>
 </resources>
