@@ -41,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Coffee scanning in the optimized release opens the camera and reads text from
+  imported bag photos.
 - Coffee-label drafts and saved bags preserve unknown caffeine status when the
   label does not establish it. Existing coffee records and brew history are kept.
 - Coffee-label scans can use clear printed details even when enhanced recognition

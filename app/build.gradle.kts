@@ -93,6 +93,9 @@ extensions.configure<ApplicationExtension>("android") {
             // obfuscation, optimization, and optimized resource shrinking.
             optimization {
                 enable = true
+                keepRules {
+                    files.add(project.file("r8-mlkit.pro"))
+                }
             }
         }
     }
