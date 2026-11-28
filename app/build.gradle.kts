@@ -13,10 +13,10 @@ plugins {
 // only this tool configuration; application dependency versions stay untouched.
 configurations.matching { it.name == "androidLintTool" }.configureEach {
     listOf(
-        "org.bouncycastle:bcprov-jdk18on:1.86",
-        "org.bouncycastle:bcpkix-jdk18on:1.86",
-        "org.bouncycastle:bcutil-jdk18on:1.86",
-        "org.apache.commons:commons-lang3:3.18.0",
+        "org.bouncycastle:bcprov-jdk18on:1.87",
+        "org.bouncycastle:bcpkix-jdk18on:1.87",
+        "org.bouncycastle:bcutil-jdk18on:1.87",
+        "org.apache.commons:commons-lang3:3.22.0",
         "org.apache.httpcomponents:httpclient:4.5.14",
     ).forEach { coordinate ->
         project.dependencies.constraints.add(name, coordinate) {
@@ -27,7 +27,11 @@ configurations.matching { it.name == "androidLintTool" }.configureEach {
 
 extensions.configure<ApplicationExtension>("android") {
     namespace = "com.adsamcik.starlitcoffee"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.adsamcik.starlitcoffee"

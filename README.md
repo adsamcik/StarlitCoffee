@@ -24,7 +24,7 @@ pass its automated localization and release validation. See
 
 ## Requirements
 
-- Android Studio with Android SDK 37
+- Android Studio with Android SDK 37.1
 - JDK 17
 - Git
 - Access to the public Mindlayer and Tracebox GitHub Packages dependencies

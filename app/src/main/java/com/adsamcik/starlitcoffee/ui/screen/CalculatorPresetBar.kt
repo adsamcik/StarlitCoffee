@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -29,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import com.adsamcik.starlitcoffee.R
 import com.adsamcik.starlitcoffee.data.model.CupPreset
 import com.adsamcik.starlitcoffee.ui.util.PresetIcon
-import java.util.Locale
 
 private const val DefaultCupCount = 5
 private val CupHorizontalPadding = 6.dp
@@ -46,8 +46,9 @@ internal fun CalculatorPresetBar(
 ) {
     if (presets.isEmpty()) return
     val unit = stringResource(R.string.unit_ml)
-    val labels = remember(presets, unit, Locale.getDefault()) {
-        presets.map { quantityCardSpokenValue(formatQuantityCardAmount(it.waterMl), unit) }
+    val locale = LocalLocale.current.platformLocale
+    val labels = remember(presets, unit, locale) {
+        presets.map { quantityCardSpokenValue(formatQuantityCardAmount(it.waterMl, locale), unit) }
     }
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()

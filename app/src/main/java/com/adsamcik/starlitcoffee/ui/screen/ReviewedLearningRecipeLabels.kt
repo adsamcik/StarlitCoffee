@@ -3,12 +3,11 @@ package com.adsamcik.starlitcoffee.ui.screen
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import com.adsamcik.starlitcoffee.R
 import com.adsamcik.starlitcoffee.data.brewing.guides.ReviewedMethodGuide
 import java.text.NumberFormat
-import java.util.Locale
 
 /** Short titles for the library. The reviewed source record also serves the recipe detail and brew snapshot. */
 private val reviewedLearningTitleResources = mapOf(
@@ -37,7 +36,7 @@ internal fun reviewedLearningTitleRes(id: String): Int? = reviewedLearningTitleR
 @Composable
 internal fun reviewedLearningRecipeLabel(guide: ReviewedMethodGuide): LearningRecipeLabelParts {
     val title = reviewedLearningTitleRes(guide.id)?.let { stringResource(it) } ?: guide.methodName
-    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val locale = LocalLocale.current.platformLocale
     val number = remember(locale) { NumberFormat.getNumberInstance(locale) }
     val dose = guide.doseG?.let { learningAmount(number.format(it), R.string.unit_grams) }
         ?: guide.doseTbsp?.let { learningAmount(number.format(it), R.string.unit_learn_tablespoons) }

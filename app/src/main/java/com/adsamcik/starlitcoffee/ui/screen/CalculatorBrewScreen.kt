@@ -87,6 +87,7 @@ import com.adsamcik.starlitcoffee.data.model.BrewingSet
 import com.adsamcik.starlitcoffee.data.model.GrinderDataProvider
 import com.adsamcik.starlitcoffee.ui.component.BrewingSetEditor
 import com.adsamcik.starlitcoffee.ui.component.BrewingSetPicker
+import java.util.Locale
 import java.util.UUID
 import com.adsamcik.starlitcoffee.data.model.CalcOp
 import com.adsamcik.starlitcoffee.data.model.CalcToken
@@ -234,7 +235,7 @@ fun CalculatorBrewScreen(
         val isYield = state.brewMethod.outputSemantics == BrewOutputSemantics.BEVERAGE_YIELD
         val coffeeValue = formatQuantityCardAmount(state.previewDoseG)
         val waterValue = if (isYield) "—" else formatQuantityCardAmount(state.previewWaterMl)
-        val cupValue = state.previewBeverageG?.let(::formatQuantityCardAmount) ?: "—"
+        val cupValue = state.previewBeverageG?.let { formatQuantityCardAmount(it) } ?: "—"
         val gramsUnit = stringResource(R.string.unit_grams)
         CalculatorQuantitySelector(
             items = listOf(
@@ -1005,13 +1006,16 @@ private fun ClearKey(
     }
 }
 
-internal fun formatQuantityCardAmount(value: Float): String {
+internal fun formatQuantityCardAmount(
+    value: Float,
+    locale: Locale = Locale.getDefault(Locale.Category.FORMAT),
+): String {
     return if (value == 0f) {
         "—"
     } else if (value == value.toInt().toFloat()) {
         value.toInt().toString()
     } else {
-        "%.1f".format(value)
+        "%.1f".format(locale, value)
     }
 }
 
