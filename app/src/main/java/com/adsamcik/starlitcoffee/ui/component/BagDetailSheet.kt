@@ -375,7 +375,12 @@ fun BagDetailSheet(
                         )
                     }
                     if (bag.barcode != null) DetailRow("Barcode", bag.barcode)
-                    if (bag.isDecaf) DetailRow("Decaf", "Yes")
+                    val typeLabel = when (bag.decafStatus) {
+                        true -> R.string.label_decaf
+                        false -> R.string.label_regular
+                        null -> R.string.decaf_short_unknown
+                    }
+                    DetailRow(stringResource(R.string.label_coffee_type), stringResource(typeLabel))
                     // Weight section with progress bar, estimated doses, and adjust button
                     if (bag.weightG != null) {
                         val remaining = bag.weightG

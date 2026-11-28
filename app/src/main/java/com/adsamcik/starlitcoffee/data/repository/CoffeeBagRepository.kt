@@ -29,10 +29,13 @@ class CoffeeBagRepository(
         val coffeeDao = identityDao ?: return@runInTransaction coffeeBagDao.insert(entity)
         val identity = entity.coffeeId?.let { id ->
             requireNotNull(coffeeDao.getById(id)) { "Unknown coffee identity" }
-        } ?: CoffeeIdentityEntity(name = entity.name, roaster = entity.roaster, isDecaf = entity.isDecaf)
-            .let { it.copy(id = coffeeDao.insert(it)) }
+        } ?: CoffeeIdentityEntity(
+            name = entity.name, roaster = entity.roaster, isDecaf = entity.isDecaf,
+            decafStatusKnown = entity.decafStatusKnown,
+        ).let { it.copy(id = coffeeDao.insert(it)) }
         val pack = entity.copy(
             coffeeId = identity.id, name = identity.name, roaster = identity.roaster, isDecaf = identity.isDecaf,
+            decafStatusKnown = identity.decafStatusKnown,
             packNumber = coffeeBagDao.nextPackNumber(identity.id),
         )
         val id = coffeeBagDao.insert(pack)
@@ -52,10 +55,12 @@ class CoffeeBagRepository(
                 val identity = coffeeDao.getById(coffeeId) ?: return@let
                 // A sibling pack can retain older metadata. Only fields changed by this edit
                 // correct the shared coffee; stock/date updates must not undo another correction.
+                val decafStatus = if (entity.decafStatus != previous.decafStatus) entity.decafStatus else identity.decafStatus
                 val corrected = identity.copy(
                     name = if (entity.name != previous.name) entity.name else identity.name,
                     roaster = if (entity.roaster != previous.roaster) entity.roaster else identity.roaster,
-                    isDecaf = if (entity.isDecaf != previous.isDecaf) entity.isDecaf else identity.isDecaf,
+                    isDecaf = decafStatus == true,
+                    decafStatusKnown = decafStatus != null,
                 )
                 if (corrected != identity) coffeeDao.update(corrected)
             }

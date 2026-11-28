@@ -1,3 +1,6 @@
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+import org.gradle.process.CommandLineArgumentProvider
+
 buildscript {
     dependencies {
         constraints {
@@ -31,6 +34,53 @@ plugins {
     alias(libs.plugins.compose.compiler) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.detekt) apply false
+}
+
+// Reuse AGP's bundletool and runtime dependencies for an offline local check.
+val bundletoolClasspath = buildscript.configurations.named("classpath")
+val releaseBundle = project(":app").layout.buildDirectory.file("outputs/bundle/release/app-release.aab")
+val localReleaseApks = layout.buildDirectory.file("outputs/play-local/starlit-coffee-release-local-debug.apks")
+
+val validateReleaseBundle by tasks.registering(JavaExec::class) {
+    group = "verification"
+    description = "Validate the unsigned release App Bundle with bundletool."
+    dependsOn(":app:bundleRelease")
+    classpath(bundletoolClasspath)
+    mainClass.set("com.android.tools.build.bundletool.BundleToolMain")
+    inputs.file(releaseBundle)
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf("validate", "--bundle=${releaseBundle.get().asFile.absolutePath}")
+    })
+}
+
+val buildLocalReleaseApks by tasks.registering(JavaExec::class) {
+    group = "verification"
+    description = "Build a debug-signed APK set for local testing of the release App Bundle."
+    dependsOn(validateReleaseBundle)
+    classpath(bundletoolClasspath)
+    mainClass.set("com.android.tools.build.bundletool.BundleToolMain")
+    inputs.file(releaseBundle)
+    // The local debug signer can change outside Gradle.
+    doFirst { localReleaseApks.get().asFile.parentFile.mkdirs() }
+}
+
+project(":app").run {
+    plugins.withId("com.android.application") {
+        val aapt2 = extensions.getByType<ApplicationAndroidComponentsExtension>()
+            .sdkComponents.aapt2.flatMap { it.executable }
+        buildLocalReleaseApks.configure {
+            inputs.file(aapt2)
+            argumentProviders.add(CommandLineArgumentProvider {
+                listOf(
+                    "build-apks",
+                    "--bundle=${releaseBundle.get().asFile.absolutePath}",
+                    "--output=${localReleaseApks.get().asFile.absolutePath}",
+                    "--aapt2=${aapt2.get().asFile.absolutePath}",
+                    "--overwrite",
+                )
+            })
+        }
+    }
 }
 
 // Check the exact published versions using the same credentials as dependency

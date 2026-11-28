@@ -53,6 +53,7 @@ import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -312,12 +313,12 @@ class LabelReviewFlowTest {
         rule.runOnIdle {
             assertEquals(listOf("roastDate" to "2026-10-01"), harness.accepted)
             assertEquals(roastDate, harness.saved.single().roastDate)
-            assertFalse(harness.saved.single().isDecaf)
+            assertNull(harness.saved.single().isDecaf)
             assertTrue(harness.changes.contains("isDecaf" to null))
         }
         rule.runOnIdle { harness.form.value = harness.form.value.copy(isDecaf = true) }
         rule.onNodeWithTag("label-review-decaf-unknown").assertIsSelected()
-        rule.runOnIdle { harness.form.value = harness.form.value.copy(roastDateMillis = roastDate, isDecaf = false) }
+        rule.runOnIdle { harness.form.value = harness.form.value.copy(roastDateMillis = roastDate, isDecaf = null) }
         rule.onNodeWithContentDescription(label(R.string.action_back)).performClick()
         rule.runOnIdle { harness.visible.value = true }
         rule.onNodeWithTag("label-review-decaf-unknown").assertIsSelected()
@@ -326,7 +327,7 @@ class LabelReviewFlowTest {
         save()
         rule.runOnIdle {
             assertTrue(harness.changes.contains("isDecaf" to "false"))
-            assertFalse(harness.saved.last().isDecaf)
+            assertEquals(false, harness.saved.last().isDecaf)
         }
     }
 
@@ -420,14 +421,12 @@ class LabelReviewFlowTest {
                         traceabilityUrl = harness.traceabilityUrl,
                         pendingSuggestions = harness.suggestions.value,
                         reviewedFields = harness.reviewed.value,
-                        unknownFields = harness.unknown.value,
                         saveErrorResId = harness.saveError.value,
                         onAcceptSuggestion = { key, expected ->
                             if (harness.allowAcceptance && harness.suggestions.value[key] == expected) {
                                 harness.accepted += key to expected
                                 harness.suggestions.value = harness.suggestions.value - key
                                 harness.reviewed.value = harness.reviewed.value + key
-                                harness.unknown.value = harness.unknown.value - key
                                 true
                             } else false
                         },
@@ -435,7 +434,6 @@ class LabelReviewFlowTest {
                             harness.changes += key to value
                             harness.suggestions.value = harness.suggestions.value - key
                             harness.reviewed.value = harness.reviewed.value + key
-                            harness.unknown.value = if (value.isNullOrBlank()) harness.unknown.value + key else harness.unknown.value - key
                         },
                         onExploreQrUrl = { _, result -> harness.qrResult = result },
                         onScanMorePhotos = ({ harness.photoRequests += 1 }).takeIf { harness.photoUris != null },
@@ -557,7 +555,7 @@ class LabelReviewFlowTest {
         val region: String?,
         val weight: Float?,
         val roastDate: Long? = null,
-        val isDecaf: Boolean = false,
+        val isDecaf: Boolean? = null,
     )
 
     private class ReviewHarness(initial: BagFormSnapshot, dark: Boolean = false) {
@@ -567,7 +565,6 @@ class LabelReviewFlowTest {
         val dynamicColor = mutableStateOf(false)
         val suggestions = mutableStateOf<Map<String, String>>(emptyMap())
         val reviewed = mutableStateOf<Set<String>>(emptySet())
-        val unknown = mutableStateOf<Set<String>>(emptySet())
         val saveError = mutableStateOf<Int?>(null)
         val isSaving = mutableStateOf(false)
         val visible = mutableStateOf(true)

@@ -30,14 +30,46 @@ class MigrationTest {
      * drift (a forgotten column/index) that would crash on app upgrade.
      */
     @Test
-    fun migrateAll10To21_matchesExportedSchema() {
+    fun migrateAll10To22_matchesExportedSchema() {
         helper.createDatabase(MIGRATION_TEST_DB, 10).close()
         helper.runMigrationsAndValidate(
             MIGRATION_TEST_DB,
-            21,
+            22,
             true,
             *AppDatabase.ALL_MIGRATIONS,
         ).close()
+    }
+
+    @Test
+    fun migrate21to22_keepsLegacyDecafAndLeavesLegacyFalseUnverified() {
+        val name = "starlit-caffeine-v22"
+        helper.createDatabase(name, 21).use { db ->
+            db.execSQL(
+                "INSERT INTO coffee_identities (id,name,isDecaf,createdAt) VALUES " +
+                    "(7,'Legacy unspecified',0,1000),(8,'Legacy decaf',1,1001)",
+            )
+            db.execSQL(
+                "INSERT INTO coffee_bags (id,coffeeId,name,isDecaf,createdAt,status) VALUES " +
+                    "(3,7,'Legacy unspecified',0,1000,'OPEN'),(4,8,'Legacy decaf',1,1001,'SEALED')",
+            )
+            db.execSQL("INSERT INTO coffee_barcodes VALUES (7,'00123456789012','123456789012')")
+        }
+        helper.runMigrationsAndValidate(name, 22, true, CoffeeCaffeineStatusMigration).use { db ->
+            for (table in listOf("coffee_bags", "coffee_identities")) {
+                db.query("SELECT isDecaf,decafStatusKnown FROM $table ORDER BY id").use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals(0, it.getInt(0))
+                    assertEquals(0, it.getInt(1))
+                    assertTrue(it.moveToNext())
+                    assertEquals(1, it.getInt(0))
+                    assertEquals(1, it.getInt(1))
+                }
+            }
+            db.query("SELECT coffeeId FROM coffee_barcodes").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(7L, it.getLong(0))
+            }
+        }
     }
 
     @Test

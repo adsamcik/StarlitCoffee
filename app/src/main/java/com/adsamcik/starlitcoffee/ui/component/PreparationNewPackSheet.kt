@@ -66,14 +66,14 @@ internal fun PreparationNewPackSheet(
     onFindCoffee: suspend (String) -> List<CoffeeIdentityEntity>,
     onScan: (() -> Unit)?,
     onReadLabel: (() -> Unit)?,
-    onAdd: (Long?, String, String?, Boolean, Float, Long?, Boolean, Float?, String, String?) -> Unit,
+    onAdd: (Long?, String, String?, Boolean?, Float, Long?, Boolean, Float?, String, String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var reviewing by rememberSaveable { mutableStateOf(false) }
     var coffeeId by rememberSaveable { mutableStateOf<Long?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
     var roaster by rememberSaveable { mutableStateOf("") }
-    var isDecaf by rememberSaveable { mutableStateOf(false) }
+    var isDecaf by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var weight by rememberSaveable { mutableStateOf("") }
     var remaining by rememberSaveable { mutableStateOf("") }
     var roastDate by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -92,7 +92,7 @@ internal fun PreparationNewPackSheet(
         coffeeId = coffee.id
         name = coffee.name
         roaster = coffee.roaster.orEmpty()
-        isDecaf = coffee.isDecaf
+        isDecaf = coffee.decafStatus
         reviewing = true
         unknownBarcode = false
     }
@@ -161,7 +161,11 @@ internal fun PreparationNewPackSheet(
                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                             Text(
-                                listOf(roaster, stringResource(if (isDecaf) R.string.label_decaf else R.string.label_regular))
+                                listOf(roaster, stringResource(when (isDecaf) {
+                                    true -> R.string.label_decaf
+                                    false -> R.string.label_regular
+                                    null -> R.string.decaf_short_unknown
+                                }))
                                     .filter(String::isNotBlank).joinToString(" · "),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -189,7 +193,7 @@ internal fun PreparationNewPackSheet(
                         enabled = !addState.isSaving,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    PackSwitch(stringResource(R.string.label_decaf), isDecaf, !addState.isSaving) { isDecaf = it }
+                    PackSwitch(stringResource(R.string.label_decaf), isDecaf == true, !addState.isSaving) { isDecaf = it }
                 }
                 Text(
                     stringResource(R.string.prep_new_pack_separate),

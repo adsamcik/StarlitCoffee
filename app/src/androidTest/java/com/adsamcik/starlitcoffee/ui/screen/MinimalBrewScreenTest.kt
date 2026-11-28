@@ -53,6 +53,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+private const val LEGACY_PULSAR_PAUSE_COPY = "Pause pouring if higher"
+
 /** Screen fixtures use frozen source recipes; no user database, alarms or stock are touched. */
 class MinimalBrewScreenTest {
     @get:Rule val rule = createComposeRule()
@@ -137,7 +139,7 @@ class MinimalBrewScreenTest {
         rule.onNodeWithText(sourceStep.completion).assertDoesNotExist()
         rule.onNodeWithText(context.getString(R.string.msg_brew_pulsar_pour_safety)).assertDoesNotExist()
         rule.onNodeWithText(context.getString(R.string.msg_brew_pulsar_main_pour)).assertDoesNotExist()
-        rule.onNodeWithText(context.getString(R.string.msg_brew_pulsar_pause_high)).assertDoesNotExist()
+        rule.onNodeWithText(LEGACY_PULSAR_PAUSE_COPY).assertDoesNotExist()
         rule.onNodeWithText(context.getString(R.string.label_elapsed)).assertIsDisplayed()
         rule.onNodeWithContentDescription(context.getString(R.string.cd_bloom_animation)).assertIsDisplayed()
         rule.onNodeWithText(context.getString(R.string.action_brew_pour_done)).assertIsDisplayed()
@@ -175,7 +177,7 @@ class MinimalBrewScreenTest {
         rule.onNodeWithContentDescription(context.getString(R.string.cd_bloom_animation)).assertIsDisplayed()
         rule.onNodeWithText(context.getString(R.string.msg_brew_pulsar_main_pour)).assertDoesNotExist()
         rule.onNodeWithText(context.getString(R.string.msg_brew_pulsar_pour_safety)).assertDoesNotExist()
-        rule.onNodeWithText(context.getString(R.string.msg_brew_pulsar_pause_high)).assertDoesNotExist()
+        rule.onNodeWithText(LEGACY_PULSAR_PAUSE_COPY).assertDoesNotExist()
         save("minimal-pulsar-200-dark")
         rule.onNodeWithContentDescription(context.getString(R.string.cd_brew_water_height_target))
             .assertDoesNotExist()

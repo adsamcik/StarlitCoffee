@@ -17,7 +17,7 @@ data class BagFormSnapshot(
     val barcode: String = "",
     val weight: String = "",
     val notes: String = "",
-    val isDecaf: Boolean = false,
+    val isDecaf: Boolean? = null,
     val decafProcess: String? = null,
     val roastDateMillis: Long? = null,
     val expiryDateMillis: Long? = null,

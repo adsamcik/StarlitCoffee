@@ -1639,6 +1639,19 @@ class BrewViewModelTest {
     }
 
     @Test
+    fun `bag creation preserves unknown, confirmed regular, and decaf`() {
+        val vm = createPersistenceViewModel()
+        vm.addCoffeeBag(BrewViewModel.CoffeeBagInput(name = "Unspecified"))
+        vm.addCoffeeBag(BrewViewModel.CoffeeBagInput(name = "Confirmed regular", isDecaf = false))
+        vm.addCoffeeBag(BrewViewModel.CoffeeBagInput(name = "Decaf", isDecaf = true))
+        val bags = vm.coffeeBags.value.associateBy { it.name }
+
+        assertNull(bags.getValue("Unspecified").decafStatus)
+        assertEquals(false, bags.getValue("Confirmed regular").decafStatus)
+        assertEquals(true, bags.getValue("Decaf").decafStatus)
+    }
+
+    @Test
     fun `selectBag syncs decaf flag into brew ui state`() {
         val persistenceViewModel = createPersistenceViewModel()
 

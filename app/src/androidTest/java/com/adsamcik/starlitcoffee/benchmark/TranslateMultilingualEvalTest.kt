@@ -8,19 +8,25 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.adsamcik.mindlayer.sdk.Mindlayer
 import com.adsamcik.starlitcoffee.data.network.llm.LlmExtractionRequest
 import com.adsamcik.starlitcoffee.data.network.llm.LlmExtractionResult
+import com.adsamcik.starlitcoffee.data.network.llm.LlmInferenceProvider
 import com.adsamcik.starlitcoffee.data.network.llm.MindlayerLlmInferenceProvider
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.LlmPassDiagnostic
+import com.adsamcik.starlitcoffee.scan.BagFieldContextMapper
+import com.adsamcik.starlitcoffee.scan.BagLabelGrounding
 import com.adsamcik.starlitcoffee.scan.BagOcrDraftFields
 import com.adsamcik.starlitcoffee.test.corpus.CorpusFields
 import com.adsamcik.starlitcoffee.test.corpus.FieldComparators
-import com.adsamcik.starlitcoffee.test.corpus.MatchLevel
 import com.adsamcik.starlitcoffee.test.corpus.TranslateEvalProbe
 import com.adsamcik.starlitcoffee.test.corpus.TranslateEvalSeed
 import com.adsamcik.starlitcoffee.test.corpus.TranslateEvalSeedLoader
 import com.adsamcik.starlitcoffee.test.corpus.TranslateEvalTerm
+import com.adsamcik.starlitcoffee.test.corpus.translateEvalFieldOutcome
 import com.adsamcik.starlitcoffee.test.corpus.planTranslateEvalProbes
+import com.adsamcik.starlitcoffee.util.BagCaptureQuality
+import com.adsamcik.starlitcoffee.util.BagCaptureSide
 import com.adsamcik.starlitcoffee.util.BagFieldCandidate
 import com.adsamcik.starlitcoffee.util.BagFieldSourceType
+import com.adsamcik.starlitcoffee.util.BagPhotoAnalysis
 import com.adsamcik.starlitcoffee.util.BagPhotoScanSupport
 import com.adsamcik.starlitcoffee.util.CoffeeMetadataMatchStrategy
 import com.adsamcik.starlitcoffee.util.CoffeeMetadataNormalizer
@@ -37,6 +43,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.security.MessageDigest
 import java.util.Locale
 import java.util.UUID
 
@@ -121,6 +128,11 @@ class TranslateMultilingualEvalTest {
             loadedSeed != null,
         )
         val seed = checkNotNull(loadedSeed)
+        val pairedProbeArgument = InstrumentationRegistry.getArguments().getString("translate.eval.singlePassProbes")
+        if (pairedProbeArgument != null) {
+            compareSingleGemmaPass(targetContext, seed, pairedProbeArgument)
+            return@runBlocking
+        }
 
         val langFilter = InstrumentationRegistry.getArguments()
             .getString("translate.eval.langs")
@@ -209,11 +221,15 @@ class TranslateMultilingualEvalTest {
 
     private fun runOcrOnlyProbe(probe: TranslateEvalProbe): TimedProbe {
         val start = SystemClock.elapsedRealtimeNanos()
+        return TimedProbe(outputOutcome(prefill(ocrCandidates(probe))), elapsedMsSince(start))
+    }
+
+    private fun ocrCandidates(probe: TranslateEvalProbe): List<BagFieldCandidate> {
         val lines = probe.label.lineSequence().map { OcrTextBlock(it, heightPx = 0, topPx = 0) }.toList()
-        val evidence = BagOcrDraftFields.read(lines).mapNotNull { reading ->
+        return BagOcrDraftFields.read(lines).map { reading ->
             val normalized = CoffeeMetadataNormalizer.normalizeField(reading.field, reading.value, Locale.getDefault())
                 ?.takeIf { it.matchStrategy == CoffeeMetadataMatchStrategy.EXACT_ALIAS }
-            val candidate = BagFieldCandidate(
+            BagFieldCandidate(
                 fieldName = reading.field,
                 value = normalized?.value ?: reading.value,
                 rawValue = reading.value,
@@ -222,11 +238,115 @@ class TranslateMultilingualEvalTest {
                 matchStrategy = normalized?.matchStrategy,
                 supportingText = reading.source.text,
             )
-            BagPhotoScanSupport.resolveField(reading.field, listOf(candidate))?.let { reading.field to it }
+        }
+    }
+
+    private fun prefill(candidates: List<BagFieldCandidate>): Map<String, String?> {
+        val evidence = candidates.groupBy { it.fieldName }.mapNotNull { (field, group) ->
+            BagPhotoScanSupport.resolveField(field, group)?.let { field to it }
         }.toMap()
-        val actual = BagPipelineRunner.prefillByField(BagPhotoScanSupport.buildPrefill(evidence))
+        return BagPipelineRunner.prefillByField(BagPhotoScanSupport.buildPrefill(evidence))
             .filterValues { !it.isNullOrBlank() }.withMetadataKeys()
-        return TimedProbe(outputOutcome(actual), elapsedMsSince(start))
+    }
+
+    /**
+     * Use -e translate.eval.singlePassProbes cs-1,it-2,de-5 (or a different explicit comma-separated
+     * set) to compare the current text lane and the direct adapter with identical frozen OCR.
+     */
+    private suspend fun compareSingleGemmaPass(context: Context, seed: TranslateEvalSeed, selection: String) {
+        val requestedIds = selection.split(',').map(String::trim).filter(String::isNotEmpty).toSet()
+        val selected = seed.languages.flatMap { planTranslateEvalProbes(it, seed.chunkSize) }
+            .filter { it.id in requestedIds }
+        check(selected.isNotEmpty() && selected.size == requestedIds.size) { "Select existing probe IDs: $selection" }
+        val runDir = CorpusFixture.fixturesDir(context).resolve("single-gemma-eval-${UUID.randomUUID()}")
+        check(runDir.mkdir()) { "Could not create single-pass evaluation directory" }
+        val records = runDir.resolve("probes.jsonl")
+        val modelPasses = mutableListOf<LlmPassDiagnostic>()
+        val current = MindlayerLlmInferenceProvider(Mindlayer.shared(context.applicationContext)) { modelPasses.add(it) }
+        val direct = current.singleGemmaPass
+        val summaries = listOf("OCR-only", "Current text", "Single Gemma pass").associateWith { ArmSummary() }
+        records.appendEvent("run_started") {
+            put("runId", runDir.name)
+            put("seedVersion", seed.version)
+            put("plannedProbeIds", Json.encodeToJsonElement(selected.map { it.id }))
+            put("modelAttemptBudgetMs", MODEL_ATTEMPT_BUDGET_MS)
+        }
+        Log.i(CorpusFixture.BENCHMARK_TAG, "Single Gemma evaluation output: ${runDir.absolutePath}")
+        check(QualityTestSupport.awaitTrueSuspending { current.isAvailable() }) { "Mindlayer did not connect" }
+        for ((index, probe) in selected.withIndex()) {
+            val start = SystemClock.elapsedRealtimeNanos()
+            val candidates = ocrCandidates(probe)
+            val actual = prefill(candidates)
+            val baseline = TimedProbe(outputOutcome(actual), elapsedMsSince(start))
+            val missingFields = BagPipelineRunner.APP_FIELD_NAMES.filter { field ->
+                (CorpusFields.byAppFieldName[field]?.metadataKey ?: field) !in actual
+            }.toSet()
+            val request = LlmExtractionRequest(
+                imageBytes = ByteArray(0),
+                existingFields = BagFieldContextMapper.buildExistingFieldsContext(candidates).filterKeys { it !in missingFields },
+                fieldsNeeded = missingFields,
+                rawOcrText = probe.label,
+            )
+            val source = BagPhotoAnalysis(
+                uri = probe.id,
+                side = BagCaptureSide.UNSPECIFIED,
+                quality = BagCaptureQuality(0f, 0f, 0f, 0f, 0, probe.label.isNotBlank()),
+                extractedText = probe.label,
+            )
+            val grounding = BagLabelGrounding(listOf(source), candidates)
+            records.appendEvent("probe_started") {
+                put("probeId", probe.id)
+                put("language", probe.language)
+                put("ocrSha256", MessageDigest.getInstance("SHA-256").digest(probe.label.toByteArray())
+                    .joinToString("") { "%02x".format(it) })
+                put("expected", Json.encodeToJsonElement(probe.expected))
+                put("fieldsRequested", Json.encodeToJsonElement(missingFields.sorted()))
+            }
+            records.appendEvent("ocr_only_finished") {
+                put("probeId", probe.id)
+                putProbeResult(baseline, summarizeProbe(probe, baseline, summaries.getValue("OCR-only")))
+            }
+            // Alternate arm order to avoid consistently charging the first model call to one lane.
+            val arms = listOf("Current text" to current, "Single Gemma pass" to direct)
+            for ((name, provider) in if (index % 2 == 0) arms else arms.asReversed()) {
+                modelPasses.clear()
+                val timed = runFrozenOcrProbe(provider, request, actual, candidates, grounding)
+                records.appendEvent("model_finished") {
+                    put("probeId", probe.id)
+                    put("arm", name)
+                    putProbeResult(timed, summarizeProbe(probe, timed, summaries.getValue(name)))
+                    put("modelPasses", Json.encodeToJsonElement(modelPasses.toList()))
+                }
+            }
+        }
+        runDir.resolve("single-gemma-report.txt").writeText(summaries.entries.joinToString("\n") {
+            buildReport(it.key, it.value)
+        })
+        records.appendEvent("run_finished") { put("status", "completed") }
+    }
+
+    private suspend fun runFrozenOcrProbe(
+        provider: LlmInferenceProvider,
+        request: LlmExtractionRequest,
+        baseline: Map<String, String?>,
+        candidates: List<BagFieldCandidate>,
+        grounding: BagLabelGrounding,
+    ): TimedProbe {
+        val start = SystemClock.elapsedRealtimeNanos()
+        val outcome = if (request.fieldsNeeded.isEmpty()) {
+            ProbeOutcome("skipped_settled", baseline)
+        } else {
+            when (val result = withTimeoutOrNull(MODEL_ATTEMPT_BUDGET_MS) { provider.extractBagFields(request) }) {
+                null -> ProbeOutcome("timed_out", baseline)
+                is LlmExtractionResult.Success -> {
+                    val grounded = grounding.textCandidates(result.fieldCandidates)
+                    ProbeOutcome(if (grounded.isEmpty()) "empty" else "success", prefill(candidates + grounded))
+                }
+                is LlmExtractionResult.Failed -> ProbeOutcome(if (result.timedOut) "timed_out" else "failed", baseline)
+                is LlmExtractionResult.Unavailable -> ProbeOutcome("unavailable", baseline, result.capability.name)
+            }
+        }
+        return TimedProbe(outcome, elapsedMsSince(start))
     }
 
     private suspend fun runModelProbe(llm: MindlayerLlmInferenceProvider, probe: TranslateEvalProbe): TimedProbe {
@@ -285,7 +405,7 @@ class TranslateMultilingualEvalTest {
         arm.elapsedMs += timed.elapsedMs
         scoreProbe(probe, outcome.actual, arm.translation)
         return FIELDS.associateWith { field ->
-            val status = fieldOutcome(field, probe.expected[field].orEmpty(), outcome.actual[field])
+            val status = translateEvalFieldOutcome(field, probe.expected[field].orEmpty(), outcome.actual[field])
             arm.fieldOutcomes.increment(status)
             status
         }
@@ -293,24 +413,6 @@ class TranslateMultilingualEvalTest {
 
     private fun MutableMap<String, Int>.increment(status: String) {
         this[status] = getOrDefault(status, 0) + 1
-    }
-
-    private fun fieldOutcome(field: String, expected: List<TranslateEvalTerm>, actual: String?): String {
-        if (actual.isNullOrBlank()) return if (expected.isEmpty()) "absent" else "missing"
-        if (expected.isEmpty()) return "unexpected"
-        val values = if (field == "tastingNotes") actual.split(NOTE_SEPARATOR).map(String::trim).filter(String::isNotEmpty)
-        else listOf(actual)
-        fun matches(term: TranslateEvalTerm, value: String): Boolean = (term.en + term.src).any { acceptable ->
-            FieldComparators.normalize(acceptable) == FieldComparators.normalize(value) ||
-                (field != "tastingNotes" && CorpusFields.byMetadataKey.getValue(field).comparator.compare(acceptable, value) == MatchLevel.EXACT)
-        }
-        val expectedMatches = expected.count { term -> values.any { matches(term, it) } }
-        val unexpectedValues = values.any { value -> expected.none { matches(it, value) } }
-        return when {
-            expectedMatches == expected.size && !unexpectedValues -> "exact"
-            expectedMatches > 0 -> "partial"
-            else -> "wrong"
-        }
     }
 
     private fun scoreProbe(
@@ -438,6 +540,5 @@ class TranslateMultilingualEvalTest {
         private const val MODEL_ATTEMPT_BUDGET_MS = 60_000L
         private const val MAX_EXAMPLES = 8
         private val FIELDS = listOf("tastingNotes", "process", "roastLevel", "origin")
-        private val NOTE_SEPARATOR = Regex("[,;/\\n•]+")
     }
 }

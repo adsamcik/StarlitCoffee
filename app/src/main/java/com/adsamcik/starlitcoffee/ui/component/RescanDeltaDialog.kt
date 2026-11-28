@@ -82,11 +82,12 @@ fun buildFieldDeltas(
     check("Altitude", "altitude", bag.altitude)
 
     resolvedFields["isDecaf"]?.let(::parseScannedDecaf)?.let { scannedDecaf ->
-        if (scannedDecaf != bag.isDecaf) {
+        val current = bag.decafStatus
+        if (scannedDecaf != current) {
             deltas.add(
                 FieldDelta(
                     label = "Decaf",
-                    oldValue = if (bag.isDecaf) "Yes" else "No",
+                    oldValue = current?.let { if (it) "Yes" else "No" } ?: "—",
                     newValue = if (scannedDecaf) "Yes" else "No",
                 ),
             )
@@ -194,6 +195,7 @@ fun applyDeltaToBag(
     resolvedFields["isDecaf"]?.let(::parseScannedDecaf)?.let { scannedDecaf ->
         updated = updated.copy(
             isDecaf = scannedDecaf,
+            decafStatusKnown = true,
             decafProcess = updated.decafProcess?.takeIf { scannedDecaf },
         )
     }

@@ -1173,7 +1173,7 @@ class BrewViewModel @Suppress("LongParameterList") constructor(
 
     @Suppress("LongParameterList") // One reviewed physical-pack transaction, matching the editor's explicit fields.
     fun addPackAndUse(
-        coffeeId: Long?, name: String, roaster: String?, isDecaf: Boolean, sizeG: Float,
+        coffeeId: Long?, name: String, roaster: String?, isDecaf: Boolean?, sizeG: Float,
         roastDate: Long?, opened: Boolean, remainingG: Float?, operationId: String, barcode: String? = null,
     ) {
         if (_newPackAddState.value.isSaving) return
@@ -1194,7 +1194,7 @@ class BrewViewModel @Suppress("LongParameterList") constructor(
                 }
                 val added = repository.insertBag(CoffeeBagEntity(
                     name = name.trim(), roaster = roaster?.trim()?.takeIf(String::isNotBlank),
-                    isDecaf = isDecaf, coffeeId = coffeeId, initialWeightG = sizeG,
+                    isDecaf = isDecaf == true, decafStatusKnown = isDecaf != null, coffeeId = coffeeId, initialWeightG = sizeG,
                     weightG = if (opened) remainingG else sizeG, roastDate = roastDate,
                     status = if (opened) "OPEN" else "SEALED",
                     openedDate = if (opened) System.currentTimeMillis() else null,
@@ -1397,7 +1397,7 @@ class BrewViewModel @Suppress("LongParameterList") constructor(
         val priceAmount: Float? = null,
         val priceCurrency: String? = "USD",
         val notes: String? = null,
-        val isDecaf: Boolean = false,
+        val isDecaf: Boolean? = null,
         val decafProcess: String? = null,
         val photoUri: String? = null,
         val photoUris: String? = null,
@@ -1536,8 +1536,9 @@ class BrewViewModel @Suppress("LongParameterList") constructor(
                 priceAmount = input.priceAmount,
                 priceCurrency = input.priceCurrency,
                 notes = input.notes,
-                isDecaf = input.isDecaf,
-                decafProcess = input.decafProcess?.takeIf { input.isDecaf },
+                isDecaf = input.isDecaf == true,
+                decafStatusKnown = input.isDecaf != null,
+                decafProcess = input.decafProcess?.takeIf { input.isDecaf == true },
                 photoUri = input.photoUri,
                 photoUris = input.photoUris,
                 traceabilityUrl = input.traceabilityUrl,

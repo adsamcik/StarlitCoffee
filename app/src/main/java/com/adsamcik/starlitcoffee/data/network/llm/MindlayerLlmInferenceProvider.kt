@@ -365,6 +365,31 @@ class MindlayerLlmInferenceProvider(
 
     override suspend fun extractBagFields(
         request: LlmExtractionRequest,
+    ): LlmExtractionResult = extractText(request, singlePass = false)
+
+    /**
+     * Experimental adapter for a scan that adds at most one text inference to its OCR draft.
+     * Its default capabilities disable vision, combine and refinement.
+     */
+    internal val singleGemmaPass: LlmInferenceProvider get() = object : LlmInferenceProvider {
+        override fun isAvailable(): Boolean = this@MindlayerLlmInferenceProvider.isAvailable()
+
+        override fun unavailableCapability(): RecognitionCapability =
+            this@MindlayerLlmInferenceProvider.unavailableCapability()
+
+        override suspend fun extractBagFields(request: LlmExtractionRequest): LlmExtractionResult {
+            val requested = request.fieldsNeeded.ifEmpty { fieldMapping.values.toSet() }
+            val unresolved = requested - request.existingFields.keys
+            if (unresolved.isEmpty() || request.rawOcrText.isNullOrBlank()) {
+                return LlmExtractionResult.Success(emptyList())
+            }
+            return extractText(request.copy(fieldsNeeded = unresolved), singlePass = true)
+        }
+    }
+
+    private suspend fun extractText(
+        request: LlmExtractionRequest,
+        singlePass: Boolean,
     ): LlmExtractionResult = withContext(Dispatchers.IO) {
         // Run the entire extraction off the main thread:
         //  * The Mindlayer SDK does not switch dispatchers internally — every
@@ -375,13 +400,9 @@ class MindlayerLlmInferenceProvider(
         //    camera preview while the model is generating tokens.
         val unavailable = prepareTextExtraction(request)
         if (unavailable != null) return@withContext unavailable
-        // Step 1 — normalize the OCR text to English. Splitting "understand
-        // the (often bilingual) label" from "extract the schema" lets the small
-        // on-device model do one job at a time; the extraction prompt below
-        // then assumes English and drops its heavy multilingual-translation
-        // section. Best-effort: a failed/blank translation falls back to the raw
-        // OCR so extraction still runs.
-        val normalizedOcr = normalizeOcrToEnglish(request.rawOcrText.orEmpty())
+        // The current cascade adds a best-effort translation hint. The
+        // single-pass adapter lets the same extractor read original OCR directly.
+        val normalizedOcr = if (singlePass) null else normalizeOcrToEnglish(request.rawOcrText.orEmpty())
         val extended = useExtendedSchema(request)
         val attempt = LlmPromptAttempt(buildExtractionPrompt(request, translatedOcr = normalizedOcr), buildSystemPrompt(extended)) {
             // The compact attempt drops the optional translation and vocabulary.
@@ -398,8 +419,12 @@ class MindlayerLlmInferenceProvider(
             // the sparse response contract directly in the system prompt to
             // avoid injecting the full nested schema into this text pass.
             val responseText = withTimeout(EXTRACTION_TIMEOUT_MS) {
-                inferWithCompactRecovery(LlmPassDiagnostic.Pass.TEXT, startMs, attempt) {
+                if (singlePass) {
                     inferText(attempt.prompt, attempt.systemPrompt, structured = false)
+                } else {
+                    inferWithCompactRecovery(LlmPassDiagnostic.Pass.TEXT, startMs, attempt) {
+                        inferText(attempt.prompt, attempt.systemPrompt, structured = false)
+                    }
                 }
             }
             Tracebox.log.debug(MindlayerLlmInferenceProviderTraceboxTemplates.LLM_INFERENCE_COMPLETE_CHARS, argument(responseText.length))
@@ -415,7 +440,7 @@ class MindlayerLlmInferenceProvider(
             )
             LlmExtractionResult.Failed(
                 "Inference timed out after ${EXTRACTION_TIMEOUT_MS / 1000}s",
-                retryable = true,
+                retryable = !singlePass,
                 timedOut = true,
             )
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -428,12 +453,12 @@ class MindlayerLlmInferenceProvider(
             currentCoroutineContext().ensureActive()
             mindlayerFailureResult(
                 e, mindlayer.connectionState.value, "Inference failed",
-                retryable = e.isRetryableForScan(),
+                retryable = !singlePass && e.isRetryableForScan(),
             )
         } catch (e: Exception) {
             recordPass(LlmPassDiagnostic.Pass.TEXT, LlmPassDiagnostic.Status.ERROR, startMs, attempt.prompt.length, failure = e)
             currentCoroutineContext().ensureActive()
-            mindlayerFailureResult(e, mindlayer.connectionState.value, "Inference failed", retryable = true)
+            mindlayerFailureResult(e, mindlayer.connectionState.value, "Inference failed", retryable = !singlePass)
         }
     }
 

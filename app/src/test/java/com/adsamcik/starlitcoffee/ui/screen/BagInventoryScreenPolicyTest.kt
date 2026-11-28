@@ -46,6 +46,14 @@ class BagInventoryScreenPolicyTest {
     }
 
     @Test
+    fun `unknown bags remain visible when the last known status is cleared`() {
+        assertEquals(DecafFilter.ALL, normalizeInventoryDecafFilter(DecafFilter.REGULAR, 0, 0, hasActiveBags = true))
+        assertEquals(true, DecafFilter.ALL.matches(null))
+        assertEquals(false, DecafFilter.REGULAR.matches(null))
+        assertEquals(false, DecafFilter.DECAF.matches(null))
+    }
+
+    @Test
     fun `empty inventory preserves selected filter policy`() {
         assertEquals(
             DecafFilter.DECAF,

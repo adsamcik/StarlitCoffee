@@ -204,7 +204,11 @@ internal fun PreparationPackPicker(
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.semantics { heading() },
                     )
-                    val type = stringResource(if (coffee.isDecaf) R.string.label_decaf else R.string.label_regular)
+                    val type = stringResource(when (coffee.decafStatus) {
+                        true -> R.string.label_decaf
+                        false -> R.string.label_regular
+                        null -> R.string.decaf_short_unknown
+                    })
                     Text(
                         listOfNotNull(coffee.roaster?.takeIf(String::isNotBlank), type).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,

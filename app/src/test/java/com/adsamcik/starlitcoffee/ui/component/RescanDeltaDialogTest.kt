@@ -4,7 +4,6 @@ import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
 import com.adsamcik.starlitcoffee.util.DateParser
 import java.util.Locale
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -55,17 +54,27 @@ class RescanDeltaDialogTest {
         val updated = applyDeltaToBag(bag, fields)
 
         assertEquals(listOf("Decaf"), deltas.map(FieldDelta::label))
-        assertFalse(updated.isDecaf)
+        assertEquals(false, updated.decafStatus)
         assertNull(updated.decafProcess)
     }
 
     @Test
     fun `decaf delta applies false to true`() {
-        val bag = CoffeeBagEntity(name = "Regular", isDecaf = false)
+        val bag = CoffeeBagEntity(name = "Regular", isDecaf = false, decafStatusKnown = true)
 
         val updated = applyDeltaToBag(bag, mapOf("isDecaf" to "Decaf"))
 
-        assertTrue(updated.isDecaf)
+        assertEquals(true, updated.decafStatus)
+    }
+
+    @Test
+    fun `explicit regular on a rescan resolves unknown caffeine status`() {
+        val bag = CoffeeBagEntity(name = "Unknown")
+        val fields = mapOf("isDecaf" to "regular")
+
+        assertEquals(listOf(FieldDelta("Decaf", "—", "No")), buildFieldDeltas(bag, fields))
+        assertEquals(false, applyDeltaToBag(bag, fields).decafStatus)
+        assertNull(applyDeltaToBag(bag, mapOf("origin" to "Brazil")).decafStatus)
     }
 
     @Test

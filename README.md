@@ -100,6 +100,42 @@ The debug APK is written beneath `app/build/outputs/apk/debug/`. Device-backed
 OCR/LLM benchmarks require a connected Android device and the committed
 synthetic corpus; see [testdata/README.md](testdata/README.md).
 
+## Local App Bundle testing and Play upload
+
+Build the optimized release candidate and test its Google Play-style APK splits
+locally. These checks use the bundletool version supplied by Android Gradle Plugin.
+
+```powershell
+.\gradlew.bat :app:lintRelease :app:verifyReleaseOptimization :buildLocalReleaseApks
+```
+
+The release bundle at `app/build/outputs/bundle/release/app-release.aab` is
+unsigned. The local APK set at
+`build/outputs/play-local/starlit-coffee-release-local-debug.apks` uses the
+Android debug key and is for local installs. It carries the release application
+ID, so use a test device or profile without a differently signed install of
+Starlit Coffee.
+
+For a future Play internal testing upload, confirm the version code exceeds the
+highest one already used in Play Console. The owner can sign the validated
+bundle from a local PowerShell 7 terminal with the enrolled upload keystore.
+Use the SHA-256 fingerprint from Play Console’s **upload key certificate**
+section. Keep the private keystore outside the repository.
+
+```powershell
+.\scripts\sign-play-bundle.ps1 `
+    -BundlePath app/build/outputs/bundle/release/app-release.aab `
+    -KeyStorePath 'C:/path/to/play-upload.jks' `
+    -KeyAlias 'upload' `
+    -UploadCertificateSha256 '<upload certificate SHA-256>' `
+    -OutputPath app/release/starlit-coffee-play-signed.aab
+```
+
+The script prompts for the passwords without echoing them, verifies all signed
+bundle entries against the supplied certificate, and prints the bundle’s
+SHA-256. Recheck a signed copy with `-VerifyOnly`, `-BundlePath` and
+`-UploadCertificateSha256`. Upload is a separate action in Play Console.
+
 ## Repository guide
 
 | Path | Purpose |

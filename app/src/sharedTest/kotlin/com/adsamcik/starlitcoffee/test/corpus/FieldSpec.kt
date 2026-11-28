@@ -1,6 +1,15 @@
 package com.adsamcik.starlitcoffee.test.corpus
 
+import com.adsamcik.starlitcoffee.util.WeightParser
 import java.text.Normalizer
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
+import java.time.format.DateTimeParseException
+import java.time.format.ResolverStyle
+import java.util.Locale
+import kotlin.math.abs
 
 /** Whether a field participates in the Q0 best-case hard gate or is report-only. */
 enum class GatePolicy { GATE, REPORT_ONLY }
@@ -82,36 +91,42 @@ object FieldComparators {
     private val latinAccents = Regex("(\\p{sc=Latin})\\p{Mn}+")
     private val quotationMarks = Regex("[\\u2018\\u2019\\u201c\\u201d]")
     private val wordSeparators = Regex("[^\\p{L}\\p{M}\\p{N}/+&.\\-]+")
+    private val roastSeparators = Regex("[\\s\\p{Zs}\\p{Pd}]+")
 
     /** Fold Latin accents for aliases and preserve letters and marks in other scripts. */
-    fun normalize(value: String): String {
-        val deaccented = Normalizer.normalize(value, Normalizer.Form.NFD)
-            .replace(latinAccents, "$1")
-        return Normalizer.normalize(deaccented, Normalizer.Form.NFC)
-            .lowercase()
+    fun normalize(value: String): String =
+        normalizeText(Normalizer.normalize(value, Normalizer.Form.NFD).replace(latinAccents, "$1"))
+
+    private fun normalizeText(value: String): String =
+        Normalizer.normalize(value, Normalizer.Form.NFC)
+            .lowercase(Locale.ROOT)
             .replace(quotationMarks, "")
             .replace(wordSeparators, " ")
             .trim()
-    }
 
     private fun tokens(value: String): Set<String> =
-        normalize(value).split(Regex("[\\s,/&]+")).filter { it.isNotBlank() }.toSet()
+        splitTokens(normalize(value))
 
-    /** Free text (name, roaster, region, farm): exact-normalized, else token-containment partial. */
+    private fun splitTokens(value: String): Set<String> =
+        value.split(Regex("[\\s,/&]+")).filter { it.isNotBlank() }.toSet()
+
+    /** Free text preserves the printed spelling for an exact name or place match. */
     val Text = FieldComparator { expected, actual ->
-        val e = normalize(expected)
-        val a = normalize(actual)
+        val e = normalizeText(expected)
+        val a = normalizeText(actual)
         when {
             e.isEmpty() || a.isEmpty() -> MatchLevel.NONE
             e == a -> MatchLevel.EXACT
-            // Whole-token containment in either direction (e.g. "north axis" in
-            // "north axis roastery"). Token-level, so "decaf" never matches
-            // "not decaf" the way raw substring would.
-            tokens(expected).isNotEmpty() &&
-                (tokens(expected).all { it in tokens(actual) } ||
-                    tokens(actual).all { it in tokens(expected) }) -> MatchLevel.PARTIAL
+            normalize(expected) == normalize(actual) -> MatchLevel.PARTIAL
+            wholeTokenSubset(e, a) -> MatchLevel.PARTIAL
             else -> MatchLevel.NONE
         }
+    }
+
+    private fun wholeTokenSubset(expected: String, actual: String): Boolean {
+        val e = splitTokens(expected)
+        val a = splitTokens(actual)
+        return e.isNotEmpty() && a.isNotEmpty() && (e.containsAll(a) || a.containsAll(e))
     }
 
     /** Comma/slash separated multi-value sets (variety). */
@@ -133,32 +148,19 @@ object FieldComparators {
     /**
      * Tasting notes as a set of comma-separated PHRASES (not word tokens).
      *
-     * Word-token Jaccard is unfair to multi-word notes — "dark chocolate" vs
-     * "chocolate" scores poorly because "dark" dilutes the overlap. This
-     * comparator matches phrase-to-phrase and credits substring containment
-     * ("chocolate" covers "dark chocolate"), then grades by recall of the
-     * ground-truth notes with a light precision guard.
-     *
-     * It deliberately does NO cross-language matching: an untranslated note
-     * ("mirtillo" for "blueberry") must still score wrong, because surfacing
-     * non-English notes in the app is a real defect, not a formatting nicety.
+     * Exact requires all and only the expected normalized phrases. A narrower
+     * phrase such as "chocolate" for "dark chocolate" can contribute partial
+     * credit through whole-token overlap.
      */
     val NoteSet = FieldComparator { expected, actual ->
         val e = phrases(expected)
         val a = phrases(actual)
         when {
             e.isEmpty() || a.isEmpty() -> MatchLevel.NONE
-            else -> {
-                val covered = e.count { gt -> a.any { act -> phrasesMatch(gt, act) } }
-                val matchedActual = a.count { act -> e.any { gt -> phrasesMatch(gt, act) } }
-                val recall = covered.toDouble() / e.size
-                val precision = matchedActual.toDouble() / a.size
-                when {
-                    recall >= 1.0 && precision >= NOTE_PRECISION_OK -> MatchLevel.EXACT
-                    recall >= NOTE_RECALL_PARTIAL -> MatchLevel.PARTIAL
-                    else -> MatchLevel.NONE
-                }
-            }
+            e == a -> MatchLevel.EXACT
+            e.count { gt -> a.any { act -> phrasesMatch(gt, act) } }.toDouble() / e.size >= NOTE_RECALL_PARTIAL ->
+                MatchLevel.PARTIAL
+            else -> MatchLevel.NONE
         }
     }
 
@@ -187,17 +189,28 @@ object FieldComparators {
     val Process = aliasComparator(
         buildAlias("washed", "lave", "gewaschen", "promyte", "lavato", "lavata") +
             buildAlias("natural", "naturale", "naturel", "naturlich", "prirodni", "naturally") +
+            buildAlias("anaerobic natural", "natural anaerobic", "nature anaerobique") +
             buildAlias("honey", "miel", "miele") +
             buildAlias("sugarcane ea decaf", "ethyl acetate decaf", "ea decaf"),
     )
 
-    /** Roast / brew style with multilingual label variants. */
-    val RoastLevel = aliasComparator(
-        buildAlias("filter", "filtre", "filtr", "filterrostung") +
-            buildAlias("light", "hell", "legere", "svetla", "leggera") +
-            buildAlias("espresso") +
-            buildAlias("omni"),
-    )
+    private val roastAliases =
+        buildAlias("filter", "filtre", "filtr", "filterrostung", "filter-roast") +
+            buildAlias("light", "hell", "legere", "svetla", "leggera", "light-roast") +
+            buildAlias("espresso", "espresso-roast") +
+            buildAlias("omni", "omniroast", "omni-roast")
+
+    /** Compare complete intensity or brew-style labels, allowing dash and space variants. */
+    val RoastLevel = FieldComparator { expected, actual ->
+        val e = canonicalRoast(expected)
+        val a = canonicalRoast(actual)
+        if (e.isNotEmpty() && e == a) MatchLevel.EXACT else MatchLevel.NONE
+    }
+
+    private fun canonicalRoast(value: String): String {
+        val key = normalize(value.replace(roastSeparators, " ")).replace(' ', '-')
+        return roastAliases[key] ?: key
+    }
 
     /** Altitude ranges: compare the set of numbers (ignores "m"/"masl"/dash style). */
     val NumericRange = FieldComparator { expected, actual ->
@@ -211,26 +224,82 @@ object FieldComparators {
         }
     }
 
-    /** Weight: compare integer grams parsed from the value. */
+    /** Compare complete mass declarations through the same unit parser used by bag review. */
     val Weight = FieldComparator { expected, actual ->
-        val e = numbers(expected).firstOrNull()
-        val a = numbers(actual).firstOrNull()
-        if (e != null && a != null && e == a) MatchLevel.EXACT else MatchLevel.NONE
+        val e = declaredWeights(expected)
+        val a = declaredWeights(actual)
+        if (e != null && a != null && e.any { gt -> a.any { sameMass(gt, it) } }) {
+            MatchLevel.EXACT
+        } else {
+            MatchLevel.NONE
+        }
     }
 
-    /** Dates: compare the set of numeric components (handles 2026-05-28 vs 28.05.2026). */
+    private val cyrillicGram = Regex("(?i)г$")
+    private val imperialWeightUnit = Regex("(?i)(?:lbs?|pounds?|oz|ounces?)$")
+
+    private fun declaredWeights(value: String): List<Float>? {
+        val declarations = value.split('/').map { it.trim().replace(cyrillicGram, "g") }
+        val weights = declarations.map { declaration ->
+            WeightParser.parseToGrams(declaration)?.takeIf { it.isFinite() && it > 0f } ?: return null
+        }
+        if (weights.size == 1) return weights
+        if (weights.size != 2) return null
+        val (first, second) = weights
+        val roundedMetricAndImperial = declarations.count { imperialWeightUnit.containsMatchIn(it) } == 1 &&
+            abs(first - second) <= DUAL_UNIT_ROUNDING_GRAMS
+        return weights.takeIf { sameMass(first, second) || roundedMetricAndImperial }
+    }
+
+    private fun sameMass(first: Float, second: Float): Boolean =
+        abs(first - second) <= maxOf(Math.ulp(first), Math.ulp(second))
+
+    /** Compare ordered calendar dates and keep ambiguous or less precise dates out of exact scores. */
     val IsoDate = FieldComparator { expected, actual ->
-        val e = numbers(expected).toSet()
-        val a = numbers(actual).toSet()
+        val e = dateReading(expected)
+        val a = dateReading(actual)
         when {
-            e.isEmpty() || a.isEmpty() -> MatchLevel.NONE
-            // Component sets are order-insensitive, so YYYY-MM-DD and DD.MM.YYYY
-            // for the same day compare equal.
-            e == a -> MatchLevel.EXACT
-            // Day + month agree but the year differs (or is 2-digit) -> partial.
-            e.intersect(a).size >= 2 -> MatchLevel.PARTIAL
+            e == null || a == null -> MatchLevel.NONE
+            e.month != null && e.month == a.month -> MatchLevel.EXACT
+            e.days.size == 1 && e.days == a.days && e.hasFullYear && a.hasFullYear -> MatchLevel.EXACT
+            e.days.any { it in a.days } -> MatchLevel.PARTIAL
+            e.month != null && a.days.any { YearMonth.from(it) == e.month } -> MatchLevel.PARTIAL
+            a.month != null && e.days.any { YearMonth.from(it) == a.month } -> MatchLevel.PARTIAL
             else -> MatchLevel.NONE
         }
+    }
+
+    private data class DateReading(
+        val days: Set<LocalDate> = emptySet(),
+        val hasFullYear: Boolean = true,
+        val month: YearMonth? = null,
+    )
+
+    private val fullDateFormats = listOf(
+        "uuuu-M-d", "d.M.uuuu", "d-M-uuuu", "d/M/uuuu", "M/d/uuuu", "d MMMM uuuu", "MMMM d, uuuu", "ddMMuuuu",
+    ).map(::strictDateFormat)
+    private val shortYearDateFormats = listOf("d.M.uu", "d-M-uu", "d/M/uu", "M/d/uu").map(::strictDateFormat)
+    private val monthFormats = listOf("uuuu-M", "MMMM uuuu").map(::strictDateFormat)
+
+    private fun strictDateFormat(pattern: String): DateTimeFormatter =
+        DateTimeFormatterBuilder().parseCaseInsensitive().appendPattern(pattern)
+            .toFormatter(Locale.ENGLISH).withResolverStyle(ResolverStyle.STRICT)
+
+    private fun dateReading(value: String): DateReading? {
+        val text = value.trim()
+        val fullDates = fullDateFormats.mapNotNull { parseDatePart { LocalDate.parse(text, it) } }.toSet()
+        if (fullDates.isNotEmpty()) return DateReading(days = fullDates)
+        val shortDates = shortYearDateFormats.mapNotNull { parseDatePart { LocalDate.parse(text, it) } }.toSet()
+        if (shortDates.isNotEmpty()) return DateReading(days = shortDates, hasFullYear = false)
+        return monthFormats.firstNotNullOfOrNull { format ->
+            parseDatePart { YearMonth.parse(text, format) }?.let { DateReading(month = it) }
+        }
+    }
+
+    private inline fun <T> parseDatePart(parse: () -> T): T? = try {
+        parse()
+    } catch (_: DateTimeParseException) {
+        null
     }
 
     /** Boolean isDecaf. */
@@ -244,8 +313,8 @@ object FieldComparators {
         Regex("\\d+").findAll(value).mapNotNull { it.value.toIntOrNull() }.toList()
 
     /** Split a tasting-note string into normalized comma/slash-separated phrases. */
-    private fun phrases(value: String): List<String> =
-        value.split(Regex("[,/;]+")).map { normalize(it) }.filter { it.isNotBlank() }
+    private fun phrases(value: String): Set<String> =
+        value.split(Regex("[,/;]+")).map { normalize(it) }.filter { it.isNotBlank() }.toSet()
 
     /**
      * Two notes match when they are equal, one contains the other as a whole
@@ -267,6 +336,6 @@ object FieldComparators {
         (listOf(canonical) + variants).associateWith { canonical }
 
     private const val JACCARD_PARTIAL = 0.34
-    private const val NOTE_PRECISION_OK = 0.6
     private const val NOTE_RECALL_PARTIAL = 0.5
+    private const val DUAL_UNIT_ROUNDING_GRAMS = 0.5f
 }

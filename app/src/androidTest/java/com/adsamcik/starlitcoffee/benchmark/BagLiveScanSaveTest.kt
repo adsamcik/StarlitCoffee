@@ -48,6 +48,7 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -168,12 +169,14 @@ class BagLiveScanSaveTest {
                 put("name", persisted.name)
                 put("origin", persisted.origin)
                 put("weightG", persisted.weightG)
+                put("decafStatus", persisted.decafStatus)
                 put("permanentPhotoBytes", Json.encodeToJsonElement(photoFiles.map(File::length)))
                 put("draftPhase", BagDraftStore.read(app, sessionId)?.phase?.name)
             }
             assertTrue(printedName.equals(persisted.name, ignoreCase = true))
             assertEquals("Ethiopia", persisted.origin)
             assertEquals(250f, requireNotNull(persisted.weightG), 0.01f)
+            assertNull("The bag does not establish caffeine status", persisted.decafStatus)
             assertEquals(BagDraftPhase.SAVED, BagDraftStore.read(app, sessionId)?.phase)
             assertEquals(photos.size, photoFiles.size)
             assertTrue(permanentPhotos.none(photos::contains))

@@ -192,6 +192,39 @@ class MindlayerLlmContextBudgetTest {
     }
 
     @Test
+    fun `single Gemma adapter calls only text and returns only unresolved fields`() = runTest {
+        val records = mutableListOf<LlmPassDiagnostic>()
+        val client = ContextMindlayer { """{"name":"Moonlit","roaster":"Unsupported override","process":"Washed"}""" }
+        val direct = MindlayerLlmInferenceProvider(client, records::add).singleGemmaPass
+        val request = textRequest("NAME: Moonlit\nROASTER: Existing\nPROCESS: Washed").copy(
+            existingFields = mapOf("roaster" to FieldContext("Existing", FieldSource.OCR)),
+            fieldsNeeded = setOf("name", "roaster", "processType"),
+        )
+
+        val result = direct.extractBagFields(request) as LlmExtractionResult.Success
+
+        assertEquals(setOf("name", "processType"), result.fieldCandidates.map { it.fieldName }.toSet())
+        assertEquals(1, client.inferCalls)
+        assertEquals(listOf(LlmPassDiagnostic.Pass.TEXT), records.map { it.pass })
+        assertFalse(direct.supportsVision() || direct.supportsCombine() || direct.supportsRefine())
+    }
+
+    @Test
+    fun `single Gemma adapter never retries an oversized or unnecessary request`() = runTest {
+        val client = ContextMindlayer { throw overflow() }
+        val direct = MindlayerLlmInferenceProvider(client).singleGemmaPass
+        val request = textRequest("Original OCR")
+
+        val result = direct.extractBagFields(request) as LlmExtractionResult.Failed
+        assertFalse(result.retryable)
+        assertEquals(1, client.inferCalls)
+
+        val settled = request.copy(existingFields = mapOf("name" to FieldContext("Existing", FieldSource.OCR)))
+        assertTrue((direct.extractBagFields(settled) as LlmExtractionResult.Success).fieldCandidates.isEmpty())
+        assertEquals(1, client.inferCalls)
+    }
+
+    @Test
     fun `combine overflow removes optional vocabulary for its one recovery attempt`() = runTest {
         val records = mutableListOf<LlmPassDiagnostic>()
         val request = combineRequest()

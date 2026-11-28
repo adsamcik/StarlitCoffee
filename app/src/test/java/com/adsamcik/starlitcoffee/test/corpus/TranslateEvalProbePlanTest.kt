@@ -53,4 +53,26 @@ class TranslateEvalProbePlanTest {
             }
         }
     }
+
+    @Test
+    fun `field scoring credits both parts of a combined process`() {
+        val process = planTranslateEvalProbes(seed.languages.single { it.lang == "fr" }, seed.chunkSize)
+            .single { it.id == "fr-3" }.expected.getValue("process")
+
+        assertEquals("exact", translateEvalFieldOutcome("process", process, "Natural Anaerobic"))
+        assertEquals("exact", translateEvalFieldOutcome("process", process, "Anaerobic Natural"))
+        assertEquals("partial", translateEvalFieldOutcome("process", process, "Natural"))
+        assertEquals("wrong", translateEvalFieldOutcome("process", process, "Washed"))
+    }
+
+    @Test
+    fun `field scoring distinguishes a brew style from an explicit roast level`() {
+        val roast = planTranslateEvalProbes(seed.languages.single { it.lang == "de" }, seed.chunkSize)
+            .single { it.id == "de-5" }.expected.getValue("roastLevel")
+
+        assertEquals("partial", translateEvalFieldOutcome("roastLevel", roast, "Filter"))
+        assertEquals("exact", translateEvalFieldOutcome("roastLevel", roast, "Light"))
+        assertEquals("wrong", translateEvalFieldOutcome("roastLevel", roast, "Dark"))
+        assertEquals("unexpected", translateEvalFieldOutcome("roastLevel", emptyList(), "Light"))
+    }
 }

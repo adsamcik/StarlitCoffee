@@ -23,10 +23,10 @@ enum class DecafFilter {
             DECAF -> R.string.label_decaf
         }
 
-    fun matches(isDecaf: Boolean): Boolean = when (this) {
+    fun matches(isDecaf: Boolean?): Boolean = when (this) {
         ALL -> true
-        REGULAR -> !isDecaf
-        DECAF -> isDecaf
+        REGULAR -> isDecaf == false
+        DECAF -> isDecaf == true
     }
 }
 

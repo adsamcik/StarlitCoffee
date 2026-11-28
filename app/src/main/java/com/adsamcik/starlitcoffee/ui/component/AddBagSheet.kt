@@ -105,7 +105,6 @@ import com.adsamcik.starlitcoffee.data.model.CoffeeVariety
 import com.adsamcik.starlitcoffee.data.model.DecafProcess
 import com.adsamcik.starlitcoffee.data.network.QrCoffeeMetadata
 import com.adsamcik.starlitcoffee.util.BagFieldEvidence
-import com.adsamcik.starlitcoffee.util.BagFieldConfidence
 import com.adsamcik.starlitcoffee.util.BagPhotoReviewHint
 import com.adsamcik.starlitcoffee.util.BagPhotoReviewUris
 import com.adsamcik.starlitcoffee.util.CoffeeFilterVocabularyLoader
@@ -206,7 +205,7 @@ fun AddBagSheet(
         variety: String?,
         processType: String?,
         tastingNotes: String?,
-        isDecaf: Boolean,
+        isDecaf: Boolean?,
         decafProcess: String?,
         roastDate: Long?,
         expiryDate: Long?,
@@ -226,7 +225,6 @@ fun AddBagSheet(
     pendingSuggestions: Map<String, String> = emptyMap(),
     onAcceptSuggestion: ((fieldName: String, expectedValue: String) -> Boolean)? = null,
     reviewedFields: Set<String> = emptySet(),
-    unknownFields: Set<String> = emptySet(),
     saveErrorResId: Int? = null,
     preserveDraftOnDismiss: Boolean = false,
     onDiscardDraft: (() -> Unit)? = null,
@@ -391,7 +389,7 @@ fun AddBagSheet(
             barcode = bagToEdit?.barcode ?: initialBarcode.orEmpty(),
             weight = bagToEdit?.weightG?.let { "%.0f".format(it) } ?: ocrPrefill?.weight ?: "",
             notes = bagToEdit?.notes ?: "",
-            isDecaf = bagToEdit?.isDecaf ?: ocrPrefill?.isDecaf ?: false,
+            isDecaf = if (bagToEdit != null) bagToEdit.decafStatus else ocrPrefill?.isDecaf,
             decafProcess = bagToEdit?.decafProcess,
             roastDateMillis = bagToEdit?.roastDate ?: ocrPrefill?.roastDate?.let { DateParser.parse(it) },
             expiryDateMillis = bagToEdit?.expiryDate ?: ocrPrefill?.expiryDate?.let { DateParser.parse(it) },
@@ -504,7 +502,6 @@ fun AddBagSheet(
     var showMoreDetails by rememberSaveable(bagToEdit) { mutableStateOf(initialReviewLocation.showMoreDetails) }
     var expandedFields by rememberSaveable(bagToEdit) { mutableStateOf(initialReviewLocation.expandedFields) }
     var editedFields by rememberSaveable(bagToEdit) { mutableStateOf(emptyList<String>()) }
-    var decafWasCleared by rememberSaveable(bagToEdit) { mutableStateOf("isDecaf" in unknownFields) }
     var saveAttempted by rememberSaveable(bagToEdit) { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var showSourceNotes by rememberSaveable { mutableStateOf(false) }
@@ -606,10 +603,7 @@ fun AddBagSheet(
             "barcode" -> barcode = value.orEmpty()
             "weight" -> weight = value.orEmpty()
             "notes" -> notes = value.orEmpty()
-            "isDecaf" -> {
-                isDecaf = value == "true"
-                decafWasCleared = value.isNullOrBlank()
-            }
+            "isDecaf" -> isDecaf = value?.toBooleanStrictOrNull()
             "decafProcess" -> decafProcess = value
             "roastDate" -> roastDateMillis = value?.toLongOrNull() ?: value?.let(DateParser::parse)
             "expiryDate" -> expiryDateMillis = value?.toLongOrNull() ?: value?.let(DateParser::parse)
@@ -621,11 +615,6 @@ fun AddBagSheet(
         value, fieldEvidence[key], pendingSuggestions[key],
         if (key in editedFields || key in reviewedFields) false else null,
     )
-    val decafIsKnown = when {
-        "isDecaf" in editedFields -> !decafWasCleared
-        "isDecaf" in reviewedFields -> "isDecaf" !in unknownFields
-        else -> fieldEvidence["isDecaf"]?.let { it.confidence == BagFieldConfidence.HIGH && it.value == "false" } == true
-    }
     fun accept(key: String): Boolean {
         val proposed = pendingSuggestions[key] ?: return false
         if (onAcceptSuggestion?.invoke(key, proposed) != true) return false
@@ -656,7 +645,7 @@ fun AddBagSheet(
     val optionalChecks = optionalFields.count { needsCheck(it.key, it.value) } +
         listOf("expiryDate", "isDecaf").count { key ->
             needsCheck(key, if (key == "expiryDate") expiryDateMillis?.let(DateParser::format).orEmpty()
-                else if (isDecaf) "true" else "")
+                else isDecaf?.toString().orEmpty())
         }
     val visibleKeys = listOf("photos") + fields.map { it.key } + listOf("weight", "roastDate", "more") +
         (if (showMoreDetails) optionalFields.map { it.key } + listOf("expiryDate", "isDecaf", "sourceNotes") else emptyList())
@@ -815,24 +804,20 @@ fun AddBagSheet(
                                 needsCheck("expiryDate", expiryDateMillis?.let(DateParser::format).orEmpty()))
                         }
                         item(key = "isDecaf") {
-                            LabelReviewField("isDecaf", stringResource(R.string.label_decaf_coffee), when {
-                                isDecaf -> stringResource(R.string.label_decaf)
-                                decafIsKnown -> stringResource(R.string.label_review_not_decaf)
-                                else -> ""
+                            LabelReviewField("isDecaf", stringResource(R.string.label_decaf_coffee), when (isDecaf) {
+                                true -> stringResource(R.string.label_decaf)
+                                false -> stringResource(R.string.label_review_not_decaf)
+                                null -> ""
                             },
                                 expanded = "isDecaf" in expandedFields, onExpandedChange = { expand("isDecaf", it) }, enabled = !isSaving,
                                 evidence = fieldEvidence["isDecaf"], capturedPhotoUris = capturedPhotoUris,
                                 suggestion = pendingSuggestions["isDecaf"], onAcceptSuggestion = { accept("isDecaf") },
-                                onKeepMine = { changeField("isDecaf", isDecaf.toString().takeIf { isDecaf || decafIsKnown }) },
+                                onKeepMine = { changeField("isDecaf", isDecaf?.toString()) },
                                 shape = labelReviewGroupShape(last = true),
-                                needsReview = needsCheck("isDecaf", if (isDecaf) "true" else "")) {
+                                needsReview = needsCheck("isDecaf", isDecaf?.toString().orEmpty())) {
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf(null, "false", "true").forEach { choice ->
-                                        val selected = when (choice) {
-                                            "true" -> isDecaf
-                                            "false" -> !isDecaf && decafIsKnown
-                                            else -> !isDecaf && !decafIsKnown
-                                        }
+                                        val selected = isDecaf == choice?.toBooleanStrictOrNull()
                                         FilterChip(selected, { changeField("isDecaf", choice) }, enabled = !isSaving,
                                             modifier = Modifier.testTag("label-review-decaf-${choice ?: "unknown"}"),
                                             leadingIcon = if (selected) ({ Icon(Icons.Filled.Check, null, Modifier.size(18.dp)) }) else null,
@@ -843,7 +828,7 @@ fun AddBagSheet(
                                             })) })
                                     }
                                 }
-                                if (isDecaf) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (isDecaf == true) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     DecafProcess.entries.forEach { process ->
                                         FilterChip(decafProcess == process.name || decafProcess == null && process == DecafProcess.UNKNOWN,
                                             { changeField("decafProcess", process.name.takeUnless { process == DecafProcess.UNKNOWN }) },
@@ -969,8 +954,9 @@ fun AddBagSheet(
                                         variety = variety.takeIf { it.isNotBlank() },
                                         processType = processType.takeIf { it.isNotBlank() },
                                         tastingNotes = tastingNotes.takeIf { it.isNotBlank() },
-                                        isDecaf = isDecaf,
-                                        decafProcess = decafProcess?.takeIf { isDecaf },
+                                        isDecaf = isDecaf == true,
+                                        decafStatusKnown = isDecaf != null,
+                                        decafProcess = decafProcess?.takeIf { isDecaf == true },
                                         roastDate = roastDateMillis,
                                         expiryDate = expiryDateMillis,
                                     ),
@@ -995,7 +981,7 @@ fun AddBagSheet(
                                     processType.takeIf { it.isNotBlank() },
                                     tastingNotes.takeIf { it.isNotBlank() },
                                     isDecaf,
-                                    decafProcess?.takeIf { isDecaf },
+                                    decafProcess?.takeIf { isDecaf == true },
                                     roastDateMillis,
                                     expiryDateMillis,
                                 )

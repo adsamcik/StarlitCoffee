@@ -116,12 +116,13 @@ internal object BrewDerivation {
      * mismatch.
      */
     private fun resolveDecafState(state: BrewUiState, selectedBag: CoffeeBagEntity?): DecafState {
+        val bagStatus = selectedBag?.decafStatus
         val effectiveIsDecaf = state.manualDecafOverride
-            ?: selectedBag?.isDecaf
+            ?: bagStatus
             ?: false
         val decafMismatchWithBag = state.manualDecafOverride != null &&
-            selectedBag != null &&
-            selectedBag.isDecaf != state.manualDecafOverride
+            bagStatus != null &&
+            bagStatus != state.manualDecafOverride
         return DecafState(effectiveIsDecaf, decafMismatchWithBag)
     }
 

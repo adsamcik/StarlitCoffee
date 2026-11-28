@@ -174,17 +174,18 @@ fun BagInventoryScreen(
     val decafCounts = remember(activeBags) {
         mapOf(
             DecafFilter.ALL to activeBags.size,
-            DecafFilter.REGULAR to activeBags.count { !it.isDecaf },
-            DecafFilter.DECAF to activeBags.count { it.isDecaf },
+            DecafFilter.REGULAR to activeBags.count { it.decafStatus == false },
+            DecafFilter.DECAF to activeBags.count { it.decafStatus == true },
         )
     }
     val effectiveDecafFilter = normalizeInventoryDecafFilter(
         selected = decafFilter,
         regularCount = decafCounts[DecafFilter.REGULAR] ?: 0,
         decafCount = decafCounts[DecafFilter.DECAF] ?: 0,
+        hasActiveBags = activeBags.isNotEmpty(),
     )
     val filteredRankedBags = remember(rankedBags, effectiveDecafFilter) {
-        rankedBags.filter { effectiveDecafFilter.matches(it.bag.isDecaf) }
+        rankedBags.filter { effectiveDecafFilter.matches(it.bag.decafStatus) }
     }
     LaunchedEffect(effectiveDecafFilter) {
         if (decafFilter != effectiveDecafFilter) decafFilter = effectiveDecafFilter
@@ -1078,4 +1079,9 @@ internal fun normalizeInventoryDecafFilter(
     selected: DecafFilter,
     regularCount: Int,
     decafCount: Int,
-): DecafFilter = selected.normalizedForCounts(regularCount, decafCount)
+    hasActiveBags: Boolean = false,
+): DecafFilter = if (hasActiveBags && regularCount + decafCount == 0) {
+    DecafFilter.ALL
+} else {
+    selected.normalizedForCounts(regularCount, decafCount)
+}

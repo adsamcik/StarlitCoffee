@@ -11,7 +11,6 @@
     <string name="msg_brew_pulsar_main_pour" translatable="false">Open valve fully · Pulse through cap</string>
     <string name="msg_brew_pulsar_main_pour_help" translatable="false">At 1:00, open the valve fully. Pulse 280 g through the cap to 340 g total, keeping about 1 cm of water above the bed.</string>
     <string name="msg_brew_pulsar_basic_pour" translatable="false">Open valve · Pour through cap</string>
-    <string name="msg_brew_pulsar_pause_high" translatable="false">Pause pouring if higher</string>
     <string name="msg_brew_pulsar_hot_liquid" translatable="false">Hot liquid: hands clear; keep brewer and server stable.</string>
     <string name="msg_brew_pulsar_overflow" translatable="false">Stop pouring near the rim or if the server is unstable.</string>
     <string name="msg_brew_pulsar_pour_safety" translatable="false">Hot liquid: lift only by the base. Keep level, below the rim, with room in the server.</string>

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.1] — 2026-11-28
+
+### Added
+
+- **Guided tea steeping** — choose a tea preset from Brew, adjust the steep time,
+  and follow the water temperature, timer, and finishing cue for that tea.
+
 ### Changed
 
 - Optional coffee-label recognition now uses Mindlayer `1.0.0-alpha.10`, including
@@ -30,9 +37,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Accessible brewing layouts** — clock labels retain explicit hour/minute
   units, unknown start times remain unknown, and narrow screens and larger text
   keep the primary action and named background-brew controls reachable.
+- Updated translations for brewing controls and reviewed brewing guides.
 
 ### Fixed
 
+- Coffee-label drafts and saved bags preserve unknown caffeine status when the
+  label does not establish it. Existing coffee records and brew history are kept.
+- Coffee-label scans can use clear printed details even when enhanced recognition
+  is unavailable. Scans return to review after a stalled enrichment attempt and
+  keep a printed producer separate from the coffee name.
 - Coffee-label scans no longer infer bean origin from countries where a product
   is sold. Confident vocabulary refinements affect the selected field, model
   evidence remains available for review, and refined OCR regions keep the
@@ -660,7 +673,8 @@ shipped in version `1.0.0` (`versionCode = 1`).
 - Background timer & rating-reminder services in favour of
   in-process state and `WorkManager` where appropriate.
 
-[Unreleased]: https://github.com/adsamcik/StarlitCoffee/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/adsamcik/StarlitCoffee/compare/v1.6.1...HEAD
+[1.6.1]: https://github.com/adsamcik/StarlitCoffee/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/adsamcik/StarlitCoffee/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/adsamcik/StarlitCoffee/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/adsamcik/StarlitCoffee/compare/v1.2.0...v1.4.0

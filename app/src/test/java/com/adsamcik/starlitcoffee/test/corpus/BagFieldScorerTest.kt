@@ -34,12 +34,14 @@ class BagFieldScorerTest {
         assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("roaster"), "Київ", "Киів"))
         assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("name"), "秋 Blend", "春 Blend"))
         assertEquals(FieldOutcome.PARTIAL, BagFieldScorer.scoreField(spec("name"), "秋 Blend", "秋 Blend Limited"))
+        assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("name"), "Jitřenka", "Jitr\u030Cenka"))
+        assertEquals(FieldOutcome.PARTIAL, BagFieldScorer.scoreField(spec("name"), "Jitřenka", "Jitrenka"))
     }
 
     @Test
     fun `notes match multilingual whole phrases without collapsing mixed script words`() {
         assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("tastingNotes"), "杏, りんご", "りんご, 杏"))
-        assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("tastingNotes"), "dark chocolate", "chocolate"))
+        assertEquals(FieldOutcome.PARTIAL, BagFieldScorer.scoreField(spec("tastingNotes"), "dark chocolate", "chocolate"))
         assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("tastingNotes"), "杏tea", "桃tea"))
         assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("tastingNotes"), "tea", "steak"))
     }
@@ -77,14 +79,43 @@ class BagFieldScorerTest {
     }
 
     @Test
-    fun `weight compares grams not formatting`() {
+    fun `weight compares full quantities in compatible units`() {
         assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("weight"), "250 g", "250g"))
+        assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("weight"), "250 g", "0,25 kg"))
+        assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("weight"), "250 г", "250 g"))
+        assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("weight"), "12 oz / 340 g", "340g"))
+        assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("weight"), "10 oz / 283 g", "10 oz"))
         assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("weight"), "250 g", "200 g"))
+        assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("weight"), "250 g", "250 kg"))
+        assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("weight"), "250 g", "250 g / 3 kg"))
+        assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("weight"), "250 g", "250 bags"))
     }
 
     @Test
-    fun `dates compare digit signature across formats`() {
+    fun `dates compare ordered valid calendar values across formats`() {
         assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("roastDate"), "2026-05-28", "28.05.2026"))
+        assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("roastDate"), "2026-05-06", "may 6, 2026"))
+        assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("roastDate"), "2026-05-06", "2026-06-05"))
+        assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("roastDate"), "2026-05-06", "05.06.2026"))
+        assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("roastDate"), "2026-02-28", "2026-02-29"))
+    }
+
+    @Test
+    fun `ambiguous dates and compatible partial precision cannot receive exact credit`() {
+        assertEquals(FieldOutcome.PARTIAL, BagFieldScorer.scoreField(spec("roastDate"), "2026-05-06", "06/05/2026"))
+        assertEquals(FieldOutcome.PARTIAL, BagFieldScorer.scoreField(spec("roastDate"), "2026-05-06", "06.05.26"))
+        assertEquals(FieldOutcome.PARTIAL, BagFieldScorer.scoreField(spec("roastDate"), "2026-05-06", "May 2026"))
+        assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("roastDate"), "2026-05-06", "June 2026"))
+        assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("roastDate"), "2026-05", "May 2026"))
+    }
+
+    @Test
+    fun `roast intensity and brew intent remain distinct across spelling variants`() {
+        assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("roastLevel"), "Medium-Light", " Medium Light "))
+        assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("roastLevel"), "Medium-Dark", "Medium–Dark"))
+        assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("roastLevel"), "Omni", "Omniroast"))
+        assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("roastLevel"), "Light", "Filter"))
+        assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("roastLevel"), "Dark", "Dark Espresso"))
     }
 
     @Test
@@ -103,6 +134,10 @@ class BagFieldScorerTest {
             FieldOutcome.PARTIAL,
             BagFieldScorer.scoreField(spec("tastingNotes"), "blueberry, jasmine, citrus", "blueberry, jasmine, lime"),
         )
+        assertEquals(
+            FieldOutcome.PARTIAL,
+            BagFieldScorer.scoreField(spec("tastingNotes"), "blueberry, jasmine, citrus", "blueberry, jasmine, citrus, lime, rose"),
+        )
     }
 
     @Test
@@ -111,6 +146,9 @@ class BagFieldScorerTest {
         // against "not decaf". Boolean comparator must treat them as distinct.
         assertEquals(FieldOutcome.WRONG, BagFieldScorer.scoreField(spec("isDecaf"), "false", "true"))
         assertEquals(FieldOutcome.EXACT, BagFieldScorer.scoreField(spec("isDecaf"), "true", "true"))
+        assertEquals(FieldOutcome.ABSTAINED, BagFieldScorer.scoreField(spec("isDecaf"), null, null))
+        assertEquals(FieldOutcome.HALLUCINATED, BagFieldScorer.scoreField(spec("isDecaf"), null, "false"))
+        assertEquals(FieldOutcome.MISSING, BagFieldScorer.scoreField(spec("isDecaf"), "false", null))
     }
 
     @Test

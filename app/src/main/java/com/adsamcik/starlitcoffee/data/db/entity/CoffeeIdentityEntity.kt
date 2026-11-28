@@ -1,7 +1,9 @@
 package com.adsamcik.starlitcoffee.data.db.entity
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.ForeignKey
+import androidx.room.Ignore
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
@@ -12,7 +14,11 @@ data class CoffeeIdentityEntity(
     val roaster: String? = null,
     val isDecaf: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
-)
+    @ColumnInfo(defaultValue = "0") val decafStatusKnown: Boolean = isDecaf,
+) {
+    @get:Ignore
+    val decafStatus: Boolean? get() = isDecaf.takeIf { decafStatusKnown }
+}
 
 @Entity(
     tableName = "coffee_barcodes",
