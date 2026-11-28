@@ -36,8 +36,15 @@ internal object BagOcrDraftFields {
     private val typed = controlled + setOf("weight", "altitude", "roastDate", "expiryDate")
     private val typedCaptions = captions.keys.filter { captions[it] in typed }.sortedByDescending(String::length)
     private val roasteryMarker = Regex("roastery|(?:coffee )?roasters|rösterei|pražírna", RegexOption.IGNORE_CASE)
+    private val titleRoasteryMarkers = listOf(
+        "roastery", "coffee roastery", "roasters", "coffee roasters",
+        "Rösterei", "Roesterei", "Kaffeerösterei", "Kaffeeroesterei",
+        "pražírna", "pražírna kávy", "torréfacteur", "torréfactrice", "torrefazione",
+    ).mapTo(mutableSetOf(), ::roasteryMarkerKey)
     private val weight = Regex("""\d{1,4}(?:[.,]\d{1,3})?\s*(?:g|kg|oz|lb)""", RegexOption.IGNORE_CASE)
     private val altitude = Regex("""\d{2,4}(?:\s*[-–—]\s*\d{2,4})?\s*(?:m|masl|m\s*a\.?s\.?l\.?)?""", RegexOption.IGNORE_CASE)
+    private const val TITLE_PROMINENCE = 1.4f
+    private const val TITLE_MAX_GAP_IN_LINE_HEIGHTS = 5
 
     fun read(lines: List<OcrTextBlock>): List<Reading> {
         val recognized = lines.mapNotNull { line -> readLine(line, lines) }
@@ -47,27 +54,61 @@ internal object BagOcrDraftFields {
         }
     }
 
-    /** A standalone title must sit between the roaster and the first printed detail. */
+    /** A standalone title must stand out within a label's roaster and coffee details. */
     fun readUncaptionedName(lines: List<OcrTextBlock>): Reading? {
         val readings = lines.mapNotNull { readLine(it, lines) }
         if (readings.any { it.field == "name" }) return null
-        val roaster = readings.filter { it.field == "roaster" }
+        val roasterReadings = readings.filter { it.field == "roaster" }.ifEmpty {
+            // OCR can space out letterforms on a logo. Only fold known standalone role markers.
+            lines.filter { roasteryMarkerKey(it.text) in titleRoasteryMarkers }.mapNotNull { readRoastery(it, lines) }
+        }
+        val roaster = roasterReadings
             .distinctBy { it.value.lowercase(Locale.ROOT) }.singleOrNull()?.source
             ?.takeIf { it.hasLocation() } ?: return null
-        val firstDetail = readings.asSequence()
-            .filter { it.field != "roaster" }
-            .map(Reading::source)
-            .filter { it.hasLocation() && it.topPx >= roaster.bottom }
-            .minByOrNull { it.topPx } ?: return null
-        val title = lines.singleOrNull {
-            it.hasLocation() && it.topPx >= roaster.bottom && it.bottom <= firstDetail.topPx
-        } ?: return null
+        val belowRoaster = lines.filter { it.hasLocation() && it.topPx >= roaster.bottom }
+        val firstDetail = firstTitleDetail(belowRoaster, readings, roaster) ?: return null
+        val candidates = belowRoaster.filter { line ->
+            line.bottom <= firstDetail.topPx && line.overlapsColumn(roaster, roaster.heightPx) &&
+                line.overlapsColumn(firstDetail, firstDetail.heightPx * 2) && isPossibleTitle(line.text)
+        }
+        val title = candidates.maxByOrNull { it.heightPx } ?: return null
+        val requiredHeight = maxOf(firstDetail.heightPx, candidates.filter { it !== title }.maxOfOrNull { it.heightPx } ?: 0)
+        val maxGap = title.heightPx * TITLE_MAX_GAP_IN_LINE_HEIGHTS
+        val closeToAnchors = title.topPx - roaster.bottom <= maxGap && firstDetail.topPx - title.bottom <= maxGap
         val value = title.text.trim()
-        val titleLayout = title.centeredWith(roaster) && title.heightPx >= firstDetail.heightPx * 1.4f &&
-            title.topPx - roaster.bottom <= title.heightPx * 3 && firstDetail.topPx - title.bottom <= title.heightPx * 3
-        val distinctTitle = ':' !in value && '：' !in value &&
-            roaster.text.lineSequence().none { it.trim().equals(value, ignoreCase = true) }
-        return if (titleLayout && distinctTitle) reading("name", value, title) else null
+        val repeatsRoaster = roaster.text.lineSequence().any { it.trim().equals(value, ignoreCase = true) }
+        return if (closeToAnchors && !repeatsRoaster && title.heightPx >= requiredHeight * TITLE_PROMINENCE) {
+            reading("name", value, title)
+        } else {
+            null
+        }
+    }
+
+    private fun firstTitleDetail(
+        lines: List<OcrTextBlock>,
+        readings: List<Reading>,
+        roaster: OcrTextBlock,
+    ): OcrTextBlock? {
+        val resolved = readings.filter { it.field != "roaster" }.map(Reading::source)
+            .filter { it.hasLocation() && it.topPx >= roaster.bottom }
+        val printed = lines.mapNotNull { line ->
+            val text = line.text.trim()
+            val field = captions[captionHeading(text)] ?: if (weight.matches(text)) "weight" else return@mapNotNull null
+            if (field == "name" || field == "roaster") null else field to line
+        }
+        // Clearly printed captions can bound a title even when OCR fails to pair adjacent cells.
+        if (resolved.isEmpty() && printed.distinctBy { it.first }.size < 2) return null
+        return (resolved + printed.map { it.second }).minByOrNull { it.topPx }
+    }
+
+    private fun roasteryMarkerKey(text: String): String = CoffeeMetadataNormalizer.normalizeSearch(text).replace(" ", "")
+
+    private fun isPossibleTitle(text: String): Boolean {
+        val value = text.trim()
+        val standalone = value.length in 2..100 && value.count(Char::isLetter) >= 2 && ':' !in value && '：' !in value
+        return standalone && !isCaption(value) && controlled.none { field ->
+            CoffeeMetadataNormalizer.exactCanonicalKey(field, value, Locale.ENGLISH) != null
+        }
     }
 
     private fun readLine(line: OcrTextBlock, lines: List<OcrTextBlock>): Reading? {
@@ -99,9 +140,12 @@ internal object BagOcrDraftFields {
     }
 
     private fun isCaption(value: String): Boolean {
-        val heading = value.substringBefore(':').substringBefore('：').trim().lowercase(Locale.ROOT)
+        val heading = captionHeading(value)
         return heading in captions || typedCaptions.any { heading.startsWith("$it ") }
     }
+
+    private fun captionHeading(value: String): String =
+        value.substringBefore(':').substringBefore('：').trim().lowercase(Locale.ROOT)
 
     private fun readRoastery(line: OcrTextBlock, lines: List<OcrTextBlock>): Reading? {
         if (!line.hasLocation()) return null
@@ -135,6 +179,9 @@ internal object BagOcrDraftFields {
 
     private fun OcrTextBlock.centeredWith(other: OcrTextBlock): Boolean =
         abs(centerX - other.centerX) <= maxOf(widthPx, other.widthPx) * 0.3
+
+    private fun OcrTextBlock.overlapsColumn(other: OcrTextBlock, tolerance: Int): Boolean =
+        leftPx <= other.right + tolerance && other.leftPx <= right + tolerance
 
     private fun OcrTextBlock.join(other: OcrTextBlock): OcrTextBlock {
         val left = minOf(leftPx, other.leftPx)

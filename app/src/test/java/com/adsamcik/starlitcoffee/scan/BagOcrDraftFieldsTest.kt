@@ -78,14 +78,52 @@ class BagOcrDraftFieldsTest {
     @Test
     fun `leaves the uncaptioned name blank when the layout has competing or weak text`() {
         val title = line("Moonlit Orchard", 30, 53, 90, height = 20)
-        val tagline = line("Roasted with care", 37, 74, 76)
+        val competing = line("Quiet Valley", 37, 74, 76, height = 18)
         val explicitName = line("Coffee name: Orchard Lot", 18, 120, 102)
 
-        assertNull(BagOcrDraftFields.readUncaptionedName(titleLayout + listOf(title, tagline)))
+        assertNull(BagOcrDraftFields.readUncaptionedName(titleLayout + listOf(title, competing)))
         assertNull(BagOcrDraftFields.readUncaptionedName(titleLayout + title.copy(heightPx = 10)))
         assertNull(BagOcrDraftFields.readUncaptionedName(titleLayout + listOf(title, explicitName)))
         assertNull(BagOcrDraftFields.readUncaptionedName(titleLayout.drop(2) + title))
         assertNull(BagOcrDraftFields.readUncaptionedName(titleLayout.take(2) + title))
+    }
+
+    @Test
+    fun `recognizes localized roastery labels without treating their wording as the coffee name`() {
+        val title = line("Granite Trail", 28, 53, 95, height = 20)
+        for (marker in listOf("KAFFEERÖSTEREI", "Kaffeeroesterei", "Pražírna kávy", "Torréfacteur", "ROA STER S")) {
+            val label = titleLayout.toMutableList().apply { this[1] = this[1].copy(text = marker) }
+            val name = BagOcrDraftFields.readUncaptionedName(label + title)
+
+            assertEquals(marker, BagOcrDraftFields.Reading("name", title.text, title), name)
+        }
+    }
+
+    @Test
+    fun `finds one prominent title above a short tagline in a label with staggered columns`() {
+        val brand = line("East Pier", 5, 19, 32, height = 14)
+        val roastery = line("Roastery", 5, 39, 30)
+        val title = line("Harbor Light", 33, 59, 93, height = 23)
+        val tagline = line("Roasted by the sea", 41, 85, 78)
+        val origin = line("Origin: Peru", 62, 99, 65)
+        val lines = listOf(brand, roastery, title, tagline, origin)
+
+        assertEquals(title, BagOcrDraftFields.readUncaptionedName(lines)?.source)
+        assertNull(BagOcrDraftFields.readUncaptionedName(lines - title + title.copy(leftPx = 130)))
+    }
+
+    @Test
+    fun `uses distinct printed details when columns do not form a recognized pair`() {
+        val title = line("Copper Valley", 47, 61, 65, height = 20)
+        val generic = line("ESPRESSO", 35, 50, 81, height = 10)
+        val roast = line("ROAST", 73, 101, 27)
+        val weight = line("250 g", 87, 115, 29)
+        val lines = titleLayout.take(2) + listOf(generic, title, roast, weight)
+
+        assertEquals(title, BagOcrDraftFields.readUncaptionedName(lines)?.source)
+        assertNull(BagOcrDraftFields.readUncaptionedName(lines - weight))
+        assertNull(BagOcrDraftFields.readUncaptionedName(lines - title))
+        assertNull(BagOcrDraftFields.readUncaptionedName(emptyList()))
     }
 
     private val titleLayout = listOf(
