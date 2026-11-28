@@ -1,6 +1,7 @@
 package com.adsamcik.starlitcoffee.ui.screen
 
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -54,6 +55,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,6 +97,7 @@ import com.adsamcik.starlitcoffee.data.model.CupPreset
 import com.adsamcik.starlitcoffee.data.model.GrinderDataSource
 import com.adsamcik.starlitcoffee.data.model.grindersFor
 import com.adsamcik.starlitcoffee.data.model.InputMode
+import com.adsamcik.starlitcoffee.domain.brewing.TeaPreset
 import com.adsamcik.starlitcoffee.ui.adaptive.LocalWindowWidthClass
 import com.adsamcik.starlitcoffee.ui.component.CalculationQuantityIcon
 import com.adsamcik.starlitcoffee.ui.component.CalculationQuantityIconType
@@ -108,7 +111,7 @@ import com.adsamcik.starlitcoffee.viewmodel.WaterAmountMode
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CalculatorBrewScreen(
+internal fun CalculatorBrewScreen(
     calculatorViewModel: CalculatorViewModel,
     brewViewModel: BrewViewModel,
     onNavigateToBrew: () -> Unit,
@@ -120,7 +123,9 @@ fun CalculatorBrewScreen(
     onScannedBarcodeResultConsumed: () -> Unit = {},
     onNavigateToSettings: (() -> Unit)? = null,
     isStartingBrew: Boolean = false,
-    onNavigateToTea: (() -> Unit)? = null,
+    teaSelected: Boolean = false,
+    onTeaSelectionChange: ((Boolean) -> Unit)? = null,
+    onStartTea: ((TeaPreset, Int) -> Unit)? = null,
 ) {
     val state by calculatorViewModel.uiState.collectAsStateWithLifecycle()
     val brewState by brewViewModel.uiState.collectAsStateWithLifecycle()
@@ -200,6 +205,26 @@ fun CalculatorBrewScreen(
     }
 
     val scrollState = rememberScrollState()
+    val preparationState = rememberSaveableStateHolder()
+    val selectSet: (String) -> Unit = { id ->
+        if (!teaSelected || id != state.activeBrewingSetId) calculatorViewModel.selectBrewingSet(id)
+        onTeaSelectionChange?.invoke(false)
+    }
+    val selectTea = onTeaSelectionChange?.let { change -> { change(true) } }
+
+    if (teaSelected && onStartTea != null) {
+        preparationState.SaveableStateProvider("tea") {
+            TeaBrewSetup(isStartingBrew, onStartTea) {
+                BrewingSetPicker(state.brewingSets, state.activeBrewingSetId, grinderData, selectSet,
+                    modifier = Modifier.fillMaxWidth(), onManage = onNavigateToSettings, showSummary = true,
+                    teaSelected = true, onSelectTea = selectTea)
+                recoverableSessionId?.let { id ->
+                    AssistChip(onClick = { onResumeSession(id) }, label = { Text(stringResource(R.string.action_resume)) })
+                }
+            }
+        }
+        return
+    }
 
     // Snapshot the whole selected set before starting, including a switch whose
     // presentation effect has not reached the preparation ViewModel yet.
@@ -229,7 +254,6 @@ fun CalculatorBrewScreen(
             isBeverageYield = state.brewMethod.outputSemantics == BrewOutputSemantics.BEVERAGE_YIELD,
             isCompactHeight = isCompactHeight,
             onSaveSet = { newSetId = UUID.randomUUID().toString() },
-            onTea = onNavigateToTea,
         )
     }
 
@@ -368,12 +392,13 @@ fun CalculatorBrewScreen(
             selectedMethod = selectedMethod,
             grinderData = grinderData,
             ratio = state.ratio,
-            onSetChange = calculatorViewModel::selectBrewingSet,
+            onSetChange = selectSet,
             onRatioChange = calculatorViewModel::setRatio,
             recoverableSessionId = recoverableSessionId,
             onResumeSession = onResumeSession,
             onManage = onNavigateToSettings,
             onBackspace = calculatorViewModel::backspace,
+            onSelectTea = selectTea,
         )
         if (state.setSaveFailed && newSetId == null) {
             TextButton(onClick = calculatorViewModel::retrySetupSave) {
@@ -478,7 +503,6 @@ private fun ExpressionHeader(
     isBeverageYield: Boolean,
     isCompactHeight: Boolean,
     onSaveSet: () -> Unit,
-    onTea: (() -> Unit)?,
 ) {
     Row(
         modifier = Modifier
@@ -520,9 +544,6 @@ private fun ExpressionHeader(
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
             )
-        }
-        if (onTea != null) {
-            TextButton(onClick = onTea) { Text(stringResource(R.string.tea_title)) }
         }
     }
 }
@@ -679,6 +700,7 @@ internal fun BrewSettingsToolbar(
     onResumeSession: (String) -> Unit,
     onManage: (() -> Unit)?,
     onBackspace: () -> Unit,
+    onSelectTea: (() -> Unit)? = null,
 ) {
     val ratioOptions = selectedMethod.calculatorRatioOptions(ratio)
     val ratioPicker: @Composable (Modifier) -> Unit = { modifier ->
@@ -699,7 +721,7 @@ internal fun BrewSettingsToolbar(
                 // width beside the ratio and delete controls.
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     BrewingSetPicker(sets, selectedSetId, grinderData, onSetChange, onManage = onManage,
-                        modifier = Modifier.fillMaxWidth(), showSummary = true)
+                        modifier = Modifier.fillMaxWidth(), showSummary = true, onSelectTea = onSelectTea)
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ratioPicker(Modifier.weight(1f).fillMaxHeight())
@@ -710,7 +732,7 @@ internal fun BrewSettingsToolbar(
                 Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BrewingSetPicker(sets, selectedSetId, grinderData, onSetChange, onManage = onManage,
-                        modifier = Modifier.weight(1f).fillMaxHeight(), showSummary = true)
+                        modifier = Modifier.weight(1f).fillMaxHeight(), showSummary = true, onSelectTea = onSelectTea)
                     ratioPicker(Modifier.fillMaxHeight())
                     CalculatorBackspaceButton(onBackspace, Modifier.fillMaxHeight())
                 }
@@ -891,7 +913,7 @@ internal fun CalculatorKeyboard(
             CalcKey("1", Modifier.weight(1f).height(keyHeight)) { onDigit('1') }
             CalcKey("2", Modifier.weight(1f).height(keyHeight)) { onDigit('2') }
             CalcKey("3", Modifier.weight(1f).height(keyHeight)) { onDigit('3') }
-            BrewKey(
+            BrewStartButton(
                 enabled = hasValidExpression,
                 modifier = Modifier.weight(1f).height(keyHeight),
                 onClick = onBrew,
@@ -971,9 +993,10 @@ private fun OperatorKey(
 }
 
 @Composable
-private fun BrewKey(
+internal fun BrewStartButton(
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    @StringRes labelRes: Int = R.string.action_brew,
     onClick: () -> Unit,
 ) {
     Button(
@@ -985,7 +1008,7 @@ private fun BrewKey(
         contentPadding = PaddingValues(0.dp),
     ) {
         Text(
-            text = stringResource(R.string.action_brew),
+            text = stringResource(labelRes),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
         )

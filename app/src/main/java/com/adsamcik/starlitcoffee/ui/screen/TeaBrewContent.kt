@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -20,7 +21,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,24 +46,15 @@ import com.adsamcik.starlitcoffee.ui.session.ActiveBrewSessionPresentation
 import com.adsamcik.starlitcoffee.ui.util.labelResource
 
 @Composable
-internal fun TeaBrewScreen(
+internal fun TeaBrewSetup(
     isStarting: Boolean,
     onStart: (TeaPreset, Int) -> Unit,
-    onBack: () -> Unit,
+    methodPicker: @Composable () -> Unit,
 ) {
     var preset by rememberSaveable { mutableStateOf(TeaPreset.BLACK) }
     var steepSeconds by rememberSaveable { mutableIntStateOf(preset.steepSeconds) }
-    Scaffold(
-        topBar = { BrewSessionHeader(onBack = onBack, title = stringResource(R.string.tea_title)) },
-        bottomBar = {
-            CenteredBrewActions(
-                primaryLabel = stringResource(R.string.action_start_timer),
-                onPrimary = { onStart(preset, steepSeconds) },
-                enabled = !isStarting,
-            )
-        },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier.widthIn(max = 480.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -98,6 +89,18 @@ internal fun TeaBrewScreen(
                 }
                 TeaSteepTime(steepSeconds, enabled = !isStarting, onChange = { steepSeconds = it })
             }
+        }
+        Column(
+            Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            methodPicker()
+            BrewStartButton(
+                enabled = !isStarting,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                labelRes = R.string.action_start_timer,
+                onClick = { onStart(preset, steepSeconds) },
+            )
         }
     }
 }

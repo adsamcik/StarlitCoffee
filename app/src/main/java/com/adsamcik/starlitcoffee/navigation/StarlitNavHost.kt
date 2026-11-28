@@ -106,7 +106,6 @@ import java.util.UUID
 import com.adsamcik.starlitcoffee.ui.screen.OnboardingPersonalizeScreen
 import com.adsamcik.starlitcoffee.ui.screen.SavedRecipesScreen
 import com.adsamcik.starlitcoffee.ui.screen.SettingsScreen
-import com.adsamcik.starlitcoffee.ui.screen.TeaBrewScreen
 import com.adsamcik.starlitcoffee.viewmodel.BagScanCaptureViewModel
 import com.adsamcik.starlitcoffee.viewmodel.BagScanDraftViewModel
 import com.adsamcik.starlitcoffee.viewmodel.BagScanDraftViewModelFactory
@@ -238,6 +237,7 @@ fun StarlitNavHost() {
     val onboardingDrafts = rememberSaveable { mutableStateOf<String?>(null) }
     val onboardingActiveId = rememberSaveable { mutableStateOf<String?>(null) }
     val onboardingFirstId = rememberSaveable { mutableStateOf<String?>(null) }
+    val teaSelected = rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     val showBottomBar = currentDestination?.let { dest ->
@@ -541,7 +541,13 @@ fun StarlitNavHost() {
                         calculatorViewModel = calculatorViewModel,
                         brewViewModel = brewViewModel,
                         onNavigateToSettings = { navController.navigate(Settings) },
-                        onNavigateToTea = { navController.navigate(TeaBrew) { launchSingleTop = true } },
+                        teaSelected = teaSelected.value,
+                        onTeaSelectionChange = { teaSelected.value = it },
+                        onStartTea = { preset, seconds ->
+                            calculatorBrewStarter.startTea(preset, seconds) {
+                                teaSelected.value && navController.currentBackStackEntry == backStackEntry
+                            }
+                        },
                         onNavigateToBrew = {
                             brewViewModel.startNewBrewSession()
                             if (prefs.skipMethodSelection) {
@@ -564,17 +570,6 @@ fun StarlitNavHost() {
                             backStackEntry.savedStateHandle
                                 .consumeOneShotResult<String>(SCANNED_BARCODE_RESULT_KEY)
                         },
-                    )
-                }
-                composable<TeaBrew> { backStackEntry ->
-                    TeaBrewScreen(
-                        isStarting = calculatorBrewStarter.isStarting,
-                        onStart = { preset, seconds ->
-                            calculatorBrewStarter.startTea(preset, seconds) {
-                                navController.currentBackStackEntry == backStackEntry
-                            }
-                        },
-                        onBack = { navController.popBackStack() },
                     )
                 }
                 p1BrewingRoutes(
@@ -752,7 +747,10 @@ fun StarlitNavHost() {
                 composable<SavedRecipes> {
                     SavedRecipesScreen(
                         brewViewModel = brewViewModel,
-                        onNavigateToAmount = { navController.navigate(CalculatorBrew) },
+                        onNavigateToAmount = {
+                            teaSelected.value = false
+                            navController.navigate(CalculatorBrew)
+                        },
                         onBack = { navController.popBackStack() },
                         onRecipeSelected = { recipe ->
                             if (calculatorViewModel.loadRecipe(recipe)) brewViewModel.loadRecipe(recipe)
@@ -781,6 +779,7 @@ fun StarlitNavHost() {
                         onBack = { navController.popBackStack() },
                         onNavigateToBrewWithBag = { bagId ->
                             brewViewModel.selectBagForBrewing(bagId)
+                            teaSelected.value = false
                             navController.navigate(CalculatorBrew) {
                                 popUpTo(navController.graph.findStartDestination().id) {
                                     saveState = true

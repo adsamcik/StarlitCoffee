@@ -23,6 +23,7 @@ import com.adsamcik.starlitcoffee.data.db.AppDatabase
 import com.adsamcik.starlitcoffee.data.model.BrewMethod
 import com.adsamcik.starlitcoffee.data.model.BrewingSet
 import com.adsamcik.starlitcoffee.data.model.CalcToken
+import com.adsamcik.starlitcoffee.domain.brewing.TeaPreset
 import com.adsamcik.starlitcoffee.data.model.CalculatorSetup
 import com.adsamcik.starlitcoffee.data.model.FilterType
 import com.adsamcik.starlitcoffee.data.model.GrinderDataSource
@@ -198,9 +199,43 @@ class CalculatorBrewingSetsUiTest {
         } finally { fixture.close() }
     }
 
+    @Test
+    fun teaSharesTheMethodPickerAndKeepsBothPreparations() {
+        val fixture = fixture()
+        try {
+            show(fixture)
+            composeRule.waitUntil(10_000) { fixture.calculator.uiState.value.preferencesLoaded }
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            composeRule.runOnIdle {
+                fixture.calculator.clear()
+                fixture.calculator.appendDigit('2')
+                fixture.calculator.appendDigit('5')
+            }
+            val coffeeSetup = fixture.calculator.currentSetup()
+
+            composeRule.onNodeWithTag("brewing_set_picker").performClick()
+            composeRule.onNodeWithTag("choose_tea_method").performClick()
+            composeRule.onNodeWithTag("quantity_card_coffee").assertDoesNotExist()
+            composeRule.onNodeWithText(context.getString(R.string.tea_type_green)).performScrollTo().performClick()
+            composeRule.onNodeWithContentDescription(context.getString(R.string.tea_increase_time)).performScrollTo().performClick()
+
+            choose(fixture.espresso.id)
+            composeRule.runOnIdle { assertEquals(coffeeSetup, fixture.calculator.currentSetup()) }
+            composeRule.onNodeWithTag("quantity_card_coffee").assertIsDisplayed()
+
+            composeRule.onNodeWithTag("brewing_set_picker").performClick()
+            composeRule.onNodeWithTag("choose_tea_method").performClick()
+            composeRule.onNodeWithText(context.getString(R.string.action_start_timer)).performClick()
+            composeRule.runOnIdle {
+                assertEquals(TeaPreset.GREEN to 150, fixture.startedTea)
+                assertNull(fixture.started)
+            }
+        } finally { fixture.close() }
+    }
+
     private fun choose(id: String) {
         composeRule.onNodeWithTag("brewing_set_picker").performClick()
-        composeRule.onNodeWithTag("choose_brewing_set_$id").performClick()
+        composeRule.onNodeWithTag("choose_brewing_set_$id").performScrollTo().performClick()
     }
     private fun edit(id: String) {
         composeRule.onNodeWithTag("brewing_set_options_$id").performScrollTo().performClick()
@@ -212,6 +247,7 @@ class CalculatorBrewingSetsUiTest {
     }
     private fun show(fixture: Fixture) {
         var settings by mutableStateOf(false)
+        var teaSelected by mutableStateOf(false)
         val vm = SettingsViewModel(fixture.preferences)
         fixture.store.put("settings", vm)
         composeRule.setContent {
@@ -219,7 +255,9 @@ class CalculatorBrewingSetsUiTest {
                 if (settings) SettingsScreen(vm, fixture.presets, {}, {}, {}, {}, { settings = false })
                 else CalculatorBrewScreen(fixture.calculator, fixture.brew, onNavigateToBrew = { fixture.started = fixture.brew.uiState.value },
                     recoverableSessionId = null, onResumeSession = {}, onNavigateToBarcode = {},
-                    onNavigateToBags = {}, onNavigateToSettings = { settings = true })
+                    onNavigateToBags = {}, onNavigateToSettings = { settings = true },
+                    teaSelected = teaSelected, onTeaSelectionChange = { teaSelected = it },
+                    onStartTea = { preset, seconds -> fixture.startedTea = preset to seconds })
             }
         }
     }
@@ -255,6 +293,7 @@ class CalculatorBrewingSetsUiTest {
         val home: BrewingSet, val work: BrewingSet, val espresso: BrewingSet,
     ) {
         var started: BrewUiState? = null
+        var startedTea: Pair<TeaPreset, Int>? = null
         fun close() { composeRule.runOnIdle { store.clear() }; db.close() }
     }
 }

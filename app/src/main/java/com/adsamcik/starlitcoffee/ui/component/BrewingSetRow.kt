@@ -36,7 +36,26 @@ fun BrewingSetRow(
     trailingContent: (@Composable () -> Unit)? = null,
     onSelect: () -> Unit,
 ) {
-    val detail = brewingSetSummary(set, grinderData)
+    BrewingChoiceRow(
+        title = brewingSetName(set), detail = brewingSetSummary(set, grinderData),
+        visual = EquipmentVisual.method(set.method), selected = selected, modifier = modifier,
+        enabled = enabled, first = first, last = last, trailingContent = trailingContent, onSelect = onSelect,
+    )
+}
+
+@Composable
+internal fun BrewingChoiceRow(
+    title: String,
+    visual: EquipmentVisual,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    detail: String = "",
+    enabled: Boolean = true,
+    first: Boolean = true,
+    last: Boolean = true,
+    trailingContent: (@Composable () -> Unit)? = null,
+    onSelect: () -> Unit,
+) {
     Surface(onClick = onSelect, enabled = enabled,
         shape = RoundedCornerShape(topStart = if (first) 24.dp else 4.dp, topEnd = if (first) 24.dp else 4.dp,
             bottomStart = if (last) 24.dp else 4.dp, bottomEnd = if (last) 24.dp else 4.dp),
@@ -44,9 +63,9 @@ fun BrewingSetRow(
         modifier = modifier.fillMaxWidth().semantics { this.selected = selected; role = Role.RadioButton }) {
         Row(Modifier.heightIn(min = 80.dp).padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            EquipmentVisualBadge(EquipmentVisual.method(set.method), selected)
+            EquipmentVisualBadge(visual, selected)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(brewingSetName(set), style = MaterialTheme.typography.titleMedium)
+                Text(title, style = MaterialTheme.typography.titleMedium)
                 if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

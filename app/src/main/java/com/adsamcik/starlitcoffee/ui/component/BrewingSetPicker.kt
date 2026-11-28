@@ -52,9 +52,14 @@ fun BrewingSetPicker(
     modifier: Modifier = Modifier,
     onManage: (() -> Unit)? = null,
     showSummary: Boolean = false,
+    teaSelected: Boolean = false,
+    onSelectTea: (() -> Unit)? = null,
 ) {
-    if (sets.isEmpty()) return
-    val active = sets.find { it.id == selectedId } ?: sets.first()
+    val active = (sets.find { it.id == selectedId } ?: sets.firstOrNull()).takeUnless { teaSelected }
+    if (active == null && !teaSelected) return
+    val teaVisual = EquipmentVisual(R.drawable.vessel_icon_mug)
+    val activeTitle = if (active != null) brewingSetName(active) else stringResource(R.string.tea_title)
+    val activeVisual = active?.let { EquipmentVisual.method(it.method) } ?: teaVisual
     var expanded by remember { mutableStateOf(false) }
     Surface(onClick = { expanded = true }, shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
@@ -63,11 +68,11 @@ fun BrewingSetPicker(
             .testTag("brewing_set_picker").semantics { role = Role.Button }) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            EquipmentIcon(EquipmentVisual.method(active.method), Modifier.size(28.dp))
+            EquipmentIcon(activeVisual, Modifier.size(28.dp))
             Column(Modifier.weight(1f, fill = showSummary), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(brewingSetName(active), style = MaterialTheme.typography.labelLarge,
+                Text(activeTitle, style = MaterialTheme.typography.labelLarge,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (showSummary) {
+                if (showSummary && active != null) {
                     val summary = brewingSetSummary(active, grinderData)
                     if (summary.isNotEmpty()) Text(summary, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -82,15 +87,23 @@ fun BrewingSetPicker(
             sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden,
                 enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-                Text(stringResource(R.string.label_brewing_sets), style = MaterialTheme.typography.headlineSmall,
+                val heading = if (onSelectTea == null) R.string.label_brewing_sets else R.string.label_brewing_set_method
+                Text(stringResource(heading), style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.padding(bottom = 20.dp).semantics { heading() })
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (onSelectTea != null) {
+                        BrewingChoiceRow(
+                            title = stringResource(R.string.tea_title), visual = teaVisual, selected = teaSelected,
+                            last = sets.isEmpty(), modifier = Modifier.testTag("choose_tea_method"),
+                            onSelect = { expanded = false; onSelectTea() },
+                        )
+                    }
                     sets.forEachIndexed { index, set ->
-                        BrewingSetRow(set, set.id == active.id, grinderData,
+                        BrewingSetRow(set, set.id == active?.id, grinderData,
                             modifier = Modifier.testTag("choose_brewing_set_${set.id}"),
-                            first = index == 0, last = index == sets.lastIndex,
-                            onSelect = { onSelect(set.id); expanded = false })
+                            first = index == 0 && onSelectTea == null, last = index == sets.lastIndex,
+                            onSelect = { expanded = false; onSelect(set.id) })
                     }
                 }
                 if (onManage != null) {
