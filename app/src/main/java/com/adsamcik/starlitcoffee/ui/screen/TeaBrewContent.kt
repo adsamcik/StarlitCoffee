@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import com.adsamcik.starlitcoffee.R
 import com.adsamcik.starlitcoffee.data.model.BrewVibrationTheme
 import com.adsamcik.starlitcoffee.domain.brewing.TeaPreset
-import com.adsamcik.starlitcoffee.domain.brewing.session.BrewSessionStatus
 import com.adsamcik.starlitcoffee.ui.session.ActiveBrewSessionPresentation
 import com.adsamcik.starlitcoffee.ui.util.labelResource
 
@@ -152,7 +151,7 @@ internal fun TeaSteepContent(
         }
         if (remaining == null || remaining == 0L) {
             Text(
-                stringResource(if (remaining == null && presentation.status != BrewSessionStatus.COMPLETED) {
+                stringResource(if (remaining == null) {
                     R.string.tea_prepare
                 } else R.string.tea_remove_leaves),
                 style = MaterialTheme.typography.titleLarge,

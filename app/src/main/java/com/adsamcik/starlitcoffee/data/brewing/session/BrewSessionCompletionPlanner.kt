@@ -6,6 +6,7 @@ import com.adsamcik.starlitcoffee.data.brewing.snapshot.BrewingPersistenceMapper
 import com.adsamcik.starlitcoffee.data.brewing.snapshot.StageActualSnapshotV1
 import com.adsamcik.starlitcoffee.data.db.entity.BrewLogEntity
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
+import com.adsamcik.starlitcoffee.domain.brewing.TeaPreset
 import com.adsamcik.starlitcoffee.domain.brewing.session.BrewSessionStatus
 
 /**
@@ -69,9 +70,7 @@ object BrewSessionCompletionPlanner {
             filterType = presentation.filterLabel,
             isDecaf = presentation.isDecaf,
             freeformNotes = presentation.notes,
-            brewTimeSeconds = if (session.runtime.isPhysicalOriginKnown) {
-                legacyBrewTimeSeconds(session.runtime.totalActiveElapsedMillis)
-            } else null,
+            brewTimeSeconds = loggedTimeSeconds(session),
             expectedBeverageOutputG = expectedBeverageOutputG(session.recipe),
             createdAt = completedAtWallClockMillis,
         )
@@ -134,6 +133,14 @@ object BrewSessionCompletionPlanner {
             .coerceAtMost(Int.MAX_VALUE.toLong())
             .toInt()
             .takeIf { it > 0 }
+    }
+
+    private fun loggedTimeSeconds(session: RestoredActiveBrewSession): Int? = when {
+        // The app knows the chosen steep time, even if the user taps Done after removing the leaves.
+        session.recipe.methodFamilyId == TeaPreset.METHOD_FAMILY_ID ->
+            session.runtime.physicalClock?.reminderDurationMillis?.let(::legacyBrewTimeSeconds)
+        session.runtime.isPhysicalOriginKnown -> legacyBrewTimeSeconds(session.runtime.totalActiveElapsedMillis)
+        else -> null
     }
 
     /**

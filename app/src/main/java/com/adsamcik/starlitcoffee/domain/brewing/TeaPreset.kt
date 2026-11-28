@@ -12,6 +12,7 @@ internal enum class TeaPreset(val temperatureC: Int, val steepSeconds: Int) {
     val sessionLabel get() = "TEA_$name"
 
     companion object {
+        const val METHOD_FAMILY_ID = "tea"
         const val WATER_ML = 250
         const val MIN_STEEP_SECONDS = 30
         const val MAX_STEEP_SECONDS = 15 * 60

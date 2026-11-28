@@ -4,6 +4,7 @@ import com.adsamcik.starlitcoffee.data.brewing.snapshot.BrewRecipeSnapshotV1
 import com.adsamcik.starlitcoffee.data.brewing.snapshot.BrewingSnapshotCodec
 import com.adsamcik.starlitcoffee.data.brewing.snapshot.SnapshotDecodeResult
 import com.adsamcik.starlitcoffee.data.db.entity.ActiveBrewSessionEntity
+import com.adsamcik.starlitcoffee.domain.brewing.TeaPreset
 import com.adsamcik.starlitcoffee.domain.brewing.session.BrewSessionStatus
 import com.adsamcik.starlitcoffee.domain.brewing.session.PendingSessionEffect
 import com.adsamcik.starlitcoffee.domain.brewing.session.SessionRuntimeState
@@ -230,8 +231,13 @@ object ActiveBrewSessionEntityMapper {
             else -> null
         }
         return if (mismatch == null) {
+            // An unfinished tea timer from the earlier workflow can still be finished and logged.
+            val clock = runtime.physicalClock
+            val restoredRuntime = if (recipe.methodFamilyId == TeaPreset.METHOD_FAMILY_ID && clock?.timerOnly == true &&
+                runtime.status !in setOf(BrewSessionStatus.COMPLETED, BrewSessionStatus.CANCELLED)
+            ) runtime.copy(physicalClock = clock.copy(timerOnly = false)) else runtime
             ActiveBrewSessionRestoreResult.Restored(
-                RestoredActiveBrewSession(entity, recipe, runtime, restored.executionContext),
+                RestoredActiveBrewSession(entity, recipe, restoredRuntime, restored.executionContext),
             )
         } else {
             inconsistent(entity, mismatch)

@@ -1,17 +1,25 @@
 package com.adsamcik.starlitcoffee.data.brewing.session
 
+import com.adsamcik.starlitcoffee.data.brewing.teaDetails
 import com.adsamcik.starlitcoffee.data.repository.ActiveBrewSessionRepository
+import com.adsamcik.starlitcoffee.data.repository.TransactionRunner
 import com.adsamcik.starlitcoffee.domain.brewing.TeaPreset
 import com.adsamcik.starlitcoffee.domain.brewing.session.ClockedSessionEngine
 import com.adsamcik.starlitcoffee.domain.brewing.session.BrewSessionStatus
 import com.adsamcik.starlitcoffee.domain.brewing.session.MonotonicClock
 import com.adsamcik.starlitcoffee.domain.brewing.session.PendingSessionEffect
+import com.adsamcik.starlitcoffee.domain.brewing.session.SessionClockReading
 import com.adsamcik.starlitcoffee.domain.brewing.session.SessionId
 import com.adsamcik.starlitcoffee.domain.brewing.session.SessionEvent
 import com.adsamcik.starlitcoffee.domain.brewing.session.SessionEventId
+import com.adsamcik.starlitcoffee.domain.brewing.session.SessionReducer
+import com.adsamcik.starlitcoffee.domain.brewing.session.SessionRuntimeState
 import com.adsamcik.starlitcoffee.domain.brewing.session.WallClock
 import com.adsamcik.starlitcoffee.ui.session.ActiveBrewSessionPresentation
 import com.adsamcik.starlitcoffee.ui.session.ActiveBrewSessionPresentationMapper
+import com.adsamcik.starlitcoffee.testutil.FakeBrewLogDao
+import com.adsamcik.starlitcoffee.testutil.FakeCoffeeBagDao
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,13 +30,21 @@ import org.junit.Test
 class BrewSessionCoordinatorTest {
 
     @Test
-    fun `tea steep survives reopening and its reminder produces no coffee log`() = runTest {
+    fun `a resumed tea timer records one brew with its original temperature and steep time`() = runTest {
         val dao = FakeActiveBrewSessionDao()
-        val handler = RecordingEffectHandler(dao, SessionEffectDelivery.Delivered)
+        val logDao = FakeBrewLogDao()
         var elapsedMillis = 0L
+        val finalizer = BrewSessionFinalizer(TransactionRunner.Direct, ActiveBrewSessionRepository(dao), logDao,
+            FakeCoffeeBagDao(), nowWallClockMillis = { 1_000L + elapsedMillis })
+        val handler = RecordingEffectHandler(dao, SessionEffectDelivery.Delivered, finalizer)
         val coordinator = coordinator(dao, handler) { elapsedMillis }
         val request = TeaSessionStartFactory.create(TeaPreset.GREEN, steepSeconds = 150)
-        coordinator.createOrResume(request, startImmediately = true)
+        val legacy = SessionRuntimeState.create(request.sessionId, request.stagePlan).copy(
+            physicalClock = requireNotNull(request.physicalClock).copy(timerOnly = true),
+        )
+        val started = SessionReducer.reduce(legacy, SessionEvent.Start(), SessionClockReading(100L, 1_000L)).state
+        dao.insert(ActiveBrewSessionEntityMapper.create(request.recipe, started, request.executionContext, 1_000L))
+        coordinator.loadAndDrain(request.sessionId)
 
         val alarm = handler.delivered.filterIsInstance<PendingSessionEffect.ScheduleTimerDeadline>().single()
         assertEquals(151_000L, alarm.dueAtWallClockMillis)
@@ -47,9 +63,25 @@ class BrewSessionCoordinatorTest {
                 alarm.dueAtWallClockMillis, SessionEventId("tea-deadline-$delivery"))
         }
         assertEquals(1, handler.delivered.filterIsInstance<PendingSessionEffect.TimerAlert>().size)
-        val finished = coordinator.dispatch(request.sessionId, SessionEvent.Finish()) as BrewSessionOperationResult.Active
-        assertEquals(BrewSessionStatus.COMPLETED, finished.session.runtime.status)
-        assertTrue(handler.delivered.none { it is PendingSessionEffect.FinalizeBrewLog })
+        assertTrue(logDao.getAll().first().isEmpty())
+
+        elapsedMillis = 185_000L
+        repeat(2) {
+            val finished = coordinator.dispatch(request.sessionId, SessionEvent.Finish()) as BrewSessionOperationResult.Active
+            assertEquals(BrewSessionStatus.COMPLETED, finished.session.runtime.status)
+        }
+        val log = logDao.getAll().first().single()
+        assertEquals(TeaPreset.GREEN.sessionLabel, log.method)
+        val tea = requireNotNull(log.teaDetails())
+        assertEquals(80, tea.temperatureC)
+        assertEquals(150, tea.steepSeconds)
+        assertEquals(null, log.coffeeBagId)
+        assertEquals(log.id, dao.current(request.sessionId.value)?.completedLogId)
+
+        val cancelled = TeaSessionStartFactory.create(TeaPreset.BLACK, steepSeconds = 240)
+        coordinator.createOrResume(cancelled, startImmediately = true)
+        coordinator.dispatch(cancelled.sessionId, SessionEvent.Cancel())
+        assertEquals(listOf(log), logDao.getAll().first())
     }
 
     @Test
@@ -165,6 +197,7 @@ class BrewSessionCoordinatorTest {
     private class RecordingEffectHandler(
         private val dao: FakeActiveBrewSessionDao,
         private val delivery: SessionEffectDelivery,
+        private val finalizer: BrewSessionFinalizer? = null,
     ) : BrewSessionEffectHandler {
         val delivered = mutableListOf<PendingSessionEffect>()
 
@@ -181,6 +214,7 @@ class BrewSessionCoordinatorTest {
             assertTrue(restored.value.runtime.pendingEffects.any { it.effectId == effect.effectId })
             dao.operations += "deliver:${persisted.revision}"
             delivered += effect
+            if (effect is PendingSessionEffect.FinalizeBrewLog && finalizer != null) return finalizer.deliver(effect, session)
             return delivery
         }
     }

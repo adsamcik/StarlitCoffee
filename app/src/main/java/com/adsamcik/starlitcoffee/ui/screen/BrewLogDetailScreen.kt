@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adsamcik.starlitcoffee.R
+import com.adsamcik.starlitcoffee.data.brewing.teaDetails
 import com.adsamcik.starlitcoffee.data.brewing.BrewLogMeasurementContextResolver
 import com.adsamcik.starlitcoffee.data.db.entity.BrewLogEntity
 import com.adsamcik.starlitcoffee.data.model.BrewMethod
@@ -66,6 +67,7 @@ import com.adsamcik.starlitcoffee.ui.component.shareBrewCard
 import com.adsamcik.starlitcoffee.ui.util.displayNameRes
 import com.adsamcik.starlitcoffee.ui.util.emoji
 import com.adsamcik.starlitcoffee.ui.util.localizedDisplayName
+import com.adsamcik.starlitcoffee.ui.util.localizedBrewMethodLabel
 import com.adsamcik.starlitcoffee.ui.component.FlavorTagPicker
 import com.adsamcik.starlitcoffee.ui.component.BrewRatingRow
 import com.adsamcik.starlitcoffee.domain.BeverageOutputEstimator
@@ -481,10 +483,10 @@ fun BrewLogDetailScreen(
         ) {
             // --- Brew Info ---
             val decafSuffix = stringResource(R.string.label_decaf_suffix)
+            val tea = remember(entity) { entity.teaDetails() }
             val method = runCatching { BrewMethod.valueOf(entity.method) }.getOrNull()
-            val methodLabel = method
-                ?.localizedDisplayName()
-                ?: entity.method
+            val methodLabel = if (tea != null) localizedBrewMethodLabel(entity.method) else
+                method?.localizedDisplayName() ?: entity.method
             Text(
                 text = buildString {
                     append(methodLabel)
@@ -502,141 +504,154 @@ fun BrewLogDetailScreen(
                 modifier = Modifier.padding(start = 8.dp, bottom = 16.dp),
             )
 
-            val directBeverageYield = BrewLogMeasurementContextResolver
-                .isDirectBeverageYield(entity)
-            val unsupportedLegacyEstimate = method != null &&
-                BeverageOutputEstimator.modelFor(method) == null &&
-                !directBeverageYield
-            val displayedBeverageOutputG = when {
-                directBeverageYield -> entity.expectedBeverageOutputG ?: entity.waterG
-                unsupportedLegacyEstimate -> null
-                else -> entity.expectedBeverageOutputG
-            }
-            BrewQuantitySummary(
-                estimatedCoffeeDoseG = measurementContext?.plannedCoffeeG ?: entity.doseG,
-                estimatedWaterInputG = if (directBeverageYield) {
-                    null
-                } else {
-                    measurementContext?.plannedWaterInputG ?: entity.waterG.takeIf { it > 0f }
-                },
-                estimatedBeverageOutputG = displayedBeverageOutputG,
-                measuredWaterInputG = entity.measuredWaterInputG.takeIf { measurementContext != null },
-                measuredBeverageOutputG = entity.measuredBeverageOutputG.takeIf {
-                    measurementContext != null
-                },
-                measurementsEnabled = !isUpdatingMeasurements && !isDeleting,
-                beverageOutputIsEstimate = !directBeverageYield,
-                onEditMeasurements = measurementContext?.let {
-                    {
-                        measurementSaveError = null
-                        showMeasurementsSheet = true
+            if (tea != null) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    tea.temperatureC?.let {
+                        DetailRow(stringResource(R.string.label_temperature), formatNumber(it.toDouble()))
                     }
-                },
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-            entity.reviewedRecipe()?.quantities?.brewWaterInputMl?.let { ml ->
-                Text("${stringResource(R.string.label_water)}: ${formatNumber(ml)} mL",
-                    style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(8.dp))
-            }
-
-            ElevatedCard(
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.label_coffee_bag),
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
-                    )
-                    CoffeeBagSelector(
-                        bags = bags,
-                        selectedBag = bags.find { it.id == entity.coffeeBagId },
-                        onSelectBag = { bagId ->
-                            if (isUpdatingBag) return@CoffeeBagSelector
-                            isUpdatingBag = true
-                            scope.launch {
-                                runBrewLogMutation(
-                                    action = {
-                                        check(brewViewModel.updateBrewLogBagAndWait(entity.id, bagId))
-                                        log = entity.copy(coffeeBagId = bagId)
-                                    },
-                                    onFailure = { error ->
-                                        Tracebox.log.error(
-                                            error,
-                                            BrewLogDetailScreenTraceboxTemplates.FAILED_TO_UPDATE_BREW_LOG_COFFEE_BAG,
-                                        )
-                                        Toast.makeText(
-                                            context,
-                                            R.string.msg_could_not_save_changes,
-                                            Toast.LENGTH_LONG,
-                                        ).show()
-                                    },
-                                    onFinished = { isUpdatingBag = false },
-                                )
-                            }
-                        },
-                        onClearBag = {
-                            if (isUpdatingBag) return@CoffeeBagSelector
-                            isUpdatingBag = true
-                            scope.launch {
-                                runBrewLogMutation(
-                                    action = {
-                                        check(brewViewModel.updateBrewLogBagAndWait(entity.id, null))
-                                        log = entity.copy(coffeeBagId = null)
-                                    },
-                                    onFailure = { error ->
-                                        Tracebox.log.error(error, BrewLogDetailScreenTraceboxTemplates.FAILED_TO_CLEAR_BREW_LOG_COFFEE_BAG)
-                                        Toast.makeText(
-                                            context,
-                                            R.string.msg_could_not_save_changes,
-                                            Toast.LENGTH_LONG,
-                                        ).show()
-                                    },
-                                    onFinished = { isUpdatingBag = false },
-                                )
-                            }
-                        },
-                    )
-
-                    if (entity.brewTimeSeconds != null && entity.brewTimeSeconds > 0) {
-                        val min = entity.brewTimeSeconds / 60
-                        val sec = entity.brewTimeSeconds % 60
-                        DetailRow(stringResource(R.string.label_brew_time), "%d:%02d".format(min, sec))
+                    tea.steepSeconds?.let {
+                        DetailRow(stringResource(R.string.tea_steep_time), brewHeroDuration(it * 1_000L))
                     }
-
-                    if (entity.isDecaf) {
-                        DetailRow(stringResource(R.string.label_coffee_type), stringResource(R.string.label_decaf))
-                    }
-
-                    if (entity.grindSetting != null) {
-                        DetailRow(stringResource(R.string.label_grind), entity.grindSetting)
-                    }
-
-                    if (entity.filterType != null) {
-                        val filterDisplayName = FilterType.entries
-                            .find { it.name == entity.filterType }?.localizedDisplayName()
-                            ?: entity.filterType
-                        DetailRow(stringResource(R.string.label_filter), filterDisplayName)
-                    }
-
-                    if (entity.tasteFeedback != null) {
-                        val feedback = try {
-                            TasteFeedbackModel.valueOf(entity.tasteFeedback)
-                        } catch (e: Exception) {
-                            Tracebox.log.error(e, BrewLogDetailScreenTraceboxTemplates.FAILED_TO_PARSE_TASTE_FEEDBACK)
-                            null
+                }
+            } else {
+                val directBeverageYield = BrewLogMeasurementContextResolver
+                    .isDirectBeverageYield(entity)
+                val unsupportedLegacyEstimate = method != null &&
+                    BeverageOutputEstimator.modelFor(method) == null &&
+                    !directBeverageYield
+                val displayedBeverageOutputG = when {
+                    directBeverageYield -> entity.expectedBeverageOutputG ?: entity.waterG
+                    unsupportedLegacyEstimate -> null
+                    else -> entity.expectedBeverageOutputG
+                }
+                BrewQuantitySummary(
+                    estimatedCoffeeDoseG = measurementContext?.plannedCoffeeG ?: entity.doseG,
+                    estimatedWaterInputG = if (directBeverageYield) {
+                        null
+                    } else {
+                        measurementContext?.plannedWaterInputG ?: entity.waterG.takeIf { it > 0f }
+                    },
+                    estimatedBeverageOutputG = displayedBeverageOutputG,
+                    measuredWaterInputG = entity.measuredWaterInputG.takeIf { measurementContext != null },
+                    measuredBeverageOutputG = entity.measuredBeverageOutputG.takeIf {
+                        measurementContext != null
+                    },
+                    measurementsEnabled = !isUpdatingMeasurements && !isDeleting,
+                    beverageOutputIsEstimate = !directBeverageYield,
+                    onEditMeasurements = measurementContext?.let {
+                        {
+                            measurementSaveError = null
+                            showMeasurementsSheet = true
                         }
-                        if (feedback != null) {
-                            DetailRow(stringResource(R.string.label_taste), "${feedback.emoji()} ${stringResource(feedback.displayNameRes())}")
+                    },
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+                entity.reviewedRecipe()?.quantities?.brewWaterInputMl?.let { ml ->
+                    Text("${stringResource(R.string.label_water)}: ${formatNumber(ml)} mL",
+                        style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(8.dp))
+                }
+
+                ElevatedCard(
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.label_coffee_bag),
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                        )
+                        CoffeeBagSelector(
+                            bags = bags,
+                            selectedBag = bags.find { it.id == entity.coffeeBagId },
+                            onSelectBag = { bagId ->
+                                if (isUpdatingBag) return@CoffeeBagSelector
+                                isUpdatingBag = true
+                                scope.launch {
+                                    runBrewLogMutation(
+                                        action = {
+                                            check(brewViewModel.updateBrewLogBagAndWait(entity.id, bagId))
+                                            log = entity.copy(coffeeBagId = bagId)
+                                        },
+                                        onFailure = { error ->
+                                            Tracebox.log.error(
+                                                error,
+                                                BrewLogDetailScreenTraceboxTemplates.FAILED_TO_UPDATE_BREW_LOG_COFFEE_BAG,
+                                            )
+                                            Toast.makeText(
+                                                context,
+                                                R.string.msg_could_not_save_changes,
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                        },
+                                        onFinished = { isUpdatingBag = false },
+                                    )
+                                }
+                            },
+                            onClearBag = {
+                                if (isUpdatingBag) return@CoffeeBagSelector
+                                isUpdatingBag = true
+                                scope.launch {
+                                    runBrewLogMutation(
+                                        action = {
+                                            check(brewViewModel.updateBrewLogBagAndWait(entity.id, null))
+                                            log = entity.copy(coffeeBagId = null)
+                                        },
+                                        onFailure = { error ->
+                                            Tracebox.log.error(error, BrewLogDetailScreenTraceboxTemplates.FAILED_TO_CLEAR_BREW_LOG_COFFEE_BAG)
+                                            Toast.makeText(
+                                                context,
+                                                R.string.msg_could_not_save_changes,
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                        },
+                                        onFinished = { isUpdatingBag = false },
+                                    )
+                                }
+                            },
+                        )
+
+                        if (entity.brewTimeSeconds != null && entity.brewTimeSeconds > 0) {
+                            val min = entity.brewTimeSeconds / 60
+                            val sec = entity.brewTimeSeconds % 60
+                            DetailRow(stringResource(R.string.label_brew_time), "%d:%02d".format(min, sec))
+                        }
+
+                        if (entity.isDecaf) {
+                            DetailRow(stringResource(R.string.label_coffee_type), stringResource(R.string.label_decaf))
+                        }
+
+                        if (entity.grindSetting != null) {
+                            DetailRow(stringResource(R.string.label_grind), entity.grindSetting)
+                        }
+
+                        if (entity.filterType != null) {
+                            val filterDisplayName = FilterType.entries
+                                .find { it.name == entity.filterType }?.localizedDisplayName()
+                                ?: entity.filterType
+                            DetailRow(stringResource(R.string.label_filter), filterDisplayName)
+                        }
+
+                        if (entity.tasteFeedback != null) {
+                            val feedback = try {
+                                TasteFeedbackModel.valueOf(entity.tasteFeedback)
+                            } catch (e: Exception) {
+                                Tracebox.log.error(e, BrewLogDetailScreenTraceboxTemplates.FAILED_TO_PARSE_TASTE_FEEDBACK)
+                                null
+                            }
+                            if (feedback != null) {
+                                DetailRow(stringResource(R.string.label_taste), "${feedback.emoji()} ${stringResource(feedback.displayNameRes())}")
+                            }
                         }
                     }
                 }
+
             }
 
             Spacer(modifier = Modifier.height(24.dp))

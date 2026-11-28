@@ -76,6 +76,7 @@ import com.adsamcik.starlitcoffee.domain.pickWeightedBloomSpritesheetId
 import com.adsamcik.starlitcoffee.domain.brewing.TeaPreset
 import com.adsamcik.starlitcoffee.domain.brewing.session.BrewSessionStatus
 import com.adsamcik.starlitcoffee.domain.brewing.session.BrewStageAction
+import com.adsamcik.starlitcoffee.domain.brewing.session.PendingSessionEffect
 import com.adsamcik.starlitcoffee.ui.util.labelResource
 import com.adsamcik.starlitcoffee.domain.brewing.session.SessionEvent
 import com.adsamcik.starlitcoffee.domain.brewing.session.SessionEventId
@@ -316,8 +317,13 @@ fun BrewSessionScreen(
             delay(DISPLAY_REFRESH_MILLIS)
         }
     }
+    val teaFinished = tea != null && status == BrewSessionStatus.COMPLETED
+    val teaLogPending = teaFinished && availablePresentation?.isTimerOnly == false && entity?.completedLogId == null
     LaunchedEffect(status) {
-        if (status == BrewSessionStatus.CANCELLED || (tea != null && status == BrewSessionStatus.COMPLETED)) onBack()
+        if (status == BrewSessionStatus.CANCELLED) onBack()
+    }
+    LaunchedEffect(teaFinished, teaLogPending, isLifecycleResumed) {
+        if (teaFinished && !teaLogPending && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) onBack()
     }
 
     val dispatch: (SessionEvent) -> Unit = { event ->
@@ -325,9 +331,12 @@ fun BrewSessionScreen(
             dispatching = true
             scope.launch {
                 try {
-                    when (onDispatch(event)) {
-                        is BrewSessionOperationResult.Active,
-                        is BrewSessionOperationResult.PendingEffect -> actionFailureMessageResId = null
+                    when (val result = onDispatch(event)) {
+                        is BrewSessionOperationResult.Active -> actionFailureMessageResId = null
+                        is BrewSessionOperationResult.PendingEffect -> actionFailureMessageResId =
+                            R.string.msg_could_not_save_changes.takeIf {
+                                tea != null && result.effect is PendingSessionEffect.FinalizeBrewLog
+                            }
 
                         is BrewSessionOperationResult.NotFound -> {
                             actionFailureMessageResId = R.string.msg_brew_session_not_found
@@ -434,7 +443,14 @@ fun BrewSessionScreen(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
                                     .semantics { liveRegion = LiveRegionMode.Assertive })
                         }
-                        if (tea != null && availablePresentation != null) {
+                        if (teaLogPending) {
+                            CenteredBrewActions(
+                                primaryLabel = stringResource(R.string.action_save),
+                                onPrimary = { dispatch(SessionEvent.Reconcile()) },
+                                enabled = !dispatching,
+                                backgroundBrews = backgroundBrews,
+                            )
+                        } else if (tea != null && availablePresentation != null) {
                             val teaAction = when {
                                 availablePresentation.actions.canStart -> BrewSessionPrimaryAction.START
                                 availablePresentation.userTimerRemainingMillis == 0L && availablePresentation.actions.canFinish ->
@@ -500,7 +516,11 @@ fun BrewSessionScreen(
                         onBack = onBack,
                     )
 
-                    is ActiveBrewSessionPresentation.Available -> if (tea != null) {
+                    is ActiveBrewSessionPresentation.Available -> if (teaFinished) {
+                        CenteredBrewBody(Modifier.fillMaxSize().padding(innerPadding)) {
+                            if (teaLogPending && dispatching) Text(stringResource(R.string.msg_brew_session_finishing))
+                        }
+                    } else if (tea != null) {
                         TeaSteepContent(presentation, vibrationTheme, Modifier.fillMaxSize().padding(innerPadding))
                     } else BrewSessionContent(
                         presentation = presentation,

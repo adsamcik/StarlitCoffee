@@ -36,7 +36,7 @@ internal object TeaSessionStartFactory {
         return BrewSessionStartRequest(
             sessionId = SessionId(UUID.randomUUID().toString()),
             recipe = BrewRecipeSnapshotV1(
-                methodFamilyId = "tea",
+                methodFamilyId = TeaPreset.METHOD_FAMILY_ID,
                 brewerProfileId = PROFILE,
                 equipment = EquipmentConfigurationSnapshotV1(PROFILE),
                 quantities = BrewQuantitiesSnapshotV1(dryCoffeeDoseG = 0.0, brewWaterInputMl = TeaPreset.WATER_ML.toDouble()),
@@ -54,7 +54,6 @@ internal object TeaSessionStartFactory {
                 startStageId = stageInstanceId,
                 endStageId = stageInstanceId,
                 reminderDurationMillis = steepSeconds * 1_000L,
-                timerOnly = true,
             ),
         )
     }

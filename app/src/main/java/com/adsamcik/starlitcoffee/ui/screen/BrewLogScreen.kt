@@ -53,6 +53,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.adsamcik.starlitcoffee.R
+import com.adsamcik.starlitcoffee.data.brewing.TeaBrewLogDetails
+import com.adsamcik.starlitcoffee.data.brewing.isTeaBrew
+import com.adsamcik.starlitcoffee.data.brewing.teaDetails
 import com.adsamcik.starlitcoffee.data.db.entity.BrewLogEntity
 import com.adsamcik.starlitcoffee.data.db.entity.FlavorTagEntity
 import com.adsamcik.starlitcoffee.data.model.BrewMethod
@@ -74,6 +77,7 @@ import com.adsamcik.starlitcoffee.ui.component.EquipmentVisual
 import com.adsamcik.starlitcoffee.ui.util.emoji
 import com.adsamcik.starlitcoffee.ui.util.displayNameRes
 import com.adsamcik.starlitcoffee.ui.util.localizedDisplayName
+import com.adsamcik.starlitcoffee.ui.util.localizedBrewMethodLabel
 import com.adsamcik.starlitcoffee.viewmodel.BrewViewModel
 import com.adsamcik.starlitcoffee.viewmodel.BrewLogFeedbackViewModel
 import com.adsamcik.starlitcoffee.viewmodel.BrewLogFeedbackViewModelFactory
@@ -149,8 +153,8 @@ fun BrewLogScreen(
     val decafCounts = remember(logs) {
         mapOf(
             DecafFilter.ALL to logs.size,
-            DecafFilter.REGULAR to logs.count { !it.isDecaf },
-            DecafFilter.DECAF to logs.count { it.isDecaf },
+            DecafFilter.REGULAR to logs.count { !it.isTeaBrew && !it.isDecaf },
+            DecafFilter.DECAF to logs.count { !it.isTeaBrew && it.isDecaf },
         )
     }
     val effectiveDecafFilter = normalizeBrewLogDecafFilter(
@@ -161,7 +165,8 @@ fun BrewLogScreen(
     val showDecafFilter = (decafCounts[DecafFilter.DECAF] ?: 0) > 0 &&
         (decafCounts[DecafFilter.REGULAR] ?: 0) > 0
     val filteredLogs = remember(logs, effectiveDecafFilter) {
-        logs.filter { effectiveDecafFilter.matches(it.isDecaf) }
+        if (effectiveDecafFilter == DecafFilter.ALL) logs
+        else logs.filter { !it.isTeaBrew && effectiveDecafFilter.matches(it.isDecaf) }
     }
 
     var selectedLogId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -375,11 +380,13 @@ private fun BrewLogCard(
     val rating = log.rating
     val isUnrated = rating == null
     val accent = ratingAccent(rating)
+    val tea = remember(log) { log.teaDetails() }
     val brewMethod = remember(log.method) {
         runCatching { BrewMethod.valueOf(log.method) }.getOrNull()
     }
-    val methodLabel = brewMethod?.localizedDisplayName()
-        ?: log.method.lowercase().replaceFirstChar { it.uppercase() }
+    val methodLabel = if (tea != null) localizedBrewMethodLabel(log.method) else
+        brewMethod?.localizedDisplayName() ?: log.method.lowercase().replaceFirstChar { it.uppercase() }
+    val visual = if (tea != null) EquipmentVisual(R.drawable.vessel_icon_mug) else brewMethod?.let { EquipmentVisual.method(it) }
 
     SwipeToDismissCard(onDismiss = onDelete) {
         ElevatedCard(
@@ -416,7 +423,7 @@ private fun BrewLogCard(
             ) {
                 BrewLogCardHeader(
                     methodLabel = methodLabel,
-                    methodIcon = brewMethod,
+                    visual = visual,
                     accent = accent,
                     bagName = bagName,
                     dateText = dateFormat.format(Date(log.createdAt)),
@@ -424,7 +431,7 @@ private fun BrewLogCard(
                     feedbackEmoji = feedbackEmoji,
                 )
 
-                BrewLogStatsRow(log = log)
+                BrewLogStatsRow(log = log, tea = tea)
 
                 AnimatedVisibility(
                     visible = isUnrated,
@@ -481,7 +488,7 @@ private fun BrewLogCard(
 @Composable
 private fun BrewLogCardHeader(
     methodLabel: String,
-    methodIcon: BrewMethod?,
+    visual: EquipmentVisual?,
     accent: RatingAccent,
     bagName: String?,
     dateText: String,
@@ -493,7 +500,7 @@ private fun BrewLogCardHeader(
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        MethodAvatar(method = methodIcon, accent = accent)
+        MethodAvatar(visual, accent)
 
         Column(
             modifier = Modifier.weight(1f),
@@ -545,11 +552,21 @@ private fun BrewLogCardHeader(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BrewLogStatsRow(log: BrewLogEntity) {
+private fun BrewLogStatsRow(log: BrewLogEntity, tea: TeaBrewLogDetails?) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (tea != null) {
+            tea.temperatureC?.let {
+                InsightChip(stringResource(R.string.format_exact_recipe_temperature, formatNumber(it.toDouble())),
+                    emphasis = ChipEmphasis.NEUTRAL)
+            }
+            tea.steepSeconds?.let {
+                InsightChip(brewHeroDuration(it * 1_000L), emphasis = ChipEmphasis.NEUTRAL)
+            }
+            return@FlowRow
+        }
         InsightChip(
             label = log.reviewedRecipe()?.let { reviewedBrewLogQuantityLabel(it) } ?: stringResource(
                 R.string.format_dose_water_ratio,
@@ -575,7 +592,7 @@ private fun BrewLogStatsRow(log: BrewLogEntity) {
 }
 
 @Composable
-private fun MethodAvatar(method: BrewMethod?, accent: RatingAccent) {
+private fun MethodAvatar(visual: EquipmentVisual?, accent: RatingAccent) {
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = accent.container,
@@ -583,7 +600,7 @@ private fun MethodAvatar(method: BrewMethod?, accent: RatingAccent) {
         modifier = Modifier.size(48.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            if (method != null) EquipmentIcon(EquipmentVisual.method(method), Modifier.size(24.dp))
+            if (visual != null) EquipmentIcon(visual, Modifier.size(24.dp))
             else Icon(Icons.Filled.History, null, Modifier.size(24.dp))
         }
     }

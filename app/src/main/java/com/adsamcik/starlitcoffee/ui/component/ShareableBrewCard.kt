@@ -25,9 +25,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.adsamcik.starlitcoffee.R
+import com.adsamcik.starlitcoffee.data.brewing.teaDetails
 import com.adsamcik.starlitcoffee.data.db.entity.BrewLogEntity
 import com.adsamcik.starlitcoffee.data.model.BrewRating
 import com.adsamcik.starlitcoffee.ui.util.labelRes
+import com.adsamcik.starlitcoffee.ui.util.localizedBrewMethodLabel
 import com.adsamcik.starlitcoffee.ui.screen.reviewedRecipe
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -197,8 +199,9 @@ fun shareBrewCard(
     bagName: String?,
     flavorTags: List<String>,
 ) {
-    val reviewedRecipe = brew.reviewedRecipe()
-    val methodName = reviewedRecipe?.reviewedGuide?.methodName ?: brew.method.lowercase().replaceFirstChar { it.uppercase() }
+    val tea = brew.teaDetails()
+    val methodName = if (tea != null) context.localizedBrewMethodLabel(brew.method) else
+        brew.reviewedRecipe()?.reviewedGuide?.methodName ?: brew.method.lowercase().replaceFirstChar { it.uppercase() }
     val dateFormat = SimpleDateFormat("MMM d, yyyy", Locale.getDefault())
     val dateStr = dateFormat.format(Date(brew.createdAt))
     val brewRating = BrewRating.fromStoredValue(brew.rating)
@@ -215,7 +218,14 @@ fun shareBrewCard(
         if (bagName != null) append(" · $bagName")
         appendLine()
         appendLine()
-        append(brewShareQuantities(brew))
+        if (tea != null) {
+            val temperature = tea.temperatureC?.let { context.getString(R.string.format_exact_recipe_temperature, it.toString()) }
+            val steep = tea.steepSeconds?.let {
+                val time = context.getString(R.string.format_brew_activity_minutes, it / 60, it % 60)
+                "${context.getString(R.string.tea_steep_time)} $time"
+            }
+            append(listOfNotNull(temperature, steep).joinToString(" · "))
+        } else append(brewShareQuantities(brew))
         if (filterLabel != null) append("  🔽 $filterLabel")
         appendLine()
         if (brewRating != null) {
