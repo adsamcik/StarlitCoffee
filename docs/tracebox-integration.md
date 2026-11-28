@@ -1,6 +1,6 @@
 # Tracebox integration
 
-Starlit Coffee uses Tracebox `0.1.0-alpha.7` as its single production logging
+Starlit Coffee uses Tracebox `0.1.0-alpha.9` as its single production logging
 and failure-diagnostics backend. The app opts into the managed runtime, native
 capture, and reusable Compose diagnostics UI.
 
@@ -60,9 +60,11 @@ telemetry is retained only by Tracebox.
 Settings → Support & privacy → Diagnostics opens the embedded Tracebox screen.
 The default path is one reviewed Android share action. Before any package can
 leave the device, Tracebox finalizes the exact deterministic bytes and shows its
-disclosure for approval. Users can also save an approved package locally,
-delete all Tracebox data, or expand advanced runtime controls. Starlit Coffee
-does not configure an uploader, endpoint, retry worker, or automatic transport.
+disclosure for approval. Android Files can save the approved bytes even if
+Android recreates the screen while the picker is open. Receiving apps can query
+the attachment name and byte size. Users can also delete all Tracebox data or
+expand advanced runtime controls. Starlit Coffee does not configure an uploader,
+endpoint, retry worker, or automatic transport.
 
 ## Build contract
 

@@ -23,7 +23,7 @@ espresso = "3.7.0"
 serializationJson = "1.11.0"
 detekt = "1.23.8"
 mindlayer = "1.0.0-alpha.10"
-tracebox = "0.1.0-alpha.8"
+tracebox = "0.1.0-alpha.9"
 desugarJdkLibsNio = "2.1.5"
 
 [libraries]
