@@ -38,6 +38,9 @@ internal class BagLabelGrounding(
     private val printedFarms = ocrCandidates.filter {
         it.fieldName == "farm" && it.sourceType == BagFieldSourceType.OCR && !it.supportingText.isNullOrBlank()
     }.map { words(it.value) }.filter(String::isNotEmpty).toSet()
+    private val printedDates = ocrCandidates.filter {
+        it.fieldName in dateFields && it.sourceType == BagFieldSourceType.OCR && !it.supportingText.isNullOrBlank()
+    }
     private val decafReading by lazy {
         readings.firstOrNull { CoffeeMetadataNormalizer.containsDecafMarker(it.text) && !it.words.containsWords("not decaf") }
     }
@@ -212,8 +215,15 @@ internal class BagLabelGrounding(
             }
 
     private fun groundDate(candidate: BagFieldCandidate): BagFieldCandidate? {
-        val date = DateParser.parse(candidate.value)
+        val date = DateParser.parseExact(candidate.value)
         val candidateWords = words(candidate.value)
+        // Prefer the OCR pair with geometry. Repeating it from flattened OCR adds
+        // no evidence and can reuse a date that belongs to a different role.
+        val alreadyGrounded = printedDates.any { printed ->
+            printed.fieldName == candidate.fieldName || words(printed.value) == candidateWords ||
+                date != null && DateParser.parseExact(printed.value) == date
+        }
+        if (alreadyGrounded) return null
         val labels = if (candidate.fieldName == "roastDate") roastDateLabels else expiryDateLabels
         val otherLabels = if (candidate.fieldName == "roastDate") expiryDateLabels else roastDateLabels
         val splitDates = lines.flatMap { photo ->
@@ -265,6 +275,7 @@ internal class BagLabelGrounding(
 
     companion object {
         private val nonWords = Regex("[^\\p{L}\\p{M}\\p{N}]+")
+        private val dateFields = setOf("roastDate", "expiryDate")
         val IDENTITY_FIELDS = setOf("name", "roaster")
         val PASS_SENSITIVE_FIELDS = IDENTITY_FIELDS + setOf("roastLevel", "roastDate", "expiryDate", "isDecaf")
         private val productLabels = setOf("name", "coffee name", "product", "product name", "blend", "blend name")

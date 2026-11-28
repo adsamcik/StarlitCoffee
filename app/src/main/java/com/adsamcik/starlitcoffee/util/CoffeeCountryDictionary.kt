@@ -62,7 +62,9 @@ object CoffeeCountryDictionaries {
             farm = listOf("Farma", "Plantáž", "Statek", "Producent", "Pěstitel"),
             weight = listOf("Hmotnost", "Čistá hmotnost", "Obsah"),
             roastDate = listOf("Datum pražení", "Praženo", "Upražili jsme", "Upraženo", "Praženo dne"),
-            expiryDate = listOf("Spotřebujte do", "Nejlépe do", "Datum minimální trvanlivosti", "Minimální trvanlivost"),
+            expiryDate = listOf(
+                "Spotřebujte do", "Nejlépe do", "Datum minimální trvanlivosti", "Minimální trvanlivost do", "Minimální trvanlivost",
+            ),
         ),
     )
 

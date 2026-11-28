@@ -122,6 +122,34 @@ class BagLabelGroundingTest {
     }
 
     @Test
+    fun `localized OCR date pairs take precedence over the model and flattened OCR order`() {
+        val roast = field("roastDate", "05.03.26", "Datum pražení\n05.03.26")
+            .copy(sourceType = BagFieldSourceType.OCR, previewUri = "front", side = BagCaptureSide.FRONT)
+        val expiry = field("expiryDate", "05.09.26", "Minimální trvanlivost do\n05.09.26")
+            .copy(sourceType = BagFieldSourceType.OCR, previewUri = "front", side = BagCaptureSide.FRONT)
+        val flattened = "Datum pražení\n05.09.26\n05.03.26"
+        val grounding = label(flattened, ocrCandidates = listOf(roast, expiry))
+        val copied = listOf(field("roastDate", "2026-09-05"), field("expiryDate", "2026-03-05"))
+
+        assertTrue(grounding.textCandidates(copied).isEmpty())
+        assertTrue(grounding.visionCandidates(copied, "front").isEmpty())
+        assertTrue(label(flattened, ocrCandidates = listOf(expiry)).textCandidates(copied.take(1)).isEmpty())
+        assertTrue(grounding.textCandidates(listOf(field("roastDate", "2026-03-05"))).isEmpty())
+    }
+
+    @Test
+    fun `month-only labels do not ground a fabricated day`() {
+        val candidate = field("expiryDate", "2026-08")
+        assertEquals("Best before: 2026-08", label("Best before: 2026-08")
+            .textCandidates(listOf(candidate)).single().supportingText)
+
+        val printedMonth = field("expiryDate", "August 2026", "Best before: August 2026")
+            .copy(sourceType = BagFieldSourceType.OCR)
+        assertTrue(label("Best before: August 2026", ocrCandidates = listOf(printedMonth))
+            .textCandidates(listOf(candidate.copy(value = "2026-08-01"))).isEmpty())
+    }
+
+    @Test
     fun `local roast labels keep their printed style`() {
         assertEquals("Espresso", label("ROESTUNG: Espresso").printedRoast?.value)
         assertEquals("Filter", label("TORRÉFACTION: Filtre").printedRoast?.value)

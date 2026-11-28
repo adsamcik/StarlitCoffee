@@ -48,6 +48,41 @@ class BagOcrDraftFieldsTest {
     }
 
     @Test
+    fun `split date columns keep their own values even when OCR returns them in the wrong order`() {
+        val fields = BagOcrDraftFields.read(listOf(
+            line("Datum praženi", 10, 70, 36),
+            line("05.09.26", 126, 73, 25),
+            line("minimalni trvanlivost do", 92, 58, 60),
+            line("05.03.26", 12, 82, 25),
+        )).associateBy { it.field }
+
+        assertEquals("05.03.26", fields.getValue("roastDate").value)
+        assertEquals("Datum praženi\n05.03.26", fields.getValue("roastDate").source.text)
+        assertEquals("05.09.26", fields.getValue("expiryDate").value)
+    }
+
+    @Test
+    fun `one nearby date cannot satisfy two captions`() {
+        val fields = BagOcrDraftFields.read(listOf(
+            line("ROAST DATE", 8, 12, 31),
+            line("BEST BEFORE", 49, 12, 35),
+            line("2027-01-06", 90, 12, 31),
+        )).associate { it.field to it.value }
+
+        assertEquals(mapOf("expiryDate" to "2027-01-06"), fields)
+    }
+
+    @Test
+    fun `wide tables pair dates on a clear row but cannot read past another label`() {
+        val caption = line("ROAST DATE", 20, 12, 80, height = 18).copy(imageWidthPx = 800)
+        val date = line("2026-10-06", 230, 12, 80, height = 18).copy(imageWidthPx = 800)
+        val packing = line("PACKED ON", 146, 12, 70, height = 18).copy(imageWidthPx = 800)
+
+        assertEquals("2026-10-06", BagOcrDraftFields.read(listOf(caption, date)).single().value)
+        assertTrue(BagOcrDraftFields.read(listOf(caption, date, packing)).isEmpty())
+    }
+
+    @Test
     fun `leaves role ambiguous text and conflicting readings unset`() {
         val fields = BagOcrDraftFields.read(listOf(
             line("ATLAS", 35, 5, 24),
@@ -124,6 +159,38 @@ class BagOcrDraftFieldsTest {
         assertNull(BagOcrDraftFields.readUncaptionedName(lines - weight))
         assertNull(BagOcrDraftFields.readUncaptionedName(lines - title))
         assertNull(BagOcrDraftFields.readUncaptionedName(emptyList()))
+    }
+
+    @Test
+    fun `finds a retail title above a decaf declaration and country in the same column`() {
+        val title = line("Hill Garden -", 51, 19, 59, height = 12)
+        val decaf = line("BEZKOFEINOVÁ KÁVA", 50, 34, 76)
+        val lines = listOf(
+            line("DECAF", 1, 3, 27, height = 20), title, decaf, line("ETIOPIE", 52, 48, 33),
+            line("Datum pražení: 3.3.2026", 53, 70, 86), line("Hmotnost: 250 g", 54, 86, 61),
+        )
+
+        assertEquals(BagOcrDraftFields.Reading("name", "Hill Garden", title), BagOcrDraftFields.readUncaptionedName(lines))
+        assertNull(BagOcrDraftFields.readUncaptionedName(lines - decaf))
+        assertNull(BagOcrDraftFields.readUncaptionedName(lines - title))
+
+        val brandOnly = listOf(
+            title.copy(text = "Acme Coffee"), decaf, line("Colombia", 52, 48, 33),
+            line("Light Roast", 53, 70, 54), line("250 g", 54, 86, 26),
+        )
+        assertNull(BagOcrDraftFields.readUncaptionedName(brandOnly))
+    }
+
+    @Test
+    fun `uses a prominent title repeated with its country and leaves a brand-like header alone`() {
+        val title = line("Sun Valley", 28, 40, 70, height = 20)
+        val repeat = line("Peru SUN VALLEY - Limited Edition", 105, 6, 100)
+        val weight = line("200 g", 43, 99, 25)
+        val lines = listOf(title, repeat, line("Peru", 40, 64, 26), line("FILTR", 44, 80, 24), weight)
+
+        assertEquals(BagOcrDraftFields.Reading("name", title.text, title), BagOcrDraftFields.readUncaptionedName(lines))
+        assertNull(BagOcrDraftFields.readUncaptionedName(lines - repeat))
+        assertNull(BagOcrDraftFields.readUncaptionedName(lines - weight))
     }
 
     private val titleLayout = listOf(
