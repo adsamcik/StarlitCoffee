@@ -477,12 +477,13 @@ class MindlayerLlmInferenceProvider(
                 capability = RecognitionCapability.ASSET_SETUP_REQUIRED,
             )
         }
-        if (readiness?.state == ModelReadinessItem.STATE_FAILED ||
-            readiness?.state == ModelReadinessItem.STATE_IN_PROGRESS
-        ) {
+        // The service reports a cold or initializing runtime as IN_PROGRESS without a reason.
+        // Session creation starts and awaits that engine within the caller's existing deadline.
+        val setupInProgress = readiness?.state == ModelReadinessItem.STATE_IN_PROGRESS && !readiness.reasonCode.isNullOrBlank()
+        if (readiness != null && (readiness.state == ModelReadinessItem.STATE_FAILED || setupInProgress)) {
             recordPass(
                 LlmPassDiagnostic.Pass.TEXT, LlmPassDiagnostic.Status.UNAVAILABLE, startMs, 0,
-                failureReason = if (readiness.state == ModelReadinessItem.STATE_IN_PROGRESS) {
+                failureReason = if (setupInProgress) {
                     LlmPassDiagnostic.FailureReason.MODEL_IN_PROGRESS
                 } else {
                     LlmPassDiagnostic.FailureReason.MODEL_FAILED
@@ -816,11 +817,12 @@ class MindlayerLlmInferenceProvider(
 
     companion object {
         /**
-         * Fixed coffee-label workload budget for session input and output.
-         * Normal and compact attempts use the same limit; optional grounding is bounded separately.
+         * Coffee-label sessions share the 4K context used by a cold Mindlayer engine on this path.
+         * Translation, text, vision and reconciliation use the same limit so their sessions can
+         * reuse that engine. Optional grounding is bounded separately.
          * Model and device policies can reduce usable context, so the service's typed overflow remains authoritative.
          */
-        private const val MAX_TOKENS = 8192
+        private const val MAX_TOKENS = 4096
 
         private val CONNECTION_TIMEOUT = 5.seconds
 

@@ -5,17 +5,29 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.adsamcik.mindlayer.sdk.Mindlayer
 import com.adsamcik.starlitcoffee.data.network.llm.LlmExtractionRequest
 import com.adsamcik.starlitcoffee.data.network.llm.LlmExtractionResult
 import com.adsamcik.starlitcoffee.data.network.llm.MindlayerLlmInferenceProvider
+import com.adsamcik.starlitcoffee.domain.scandiagnostics.LlmPassDiagnostic
+import com.adsamcik.starlitcoffee.scan.BagOcrDraftFields
+import com.adsamcik.starlitcoffee.test.corpus.CorpusFields
 import com.adsamcik.starlitcoffee.test.corpus.FieldComparators
+import com.adsamcik.starlitcoffee.test.corpus.MatchLevel
 import com.adsamcik.starlitcoffee.test.corpus.TranslateEvalProbe
 import com.adsamcik.starlitcoffee.test.corpus.TranslateEvalSeed
 import com.adsamcik.starlitcoffee.test.corpus.TranslateEvalSeedLoader
 import com.adsamcik.starlitcoffee.test.corpus.TranslateEvalTerm
 import com.adsamcik.starlitcoffee.test.corpus.planTranslateEvalProbes
+import com.adsamcik.starlitcoffee.util.BagFieldCandidate
+import com.adsamcik.starlitcoffee.util.BagFieldSourceType
+import com.adsamcik.starlitcoffee.util.BagPhotoScanSupport
+import com.adsamcik.starlitcoffee.util.CoffeeMetadataMatchStrategy
+import com.adsamcik.starlitcoffee.util.CoffeeMetadataNormalizer
+import com.adsamcik.starlitcoffee.util.OcrFieldExtractor.OcrTextBlock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
@@ -25,6 +37,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.Locale
 import java.util.UUID
 
 /**
@@ -44,12 +57,14 @@ import java.util.UUID
  * ## What it does
  *
  * Loads `translate-eval-seed.json` (per-language localized term banks with
- * canonical-English targets), batches terms into realistic synthetic
- * source-language labels, feeds each straight into
- * [MindlayerLlmInferenceProvider.extractBagFields] (empty image → text-only
- * translate+extract, no OCR, no vision), and per (language, field) tallies:
+ * canonical-English targets) and passes the same already-transcribed label to
+ * [BagOcrDraftFields] and [MindlayerLlmInferenceProvider.extractBagFields].
+ * Neither arm measures image OCR, vision, or draft saving. The model arm
+ * measures one production-sized text attempt per probe, including translation.
+ * The report tallies the following per language and field:
  *  - **coverage** = English target present in the output (recall of translation)
- *  - **leak**     = the source-language token survived untranslated (the bug)
+ *  - **leak**     = the source-language token survived untranslated
+ *  - **field matches** = expected concepts are all present in the field, in either language
  *
  * `tastingNotes` is evaluated alongside `process`, `roastLevel`, and `origin`.
  * Each invocation writes an
@@ -58,7 +73,8 @@ import java.util.UUID
  *
  * ## Running
  *
- * Needs a reachable, approved Mindlayer service (skips cleanly otherwise). The
+ * Model results need a reachable, approved Mindlayer service. The deterministic arm
+ * still runs when the service is unavailable. The
  * seed ships in the test APK's assets; a `/data/local/tmp` copy is used as a
  * fallback if present.
  *
@@ -84,6 +100,13 @@ class TranslateMultilingualEvalTest {
         var leakHit = 0
         val misses = ArrayList<String>()
         val leaks = ArrayList<String>()
+    }
+
+    private class ArmSummary {
+        val translation = FIELDS.associateWith { LinkedHashMap<String, Acc>() }
+        val probeOutcomes = linkedMapOf<String, Int>()
+        val fieldOutcomes = linkedMapOf<String, Int>()
+        val elapsedMs = mutableListOf<Double>()
     }
 
     @Test
@@ -120,40 +143,59 @@ class TranslateMultilingualEvalTest {
             put("plannedProbes", probes.size)
             put("plannedProbeIds", Json.encodeToJsonElement(probes.map { it.id }))
             put("plannedTerms", probes.sumOf { probe -> probe.expected.values.sumOf { it.size } })
+            put("modelAttemptBudgetMs", MODEL_ATTEMPT_BUDGET_MS)
+            put("appLocale", Locale.getDefault().toLanguageTag())
         }
         Log.i(CorpusFixture.BENCHMARK_TAG, "Translation evaluation output: ${runDir.absolutePath}")
 
-        val llm = MindlayerLlmInferenceProvider(targetContext)
+        val modelPasses = mutableListOf<LlmPassDiagnostic>()
+        val llm = MindlayerLlmInferenceProvider(Mindlayer.shared(targetContext.applicationContext)) { modelPasses.add(it) }
         val available = QualityTestSupport.awaitTrueSuspending { llm.isAvailable() }
-        if (!available) {
-            records.appendEvent("run_finished") { put("status", "unavailable") }
-        }
-        QualityTestSupport.requireOrAssume(
-            "Mindlayer LLM not available — start the service and approve com.adsamcik.starlitcoffee, then retry.",
-            available,
-        )
+        records.appendEvent("initial_service_state") { put("available", available) }
 
-        // field key -> per-language accumulator
-        val acc = LinkedHashMap<String, LinkedHashMap<String, Acc>>()
-        FIELDS.forEach { acc[it] = LinkedHashMap() }
-        val outcomes = mutableMapOf<String, Int>()
-
+        val baselineSummary = ArmSummary()
+        val modelSummary = ArmSummary()
         for (probe in probes) {
-            val outcome = runProbe(llm, probe, records)
-            outcomes[outcome.status] = outcomes.getOrDefault(outcome.status, 0) + 1
-            scoreProbe(probe, outcome.actual, acc)
+            records.appendEvent("probe_started") {
+                put("probeId", probe.id)
+                put("language", probe.language)
+                put("expected", Json.encodeToJsonElement(probe.expected))
+            }
+            val baseline = runOcrOnlyProbe(probe)
+            val baselineFields = summarizeProbe(probe, baseline, baselineSummary)
+            records.appendEvent("ocr_only_finished") {
+                put("probeId", probe.id)
+                put("language", probe.language)
+                putProbeResult(baseline, baselineFields)
+            }
+            modelPasses.clear()
+            val model = runModelProbe(llm, probe)
+            val modelFields = summarizeProbe(probe, model, modelSummary)
+            records.appendEvent("probe_finished") {
+                put("probeId", probe.id)
+                put("language", probe.language)
+                putProbeResult(model, modelFields)
+                put("modelPasses", Json.encodeToJsonElement(modelPasses.toList()))
+            }
         }
 
-        val report = buildReport(seed, languages.size, outcomes, acc)
+        val report = buildString {
+            appendLine("Seed v${seed.version}, ${languages.size} languages, chunkSize=${seed.chunkSize}")
+            appendLine("Both arms start from the same transcribed label. Image OCR, vision and saving are outside this measurement.")
+            appendLine("Mindlayer has one ${MODEL_ATTEMPT_BUDGET_MS / 1000} s text attempt per probe, including translation.")
+            appendLine(buildReport("OCR-only caption parser", baselineSummary))
+            appendLine(buildReport("Mindlayer translation and text extraction", modelSummary))
+        }
         runDir.resolve("translate-eval-report.txt").writeText(report)
         records.appendEvent("run_finished") {
             put("status", "completed")
-            put("outcomes", Json.encodeToJsonElement(outcomes))
+            put("outcomes", Json.encodeToJsonElement(modelSummary.probeOutcomes))
+            put("ocrOnlyOutcomes", Json.encodeToJsonElement(baselineSummary.probeOutcomes))
         }
 
         assertTrue(
             "Mindlayer produced zero successful extractions — verify the service is healthy.",
-            outcomes.getOrDefault("success", 0) > 0,
+            modelSummary.probeOutcomes.getOrDefault("success", 0) > 0,
         )
     }
 
@@ -163,17 +205,32 @@ class TranslateMultilingualEvalTest {
         val capability: String? = null,
     )
 
-    private suspend fun runProbe(
-        llm: MindlayerLlmInferenceProvider,
-        probe: TranslateEvalProbe,
-        records: File,
-    ): ProbeOutcome {
-        records.appendEvent("probe_started") {
-            put("probeId", probe.id)
-            put("language", probe.language)
-            put("expected", Json.encodeToJsonElement(probe.expected))
-        }
-        val startMs = SystemClock.elapsedRealtime()
+    private data class TimedProbe(val outcome: ProbeOutcome, val elapsedMs: Double)
+
+    private fun runOcrOnlyProbe(probe: TranslateEvalProbe): TimedProbe {
+        val start = SystemClock.elapsedRealtimeNanos()
+        val lines = probe.label.lineSequence().map { OcrTextBlock(it, heightPx = 0, topPx = 0) }.toList()
+        val evidence = BagOcrDraftFields.read(lines).mapNotNull { reading ->
+            val normalized = CoffeeMetadataNormalizer.normalizeField(reading.field, reading.value, Locale.getDefault())
+                ?.takeIf { it.matchStrategy == CoffeeMetadataMatchStrategy.EXACT_ALIAS }
+            val candidate = BagFieldCandidate(
+                fieldName = reading.field,
+                value = normalized?.value ?: reading.value,
+                rawValue = reading.value,
+                canonicalKey = normalized?.canonicalKey,
+                sourceType = BagFieldSourceType.OCR,
+                matchStrategy = normalized?.matchStrategy,
+                supportingText = reading.source.text,
+            )
+            BagPhotoScanSupport.resolveField(reading.field, listOf(candidate))?.let { reading.field to it }
+        }.toMap()
+        val actual = BagPipelineRunner.prefillByField(BagPhotoScanSupport.buildPrefill(evidence))
+            .filterValues { !it.isNullOrBlank() }.withMetadataKeys()
+        return TimedProbe(outputOutcome(actual), elapsedMsSince(start))
+    }
+
+    private suspend fun runModelProbe(llm: MindlayerLlmInferenceProvider, probe: TranslateEvalProbe): TimedProbe {
+        val start = SystemClock.elapsedRealtimeNanos()
         val outcome = try {
             val request = LlmExtractionRequest(
                 imageBytes = ByteArray(0),
@@ -182,14 +239,9 @@ class TranslateMultilingualEvalTest {
                 rawOcrText = probe.label,
                 knownFieldValues = null,
             )
-            val result = llm.extractBagFields(request)
-            when (result) {
-                is LlmExtractionResult.Success -> {
-                    val actual = BagPipelineRunner.extractedByField(result).mapKeys { (field, _) ->
-                        if (field == "processType") "process" else field
-                    }
-                    ProbeOutcome(if (actual.isEmpty()) "empty" else "success", actual)
-                }
+            when (val result = withTimeoutOrNull(MODEL_ATTEMPT_BUDGET_MS) { llm.extractBagFields(request) }) {
+                null -> ProbeOutcome("timed_out")
+                is LlmExtractionResult.Success -> outputOutcome(BagPipelineRunner.extractedByField(result).withMetadataKeys())
                 is LlmExtractionResult.Failed -> ProbeOutcome(if (result.timedOut) "timed_out" else "failed")
                 is LlmExtractionResult.Unavailable -> ProbeOutcome("unavailable", capability = result.capability.name)
             }
@@ -198,16 +250,23 @@ class TranslateMultilingualEvalTest {
         } catch (_: Exception) {
             ProbeOutcome("error")
         }
-        val elapsedMs = SystemClock.elapsedRealtime() - startMs
-        records.appendEvent("probe_finished") {
-            put("probeId", probe.id)
-            put("language", probe.language)
-            put("status", outcome.status)
-            put("elapsedMs", elapsedMs)
-            put("actual", Json.encodeToJsonElement(outcome.actual))
-            outcome.capability?.let { put("capability", it) }
-        }
-        return outcome
+        return TimedProbe(outcome, elapsedMsSince(start))
+    }
+
+    private fun elapsedMsSince(start: Long): Double = (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
+
+    private fun Map<String, String?>.withMetadataKeys(): Map<String, String?> =
+        mapKeys { (field, _) -> CorpusFields.byAppFieldName[field]?.metadataKey ?: field }
+
+    private fun outputOutcome(actual: Map<String, String?>): ProbeOutcome =
+        ProbeOutcome(if (actual.values.all { it.isNullOrBlank() }) "empty" else "success", actual)
+
+    private fun JsonObjectBuilder.putProbeResult(probe: TimedProbe, fields: Map<String, String>) {
+        put("status", probe.outcome.status)
+        put("elapsedMs", probe.elapsedMs)
+        put("actual", Json.encodeToJsonElement(probe.outcome.actual))
+        put("fieldOutcomes", Json.encodeToJsonElement(fields))
+        probe.outcome.capability?.let { put("capability", it) }
     }
 
     private fun File.appendEvent(event: String, content: JsonObjectBuilder.() -> Unit) {
@@ -219,6 +278,40 @@ class TranslateMultilingualEvalTest {
     }
 
     // --- scoring ---
+
+    private fun summarizeProbe(probe: TranslateEvalProbe, timed: TimedProbe, arm: ArmSummary): Map<String, String> {
+        val outcome = timed.outcome
+        arm.probeOutcomes.increment(outcome.status)
+        arm.elapsedMs += timed.elapsedMs
+        scoreProbe(probe, outcome.actual, arm.translation)
+        return FIELDS.associateWith { field ->
+            val status = fieldOutcome(field, probe.expected[field].orEmpty(), outcome.actual[field])
+            arm.fieldOutcomes.increment(status)
+            status
+        }
+    }
+
+    private fun MutableMap<String, Int>.increment(status: String) {
+        this[status] = getOrDefault(status, 0) + 1
+    }
+
+    private fun fieldOutcome(field: String, expected: List<TranslateEvalTerm>, actual: String?): String {
+        if (actual.isNullOrBlank()) return if (expected.isEmpty()) "absent" else "missing"
+        if (expected.isEmpty()) return "unexpected"
+        val values = if (field == "tastingNotes") actual.split(NOTE_SEPARATOR).map(String::trim).filter(String::isNotEmpty)
+        else listOf(actual)
+        fun matches(term: TranslateEvalTerm, value: String): Boolean = (term.en + term.src).any { acceptable ->
+            FieldComparators.normalize(acceptable) == FieldComparators.normalize(value) ||
+                (field != "tastingNotes" && CorpusFields.byMetadataKey.getValue(field).comparator.compare(acceptable, value) == MatchLevel.EXACT)
+        }
+        val expectedMatches = expected.count { term -> values.any { matches(term, it) } }
+        val unexpectedValues = values.any { value -> expected.none { matches(it, value) } }
+        return when {
+            expectedMatches == expected.size && !unexpectedValues -> "exact"
+            expectedMatches > 0 -> "partial"
+            else -> "wrong"
+        }
+    }
 
     private fun scoreProbe(
         probe: TranslateEvalProbe,
@@ -270,15 +363,18 @@ class TranslateMultilingualEvalTest {
 
     // --- report ---
 
-    private fun buildReport(
-        seed: TranslateEvalSeed,
-        languageCount: Int,
-        outcomes: Map<String, Int>,
-        acc: Map<String, LinkedHashMap<String, Acc>>,
-    ): String = buildString {
-        appendLine("===== TRANSLATE-EVAL: Mindlayer translation and text extraction =====")
-        appendLine("Seed v${seed.version}, $languageCount languages, chunkSize=${seed.chunkSize}")
-        appendLine(outcomes.entries.joinToString(", ", "Probe outcomes: ") { "${it.key}=${it.value}" })
+    private fun buildReport(armName: String, arm: ArmSummary): String = buildString {
+        val acc = arm.translation
+        appendLine("===== $armName =====")
+        appendLine(arm.probeOutcomes.entries.joinToString(", ", "Probe outcomes: ") { "${it.key}=${it.value}" })
+        appendLine(arm.fieldOutcomes.entries.joinToString(", ", "Field outcomes: ") { "${it.key}=${it.value}" })
+        val expectedFields = listOf("exact", "partial", "wrong", "missing").sumOf { arm.fieldOutcomes.getOrDefault(it, 0) }
+        val exact = arm.fieldOutcomes.getOrDefault("exact", 0)
+        appendLine("Exact expected fields: $exact/$expectedFields (${pct(exact, expectedFields)})")
+        val sortedTimes = arm.elapsedMs.sorted()
+        val middle = sortedTimes.size / 2
+        val median = if (sortedTimes.size % 2 == 0) (sortedTimes[middle - 1] + sortedTimes[middle]) / 2 else sortedTimes[middle]
+        appendLine("Median latency (all attempts): ${String.format(Locale.ROOT, "%.3f", median)} ms")
         appendLine("coverage = English targets found across all planned terms, including failed probes.")
         appendLine("output accuracy = English targets found among terms with a nonblank field value.")
         appendLine("leak = source tokens found among non-loanword terms with a nonblank field value.")
@@ -339,7 +435,9 @@ class TranslateMultilingualEvalTest {
     private companion object {
         private const val ASSET_NAME = "translate-eval-seed.json"
         private const val DATA_LOCAL_TMP_SEED = "/data/local/tmp/translate-eval-seed.json"
+        private const val MODEL_ATTEMPT_BUDGET_MS = 60_000L
         private const val MAX_EXAMPLES = 8
         private val FIELDS = listOf("tastingNotes", "process", "roastLevel", "origin")
+        private val NOTE_SEPARATOR = Regex("[,;/\\n•]+")
     }
 }

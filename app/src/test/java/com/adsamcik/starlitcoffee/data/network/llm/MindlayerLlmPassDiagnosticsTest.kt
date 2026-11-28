@@ -189,6 +189,22 @@ class MindlayerLlmPassDiagnosticsTest {
     }
 
     @Test
+    fun `cold chat runtime can initialize and use the same context for translation and extraction`() = runTest {
+        val diagnostics = PassDiagnostics()
+        val client = PassMindlayer(
+            onReadiness = { passReadiness(ModelReadinessItem.STATE_IN_PROGRESS) },
+            onResponse = { if (it == 1) "Coffee label" else "{\"name\":\"Coffee\"}" },
+        )
+
+        val result = MindlayerLlmInferenceProvider(client, diagnostics).extractBagFields(textRequest())
+
+        assertTrue(result is LlmExtractionResult.Success)
+        assertEquals(2, client.inferCalls)
+        assertEquals(listOf(Pass.TRANSLATE, Pass.TEXT), diagnostics.records.map { it.pass })
+        assertTrue(diagnostics.records.all { it.status == Status.SUCCESS && it.maxTokens == 4096 })
+    }
+
+    @Test
     fun `blocked model readiness records bounded unavailable reasons before inference`() = runTest {
         listOf(
             ModelReadinessItem.STATE_SETUP_REQUIRED to FailureReason.MODEL_SETUP_REQUIRED,
