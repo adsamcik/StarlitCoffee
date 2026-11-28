@@ -27,7 +27,11 @@ configurations.matching { it.name == "androidLintTool" }.configureEach {
 
 extensions.configure<ApplicationExtension>("android") {
     namespace = "com.adsamcik.starlitcoffee"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.adsamcik.starlitcoffee"

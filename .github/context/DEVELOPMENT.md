@@ -10,7 +10,7 @@
 | Tool | Version / source | Notes |
 |------|------------------|-------|
 | JDK | 17 | `app/build.gradle.kts` compiles Java/Kotlin to JVM 17. |
-| Android SDK | compileSdk 37, targetSdk 37, minSdk 26 | Install with Android Studio SDK Manager. |
+| Android SDK | compileSdk 37.1, targetSdk 37, minSdk 26 | Install with Android Studio SDK Manager. |
 | Gradle | Wrapper 9.5.1 | Use `.\gradlew.bat`, not a system Gradle. |
 | Kotlin | 2.3.21 | Managed through `gradle/libs.versions.toml`. |
 | GitHub CLI | optional | `settings.gradle.kts` can use its stored login for Mindlayer and Tracebox GitHub Packages. |
