@@ -66,4 +66,5 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew :app:detekt :app:lintDebug testDebugUnitTest :app:assembleDebug \
-            --no-daemon --stacktrace
+            --no-daemon --stacktrace --max-workers=2 \
+            '-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8'
