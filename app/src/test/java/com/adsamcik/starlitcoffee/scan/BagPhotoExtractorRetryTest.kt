@@ -83,7 +83,7 @@ class BagPhotoExtractorRetryTest {
     }
 
     @Test
-    fun `stalled inference is canceled and another attempt starts with scan time remaining`() = runTest {
+    fun `stalled inference is canceled and returns after one timeout budget`() = runTest {
         var attempts = 0
         val provider = object : LlmInferenceProvider {
             override fun isAvailable() = true
@@ -95,9 +95,11 @@ class BagPhotoExtractorRetryTest {
         }
         val deadline = ScanDeadline.startingNow(nowEpochMs = { 1 + testScheduler.currentTime })
 
-        assertTrue(deadline.runEnrichment { extractor(provider).runLlmExtractionWithRetry(request()) } is LlmExtractionResult.Success)
-        assertEquals(2, attempts)
-        assertEquals(60_600L, testScheduler.currentTime)
+        val result = deadline.runEnrichment { extractor(provider).runLlmExtractionWithRetry(request()) }
+
+        assertTrue((result as LlmExtractionResult.Failed).timedOut)
+        assertEquals(1, attempts)
+        assertEquals(60_000L, testScheduler.currentTime)
     }
 
     @Test
@@ -108,8 +110,7 @@ class BagPhotoExtractorRetryTest {
 
         val result = extractor(provider).runLlmExtractionWithRetry(request())
 
-        assertTrue(result is LlmExtractionResult.Success)
-        assertEquals(1, provider.calls)
-        assertEquals(60_600L, testScheduler.currentTime)
+        assertTrue((result as LlmExtractionResult.Failed).timedOut)
+        assertEquals(0, provider.calls)
     }
 }

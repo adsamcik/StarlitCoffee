@@ -339,19 +339,18 @@ class MindlayerLlmInferenceProviderTest {
     }
 
     @Test
-    fun `buildExtractionPrompt includesFieldsNeeded`() {
+    fun `text prompts request fields under their output keys`() {
         val request = LlmExtractionRequest(
             imageBytes = ByteArray(0),
             existingFields = emptyMap(),
             fieldsNeeded = setOf("name", "tastingNotes", "processType"),
         )
 
-        val prompt = MindlayerLlmInferenceProvider.buildExtractionPrompt(request)
-
-        assertTrue("Prompt should contain 'Fields needed'", prompt.contains("Fields needed"))
-        assertTrue("Prompt should list name", prompt.contains("name"))
-        assertTrue("Prompt should list tastingNotes", prompt.contains("tastingNotes"))
-        assertTrue("Prompt should list processType", prompt.contains("processType"))
+        listOf(false, true).forEach { compact ->
+            val prompt = MindlayerLlmInferenceProvider.buildExtractionPrompt(request, compact)
+            assertTrue(prompt.contains("Fields needed: name, process, tastingNotes\n"))
+            assertFalse(prompt.contains("processType"))
+        }
     }
 
     @Test
@@ -523,14 +522,53 @@ class MindlayerLlmInferenceProviderTest {
     }
 
     @Test
-    fun `buildSystemPrompt containsAbstentionSchema`() {
+    fun `buildSystemPrompt requests sparse output and abstention`() {
         val prompt = MindlayerLlmInferenceProvider.buildSystemPrompt()
 
-        assertTrue("Should mention 'found'", prompt.contains("\"found\""))
-        assertTrue("Should mention 'uncertain'", prompt.contains("\"uncertain\""))
-        assertTrue("Should mention 'not_visible'", prompt.contains("\"not_visible\""))
-        assertTrue("Should mention 'status'", prompt.contains("\"status\""))
-        assertTrue("Should describe fields wrapper", prompt.contains("\"fields\""))
+        assertTrue(prompt.contains("requested field keys at the top level"))
+        assertTrue(prompt.contains("Omit absent or ambiguous fields"))
+        assertTrue(prompt.contains("Use {} if none are supported"))
+        assertFalse(prompt.contains("\"not_visible\""))
+        assertFalse(prompt.contains("\"fields\""))
+    }
+
+    @Test
+    fun `sparse text outputs preserve translated evidence and filter requested fields`() {
+        val result = MindlayerLlmInferenceProvider.parseResponse(
+            """{"process":{"value":"Washed","evidence":"lavado"},"weight":"250g","isDecaf":false,"name":"Bag"}""",
+            setOf("processType", "weight", "isDecaf"),
+        ) as LlmExtractionResult.Success
+
+        val candidates = result.fieldCandidates.associateBy { it.fieldName }
+        assertEquals(setOf("processType", "weight", "isDecaf"), candidates.keys)
+        assertEquals("Washed", candidates.getValue("processType").value)
+        assertEquals("lavado", candidates.getValue("processType").supportingText)
+        assertEquals("false", candidates.getValue("isDecaf").value)
+    }
+
+    @Test
+    fun `unknown or schema-shaped objects are invalid and do not retry`() {
+        val invalid = listOf(
+            """{"type":"object","properties":{"fields":{"type":"object"}}}""",
+            """{"fields":{"process":{"type":"string"}}}""",
+            """{"fields":{"unknown":"value"}}""",
+            """{"fields":{},"message":"error"}""",
+            """{"process":true}""",
+            """{"process":"Washed"""",
+        )
+
+        invalid.forEach { response ->
+            val result = MindlayerLlmInferenceProvider.parseResponse(response, setOf("processType"))
+            assertTrue(response, result is LlmExtractionResult.Failed)
+            assertFalse((result as LlmExtractionResult.Failed).retryable)
+        }
+        listOf(
+            "{}", """{"fields":{}}""", """{"name":"unrequested"}""",
+            """{"fields":{"process":{"status":"not_visible"}}}""",
+        ).forEach { response ->
+            val result = MindlayerLlmInferenceProvider.parseResponse(response, setOf("processType"))
+            assertTrue((result as LlmExtractionResult.Success).fieldCandidates.isEmpty())
+        }
     }
 
     // ==================== parseResponse nested format ====================

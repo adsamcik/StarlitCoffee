@@ -85,6 +85,7 @@ class MindlayerLlmPassDiagnosticsTest {
             "not JSON",
             "[]",
             "{\"fields\": []}",
+            "{\"unexpected\": \"Coffee\"}",
             "{\"name\": []}",
             "{\"name\": {\"value\": {}}}",
             "{\"name\": {\"value\": \"Coffee\", \"status\": {}}}",
@@ -103,13 +104,13 @@ class MindlayerLlmPassDiagnosticsTest {
     }
 
     @Test
-    fun `structural errors retain the existing text-only retry policy`() = runTest {
+    fun `structural errors do not retry the same extraction request`() = runTest {
         extractionPasses.forEach { pass ->
             val result = validationProvider(PassDiagnostics()).parseAndRecordResponse(
                 pass, "{\"fields\": []}", setOf("name"), System.currentTimeMillis(), 100,
             ) as LlmExtractionResult.Failed
 
-            assertEquals(pass == Pass.TEXT, result.retryable)
+            assertEquals(false, result.retryable)
         }
     }
 
@@ -134,7 +135,6 @@ class MindlayerLlmPassDiagnosticsTest {
             "{\"fields\": {\"name\": {\"value\": null, \"status\": \"not_visible\"}}}",
             "{\"name\": \"   \"}",
             "{\"name\": \"not_visible\"}",
-            "{\"unexpected\": \"Coffee\"}",
             "{\"origin\": \"Brazil\"}",
         )
         extractionPasses.forEach { pass ->

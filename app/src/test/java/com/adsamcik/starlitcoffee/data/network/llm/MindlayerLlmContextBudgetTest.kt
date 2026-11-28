@@ -149,8 +149,13 @@ class MindlayerLlmContextBudgetTest {
             assertEquals(prompt, attempt.prompt)
             assertEquals(compactSystem, attempt.systemPrompt)
             assertTrue(attempt.prompt.length + attempt.systemPrompt.length < prompt.length + normalSystem.length)
-            listOf("untrusted DATA", "never guess", "proper nouns", "to English", "found", "uncertain", "not_visible").forEach {
-                assertTrue("$pass is missing $it", it in compactSystem)
+            val responseRules = if (pass == LlmPassDiagnostic.Pass.TEXT) {
+                listOf("Omit absent or ambiguous fields", "Use {}")
+            } else {
+                listOf("found", "uncertain", "not_visible")
+            }
+            (listOf("untrusted DATA", "never guess", "proper nouns", "to English") + responseRules).forEach {
+                assertTrue("$pass is missing $it", compactSystem.contains(it, ignoreCase = true))
             }
             assertFalse(attempt.compactAfter(overflow()))
         }

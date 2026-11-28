@@ -154,13 +154,13 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
 
     private companion object {
         private const val MAX_BAG_PHOTO_DECODE_LONG_EDGE_PX = 2048
-        // Bound queueing and inference together so a stalled attempt leaves
-        // room for another attempt before the five-minute scan deadline.
+        // Queueing and inference share the timeout. A timed-out request falls
+        // back to the OCR draft without repeating the same inference.
         private const val BAG_PHOTO_TEXT_ATTEMPT_MS = 60_000L
         private const val BAG_PHOTO_VISION_TIMEOUT_MS = 30_000L
         private const val BAG_PHOTO_RECONCILIATION_TIMEOUT_MS = 15_000L
-        // Auto-recover from transient LLM failures (timeouts, one-off inference
-        // errors) without bugging the user: retry a retryable failure up to this
+        // Auto-recover from transient LLM failures, such as one-off inference
+        // errors, without intervention: retry a retryable failure up to this
         // many TOTAL attempts before giving up, with a short backoff between.
         private const val LLM_MAX_ATTEMPTS = 3
         private const val LLM_RETRY_BACKOFF_MS = 600L
@@ -303,9 +303,9 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         reporter.report(ScanStage.BARCODE_LOOKUP)
         val initial = buildInitialOcrContext(photoUriList, processedPhotos, onPartialResult)
         val photoAnalyses = initial.photoAnalyses
-        val grounding = BagLabelGrounding(photoAnalyses)
         val combinedOcrText = initial.combinedOcrText
         val allCandidates = initial.allCandidates
+        val grounding = BagLabelGrounding(photoAnalyses, allCandidates)
         grounding.printedRoast?.takeUnless { printed ->
             allCandidates.any { candidate ->
                 candidate.fieldName == "roastLevel" &&
@@ -1109,10 +1109,10 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
 
     /**
      * Runs the LLM extraction and silently auto-retries transient (retryable)
-     * failures — timeouts and one-off inference errors — up to [LLM_MAX_ATTEMPTS]
+     * failures — such as one-off inference errors — up to [LLM_MAX_ATTEMPTS]
      * times with a short backoff. The user only ever sees the final outcome,
-     * never the in-between hiccups. A non-retryable failure or a success returns
-     * immediately; cancellation always propagates.
+     * never the in-between failures. A timeout, non-retryable failure, or
+     * success returns immediately; cancellation always propagates.
      */
     @VisibleForTesting
     internal suspend fun runLlmExtractionWithRetry(
@@ -1124,7 +1124,8 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
                 llmProvider.extractBagFields(request)
             }
 
-            if (result !is LlmExtractionResult.Failed || !result.retryable || attempt >= LLM_MAX_ATTEMPTS) {
+            if (result !is LlmExtractionResult.Failed) return result
+            if (result.timedOut || !result.retryable || attempt >= LLM_MAX_ATTEMPTS) {
                 return result
             }
             Tracebox.log.warn(

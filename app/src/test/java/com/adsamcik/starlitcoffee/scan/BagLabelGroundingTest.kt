@@ -27,6 +27,34 @@ class BagLabelGroundingTest {
     }
 
     @Test
+    fun `printed producer evidence prevents product and farm swaps in both model passes`() {
+        val producer = field("farm", "Halo Beriti", "PRODUCER:\nHalo Beriti")
+            .copy(sourceType = BagFieldSourceType.OCR)
+        val grounding = label("Moonlit Orchard", "PRODUCER:\nHalo Beriti", listOf(producer))
+        val swapped = listOf(field("name", "Halo Beriti"), field("farm", "Moonlit Orchard"))
+
+        assertTrue(grounding.textCandidates(swapped).isEmpty())
+        assertTrue(grounding.visionCandidates(swapped, "front").isEmpty())
+        assertEquals("Moonlit Orchard", grounding.textCandidates(listOf(
+            field("name", "Moonlit Orchard"), field("farm", "Halo Beriti"),
+        )).single().value)
+    }
+
+    @Test
+    fun `explicit shared roles retain their own evidence when the producer is read first`() {
+        val producer = field("farm", "Halo Beriti", "PRODUCER: Halo Beriti").copy(sourceType = BagFieldSourceType.OCR)
+        val grounding = label(
+            "PRODUCER: Halo Beriti",
+            "PRODUCT:\nHalo Beriti\nROASTED BY Halo Beriti",
+            listOf(producer),
+        )
+        val accepted = grounding.textCandidates(listOf(field("name", "Halo Beriti"), field("roaster", "Halo Beriti")))
+
+        assertEquals(listOf("PRODUCT:\nHalo Beriti", "ROASTED BY Halo Beriti"), accepted.map { it.supportingText })
+        assertTrue(accepted.all { it.previewUri == "back" })
+    }
+
+    @Test
     fun `unsupported text and duplicate identities abstain while visual readings remain reviewable`() {
         val grounding = label("Delight\nWHOLE BEAN COFFEE")
         assertTrue(grounding.textCandidates(listOf(field("name", "Light"), field("roaster", "Invented"))).isEmpty())
@@ -127,11 +155,12 @@ class BagLabelGroundingTest {
         assertEquals("ORIGIN: COLOMBIA", evidence.last().supportingText)
     }
 
-    private fun label(front: String, back: String? = null) = BagLabelGrounding(buildList {
-        val quality = BagCaptureQuality(30f, 0f, 0f, 0f, 1, true)
-        add(BagPhotoAnalysis("front", BagCaptureSide.FRONT, quality, front))
-        back?.let { add(BagPhotoAnalysis("back", BagCaptureSide.BACK, quality, it)) }
-    })
+    private fun label(front: String, back: String? = null, ocrCandidates: List<BagFieldCandidate> = emptyList()) =
+        BagLabelGrounding(buildList {
+            val quality = BagCaptureQuality(30f, 0f, 0f, 0f, 1, true)
+            add(BagPhotoAnalysis("front", BagCaptureSide.FRONT, quality, front))
+            back?.let { add(BagPhotoAnalysis("back", BagCaptureSide.BACK, quality, it)) }
+        }, ocrCandidates)
 
     private fun field(name: String, value: String, evidence: String? = null) =
         BagFieldCandidate(

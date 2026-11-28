@@ -12,7 +12,10 @@ import java.text.Normalizer
 import java.util.Locale
 
 /** Grounds fields whose meaning depends on which part of the label supplied the value. */
-internal class BagLabelGrounding(photos: List<BagPhotoAnalysis>) {
+internal class BagLabelGrounding(
+    photos: List<BagPhotoAnalysis>,
+    ocrCandidates: List<BagFieldCandidate> = emptyList(),
+) {
     private data class Reading(val text: String, val photo: BagPhotoAnalysis) {
         val words = words(text)
 
@@ -23,6 +26,8 @@ internal class BagLabelGrounding(photos: List<BagPhotoAnalysis>) {
         )
     }
 
+    private data class IdentityAnchor(val field: String, val value: String, val reading: Reading)
+
     private val lines = photos.flatMap { photo ->
         photo.extractedText.orEmpty().split("\n\n").map { pass ->
             pass.lineSequence().map(String::trim).filter(String::isNotEmpty)
@@ -30,6 +35,9 @@ internal class BagLabelGrounding(photos: List<BagPhotoAnalysis>) {
         }
     }
     private val readings = lines.flatten()
+    private val printedFarms = ocrCandidates.filter {
+        it.fieldName == "farm" && it.sourceType == BagFieldSourceType.OCR && !it.supportingText.isNullOrBlank()
+    }.map { words(it.value) }.filter(String::isNotEmpty).toSet()
     private val decafReading by lazy {
         readings.firstOrNull { CoffeeMetadataNormalizer.containsDecafMarker(it.text) && !it.words.containsWords("not decaf") }
     }
@@ -47,17 +55,25 @@ internal class BagLabelGrounding(photos: List<BagPhotoAnalysis>) {
             readings.forEach { line ->
                 val heading = words(line.text.substringBefore(':'))
                 when {
-                    ':' in line.text && heading in productLabels -> add("name" to words(line.text.substringAfter(':')))
-                    ':' in line.text && heading in roasterLabels -> add("roaster" to words(line.text.substringAfter(':')))
+                    ':' in line.text && heading in productLabels ->
+                        add(IdentityAnchor("name", words(line.text.substringAfter(':')), line))
+                    ':' in line.text && heading in roasterLabels ->
+                        add(IdentityAnchor("roaster", words(line.text.substringAfter(':')), line))
                     line.words in brandMarkers -> Unit
                     brandMarkers.any { line.words.endsWith(" $it") } || line.words.startsWith("roasted by ") ->
-                        add("roaster" to line.words)
+                        add(IdentityAnchor("roaster", line.words, line))
                 }
             }
             lines.forEach { pass ->
-                pass.zipWithNext().forEach { (brand, next) ->
-                    if (brandMarkers.any { next.words == it || next.words.startsWith("$it ") }) {
-                        add("roaster" to words("${brand.text} ${next.text}"))
+                pass.zipWithNext().forEach { (first, next) ->
+                    when {
+                        first.words in productLabels -> add(IdentityAnchor("name", next.words, first.followedBy(next)))
+                        first.words in roasterLabels && (first.words !in brandMarkers || first.text.endsWith(':')) ->
+                            add(IdentityAnchor("roaster", next.words, first.followedBy(next)))
+                        brandMarkers.any { next.words == it || next.words.startsWith("$it ") } -> {
+                            val pair = first.followedBy(next)
+                            add(IdentityAnchor("roaster", pair.words, pair))
+                        }
                     }
                 }
             }
@@ -73,10 +89,13 @@ internal class BagLabelGrounding(photos: List<BagPhotoAnalysis>) {
     private fun groundCandidates(candidates: List<BagFieldCandidate>, visionPhoto: String?): List<BagFieldCandidate> {
         val identities = candidates.filter { it.fieldName in IDENTITY_FIELDS }
         val duplicate = identities.map { words(it.value) }.distinct().size < identities.size
-        val contradicted = identities.any { identityRole(it.value)?.let { role -> role != it.fieldName } == true }
+        val contradicted = identities.any { identityRole(it)?.let { role -> role != it.fieldName } == true }
         return candidates.mapNotNull { candidate ->
             when (candidate.fieldName) {
                 in IDENTITY_FIELDS -> groundIdentity(candidate, duplicate || contradicted, visionPhoto)
+                // The OCR parser found the producer under a printed label. Keep
+                // that reading and its role evidence instead of a model variant.
+                "farm" -> if (printedFarms.isEmpty()) groundOther(candidate) else null
                 "roastLevel" -> groundRoast(candidate, visionPhoto)
                 "roastDate", "expiryDate" -> groundDate(candidate)
                 "isDecaf" -> groundDecaf(candidate, visionPhoto)
@@ -116,7 +135,11 @@ internal class BagLabelGrounding(photos: List<BagPhotoAnalysis>) {
         visionPhoto: String?,
     ): BagFieldCandidate? {
         val value = words(candidate.value)
-        val role = identityRole(candidate.value)
+        if (value in printedFarms) {
+            return identityAnchors.firstOrNull { it.field == candidate.fieldName && it.value.containsWords(value) }
+                ?.reading?.support(candidate)
+        }
+        val role = identityRole(candidate)
         if ((role != null || needsRole) && role != candidate.fieldName) return null
         val match = readings.firstOrNull { it.words.containsWords(value) }
             ?: pairedReadings.firstOrNull { it.words.containsWords(value) }
@@ -126,9 +149,13 @@ internal class BagLabelGrounding(photos: List<BagPhotoAnalysis>) {
         return candidate.copy(confidenceHint = BagFieldConfidence.LOW, supportingText = null, previewUri = visionPhoto)
     }
 
-    private fun identityRole(value: String): String? = identityAnchors.asSequence()
-        .filter { (_, anchor) -> anchor.containsWords(words(value)) }
-        .map { (role, _) -> role }.distinct().toList().singleOrNull()
+    private fun identityRole(candidate: BagFieldCandidate): String? {
+        val value = words(candidate.value)
+        val roles = identityAnchors.asSequence().filter { it.value.containsWords(value) }
+            .map(IdentityAnchor::field).distinct().toList()
+        if (value in printedFarms) return candidate.fieldName.takeIf { it in roles } ?: "farm"
+        return roles.singleOrNull()
+    }
 
     /**
      * A printed roast style is more specific for this field than a second,
