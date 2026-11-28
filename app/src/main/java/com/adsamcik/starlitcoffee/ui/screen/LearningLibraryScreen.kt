@@ -221,28 +221,12 @@ private fun LearningMethodSectionHeader(profile: LearningLibraryProfileOption) {
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LearningProfileEntry(
     profile: LearningLibraryProfileOption,
     onOpenGuide: (LearningLibraryGuideOption) -> Unit,
 ) {
     val name = localizedProfileName(profile.profileId, profile.displayName)
-    val onlyGuide = profile.guides.singleOrNull()
-    if (onlyGuide != null) {
-        val label = learningRecipeLabel(onlyGuide)
-        val supporting = listOfNotNull(label.title.takeUnless { it.equals(name, ignoreCase = true) }, label.details)
-            .joinToString(RECIPE_LABEL_SEPARATOR).takeIf(String::isNotEmpty)
-        LearningGuideRow(
-            title = name,
-            supporting = supporting,
-            index = 0,
-            count = 1,
-            leading = { LearningBrewerMark(profile.profileId) },
-            onClick = { onOpenGuide(onlyGuide) },
-        )
-        return
-    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -300,7 +284,6 @@ private fun LearningGuideRow(
     supporting: String?,
     index: Int,
     count: Int,
-    leading: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val top = if (index == 0) RecipeOuterCorner else RecipeInnerCorner
@@ -314,7 +297,6 @@ private fun LearningGuideRow(
         verticalAlignment = Alignment.CenterVertically,
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        leadingContent = leading,
         supportingContent = supporting?.let { text -> { Text(text) } },
         trailingContent = {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(20.dp))

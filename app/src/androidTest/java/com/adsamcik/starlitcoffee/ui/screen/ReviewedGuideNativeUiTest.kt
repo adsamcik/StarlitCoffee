@@ -46,9 +46,12 @@ class ReviewedGuideNativeUiTest {
                 onOpenGuide = { _, guide -> selected = guide.stableId }, onBack = {})
         } }
         val shortName = context.getString(R.string.learn_recipe_wendelboe)
-        rule.onNodeWithText("$shortName · 14 g / 200 g").assertIsDisplayed()
+        rule.onNodeWithText(guides.first().methodName).assertIsDisplayed().assertHasNoClickAction()
         rule.onNodeWithText(guides.first().name).assertDoesNotExist()
-        rule.onNodeWithText(guides.first().methodName).assertHasClickAction().performClick()
+        rule.onNode(hasText(shortName) and hasText("14 g / 200 g"))
+            .assertIsDisplayed()
+            .assertHasClickAction()
+            .performClick()
         rule.runOnIdle { assertEquals(guides.first().id, selected) }
         save("reviewed-native-library")
     }
