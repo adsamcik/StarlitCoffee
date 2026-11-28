@@ -72,16 +72,11 @@
     <string name="prep_tip_moka">Pripilkite apatinę kamerą iki vožtuvo. Pripildykite krepšelį kava, išlyginkite — nespauskite. Atsargiai surinkite.</string>
 
     <!-- Brew Timer Screen -->
-    <string name="action_pause">Pristabdyti</string>
     <string name="action_resume">Tęsti</string>
     <string name="cd_disable_minute_alerts">Išjungti minučių signalus</string>
     <string name="cd_enable_minute_alerts">Įjungti minučių signalus</string>
     <string name="cd_bloom_animation">Kavos pupelės bloomo animacija</string>
     <string name="format_pour_bloom_water">Įpilkite %1$.0fg bloomo vandens</string>
-    <string name="format_bloom_total">Bloomas %1$.0fg · Iš viso %2$.0fg</string>
-    <string name="action_start_bloom">☕ Pradėti bloomą</string>
-    <string name="label_bloom_done">✅ Bloomas baigtas!</string>
-    <string name="action_finish_brew">Baigti plikyti</string>
     <string name="dialog_exit_brew_title">Nutraukti plikymą?</string>
     <string name="dialog_exit_brew_message">Dabartinio plikymo eiga bus prarasta.</string>
     <string name="action_exit_brew">Išeiti</string>

@@ -72,16 +72,11 @@
     <string name="prep_tip_moka">Napełnij dolną komorę do zaworu. Wsyp kawę do sitka, wyrównaj — nie ubijaj. Ostrożnie skręć kawiarkę.</string>
 
     <!-- Brew Timer Screen -->
-    <string name="action_pause">Wstrzymaj</string>
     <string name="action_resume">Wznów</string>
     <string name="cd_disable_minute_alerts">Wyłącz alerty minutowe</string>
     <string name="cd_enable_minute_alerts">Włącz alerty minutowe</string>
     <string name="cd_bloom_animation">Animacja bloom z ziarnem kawy</string>
 <string name="format_pour_bloom_water">Wlej %1$.0fg wody na bloom</string>
-    <string name="format_bloom_total">Bloom %1$.0fg · Razem %2$.0fg</string>
-<string name="action_start_bloom">☕ Zacznij bloom</string>
-<string name="label_bloom_done">✅ Bloom gotowy!</string>
-    <string name="action_finish_brew">Zakończ parzenie</string>
     <string name="dialog_exit_brew_title">Przerwać parzenie?</string>
     <string name="dialog_exit_brew_message">Bieżący postęp parzenia zostanie utracony.</string>
     <string name="action_exit_brew">Przerwij</string>

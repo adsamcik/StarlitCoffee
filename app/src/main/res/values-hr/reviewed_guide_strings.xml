@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Pripremi prema ovom receptu</string>
-    <string name="label_freshly_boiled_water">Svježe prokuhana voda</string>
-    <string name="label_machine_temperature">Uređaj regulira temperaturu</string>
     <string name="action_prepare_this_guide">Pripremi kavu</string>
     <string name="label_reviewed_guide_english">Recept na engleskom</string>
     <string name="heading_reviewed_sources">Recept i izvori</string>

@@ -72,16 +72,11 @@
     <string name="prep_tip_moka">Täida alumine kamber ventiilini. Täida korv kohvipuruga, tasanda — ära tampi. Pane hoolikalt kokku.</string>
 
     <!-- Brew Timer Screen -->
-    <string name="action_pause">Peata</string>
     <string name="action_resume">Jätka</string>
     <string name="cd_disable_minute_alerts">Keela minutimärguanded</string>
     <string name="cd_enable_minute_alerts">Luba minutimärguanded</string>
     <string name="cd_bloom_animation">Kohvioa bloomi animatsioon</string>
 <string name="format_pour_bloom_water">Vala %1$.0fg bloomivett</string>
-    <string name="format_bloom_total">Bloom %1$.0fg · Kokku %2$.0fg</string>
-<string name="action_start_bloom">☕ Alusta bloomi</string>
-<string name="label_bloom_done">✅ Bloom valmis!</string>
-    <string name="action_finish_brew">Lõpeta valmistus</string>
     <string name="dialog_exit_brew_title">Välju valmistusest?</string>
     <string name="dialog_exit_brew_message">Praeguse valmistuse edenemine läheb kaotsi.</string>
     <string name="action_exit_brew">Välju</string>

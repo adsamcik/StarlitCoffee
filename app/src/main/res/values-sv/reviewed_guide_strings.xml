@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Brygg enligt receptet</string>
-    <string name="label_freshly_boiled_water">Nykokt vatten</string>
-    <string name="label_machine_temperature">Maskinen styr temperaturen</string>
     <string name="action_prepare_this_guide">Förbered kaffe</string>
     <string name="label_reviewed_guide_english">Recept på engelska</string>
     <string name="heading_reviewed_sources">Recept och källor</string>

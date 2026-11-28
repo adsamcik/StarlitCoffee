@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">按此配方冲煮</string>
-    <string name="label_freshly_boiled_water">刚煮沸的水</string>
-    <string name="label_machine_temperature">机器控制水温</string>
     <string name="action_prepare_this_guide">准备冲煮</string>
     <string name="label_reviewed_guide_english">英文配方</string>
     <string name="heading_reviewed_sources">配方与来源</string>

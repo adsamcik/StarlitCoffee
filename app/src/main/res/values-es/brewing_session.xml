@@ -22,7 +22,6 @@
     <string name="action_brew_serve">Servir</string>
     <string name="action_brew_clean_up">Limpiar</string>
     <string name="action_brew_custom">Continuar</string>
-    <string name="action_complete_step">Completar paso</string>
     <string name="action_mark_observed">Marcar como observado</string>
     <string name="action_mark_signal_received">Marcar señal recibida</string>
     <string name="action_save_measurement">Guardar medición</string>
@@ -41,7 +40,6 @@
     <string name="action_resume_brew_guide">Continuar guía</string>
     <string name="action_pause_brew_clock">Pausar temporizador</string>
     <string name="msg_brew_clock_keeps_running">El temporizador sigue en marcha.</string>
-    <string name="msg_brew_guide_paused">Guía en pausa. El temporizador sigue en marcha.</string>
     <string name="msg_brew_reference_cues_not_completion">Solo como orientación. Una indicación de tiempo no completa un paso físico.</string>
     <string name="action_show_more_brew_reference_cues">Mostrar más referencias</string>
     <string name="action_hide_brew_reference_cues">Ocultar referencias adicionales</string>

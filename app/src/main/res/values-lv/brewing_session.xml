@@ -22,7 +22,6 @@
     <string name="action_brew_serve">Pasniegt</string>
     <string name="action_brew_clean_up">Iztīrīt</string>
     <string name="action_brew_custom">Turpināt</string>
-    <string name="action_complete_step">Pabeigt soli</string>
     <string name="action_mark_observed">Atzīmēt kā novērotu</string>
     <string name="action_mark_signal_received">Atzīmēt saņemto signālu</string>
     <string name="action_save_measurement">Saglabāt mērījumu</string>
@@ -41,7 +40,6 @@
     <string name="action_resume_brew_guide">Turpināt pamācību</string>
     <string name="action_pause_brew_clock">Pauzēt taimeri</string>
     <string name="msg_brew_clock_keeps_running">Taimeris turpina darboties.</string>
-    <string name="msg_brew_guide_paused">Pamācība ir pauzēta. Taimeris turpina darboties.</string>
     <string name="msg_brew_reference_cues_not_completion">Tikai norādei. Laika norāde nepabeidz fizisku darbību.</string>
     <string name="action_show_more_brew_reference_cues">Rādīt vairāk atskaites vērtību</string>
     <string name="action_hide_brew_reference_cues">Paslēpt papildu atskaites vērtības</string>

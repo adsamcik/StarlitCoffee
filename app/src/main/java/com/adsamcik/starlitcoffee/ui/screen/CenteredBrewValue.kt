@@ -80,8 +80,8 @@ internal fun CenteredBrewBody(
 @Composable
 internal fun CenteredBrewHero(
     primary: CenteredBrewValue?,
-    secondary: CenteredBrewValue? = null,
     modifier: Modifier = Modifier,
+    secondary: CenteredBrewValue? = null,
     bloom: @Composable (Modifier) -> Unit,
 ) {
     val large = LocalDensity.current.fontScale >= 1.5f
@@ -155,6 +155,7 @@ private fun CenteredBrewNumber(value: CenteredBrewValue) {
 /** Stable physical Pause/Resume location; Next never substitutes for a clock operation. */
 @Composable
 internal fun CenteredBrewActions(
+    modifier: Modifier = Modifier,
     primaryLabel: String? = null,
     onPrimary: (() -> Unit)? = null,
     onToggle: (() -> Unit)? = null,
@@ -162,7 +163,6 @@ internal fun CenteredBrewActions(
     finishLabel: String? = null,
     onFinish: (() -> Unit)? = null,
     enabled: Boolean = true,
-    modifier: Modifier = Modifier,
     backgroundBrews: @Composable () -> Unit = {},
 ) {
     val primaryInteraction = remember { MutableInteractionSource() }

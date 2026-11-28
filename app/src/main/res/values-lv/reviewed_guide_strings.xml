@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Pagatavot pēc šīs receptes</string>
-    <string name="label_freshly_boiled_water">Tikko uzvārīts ūdens</string>
-    <string name="label_machine_temperature">Temperatūru regulē ierīce</string>
     <string name="action_prepare_this_guide">Sagatavot kafiju</string>
     <string name="label_reviewed_guide_english">Recepte angļu valodā</string>
     <string name="heading_reviewed_sources">Recepte un avoti</string>

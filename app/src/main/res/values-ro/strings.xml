@@ -72,16 +72,11 @@
     <string name="prep_tip_moka">Umpleți camera inferioară până la supapă. Umpleți coșul cu cafea măcinată, nivelați — nu tasați. Asamblați cu grijă.</string>
 
     <!-- Brew Timer Screen -->
-    <string name="action_pause">Pauzați</string>
     <string name="action_resume">Reluați</string>
     <string name="cd_disable_minute_alerts">Dezactivați alertele la fiecare minut</string>
     <string name="cd_enable_minute_alerts">Activați alertele la fiecare minut</string>
     <string name="cd_bloom_animation">Animație de bloom cu bob de cafea</string>
     <string name="format_pour_bloom_water">Turnați %1$.0fg de apă pentru bloom</string>
-    <string name="format_bloom_total">Bloom %1$.0fg · Total %2$.0fg</string>
-    <string name="action_start_bloom">☕ Începeți bloom-ul</string>
-    <string name="label_bloom_done">✅ Bloom finalizat!</string>
-    <string name="action_finish_brew">Finalizați prepararea</string>
     <string name="dialog_exit_brew_title">Ieșiți din preparare?</string>
     <string name="dialog_exit_brew_message">Progresul preparării curente se va pierde.</string>
     <string name="action_exit_brew">Ieșiți</string>

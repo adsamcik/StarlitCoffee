@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Ruošti pagal šį receptą</string>
-    <string name="label_freshly_boiled_water">Ką tik užvirintas vanduo</string>
-    <string name="label_machine_temperature">Temperatūrą reguliuoja aparatas</string>
     <string name="action_prepare_this_guide">Paruošti kavą</string>
     <string name="label_reviewed_guide_english">Receptas anglų kalba</string>
     <string name="heading_reviewed_sources">Receptas ir šaltiniai</string>

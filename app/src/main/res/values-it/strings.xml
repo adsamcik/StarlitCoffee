@@ -72,16 +72,11 @@
     <string name="prep_tip_moka">Riempi la camera inferiore fino alla valvola. Riempi il filtro con il caffè macinato, livella — non pressare. Assembla con attenzione.</string>
 
     <!-- Brew Timer Screen -->
-    <string name="action_pause">Pausa</string>
     <string name="action_resume">Riprendi</string>
     <string name="cd_disable_minute_alerts">Disattiva avvisi ogni minuto</string>
     <string name="cd_enable_minute_alerts">Attiva avvisi ogni minuto</string>
     <string name="cd_bloom_animation">Animazione bloom del chicco di caffè</string>
 <string name="format_pour_bloom_water">Versa %1$.0fg d\'acqua per il bloom</string>
-    <string name="format_bloom_total">Bloom %1$.0fg · Totale %2$.0fg</string>
-<string name="action_start_bloom">☕ Avvia bloom</string>
-<string name="label_bloom_done">✅ Bloom completato!</string>
-    <string name="action_finish_brew">Completa preparazione</string>
     <string name="dialog_exit_brew_title">Uscire dalla preparazione?</string>
     <string name="dialog_exit_brew_message">I progressi della preparazione attuale andranno persi.</string>
     <string name="action_exit_brew">Esci</string>

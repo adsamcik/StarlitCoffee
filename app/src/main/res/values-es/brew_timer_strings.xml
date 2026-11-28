@@ -15,7 +15,6 @@
     <string name="action_follow_brew_guide">Seguir la guía</string>
     <string name="action_just_set_brew_timer">Solo programar temporizador</string>
     <string name="action_start_timer">Iniciar temporizador</string>
-    <string name="action_start_steeping">Empezar la infusión</string>
     <string name="action_end_brew_timer">Finalizar temporizador</string>
     <string name="action_add_brew_start_time">Añadir hora de inicio</string>
     <string name="label_brew_start_now">Empieza ahora</string>
@@ -26,7 +25,6 @@
     <string name="msg_cold_brew_refrigerated">Mantén el recipiente tapado y refrigerado a 4 °C o menos. La infusión predeterminada dura 14 horas.</string>
     <string name="msg_cold_brew_start_origin">Inicia cuando el café esté completamente mojado y el recipiente tapado entre en el frigorífico.</string>
     <string name="msg_brew_start_unknown">Añade la hora de inicio real para calcular un recordatorio. Hasta entonces no se estima una hora de finalización.</string>
-    <string name="msg_brew_timer_ended">Temporizador finalizado</string>
     <string name="label_brew_extraction_ended">Extracción terminada</string>
     <string name="msg_brew_notifications_disabled">Los recordatorios están desactivados. La preparación sigue en marcha.</string>
     <string name="action_allow_brew_notifications">Permitir recordatorios</string>

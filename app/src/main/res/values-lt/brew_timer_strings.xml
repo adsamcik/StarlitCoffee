@@ -15,7 +15,6 @@
     <string name="action_follow_brew_guide">Vadovautis gidu</string>
     <string name="action_just_set_brew_timer">Tik nustatyti laikmatį</string>
     <string name="action_start_timer">Paleisti laikmatį</string>
-    <string name="action_start_steeping">Pradėti mirkymą</string>
     <string name="action_end_brew_timer">Baigti laikmatį</string>
     <string name="action_add_brew_start_time">Pridėti pradžios laiką</string>
     <string name="label_brew_start_now">Pradedama dabar</string>
@@ -26,7 +25,6 @@
     <string name="msg_cold_brew_refrigerated">Laikykite uždengtą šaldytuve, 4 °C ar žemesnėje temperatūroje. Numatytoji mirkymo trukmė – 14 valandų.</string>
     <string name="msg_cold_brew_start_origin">Paleiskite, kai kava visiškai sudrėkinta ir uždengtas indas įdėtas į šaldytuvą.</string>
     <string name="msg_brew_start_unknown">Pridėkite tikrąjį pradžios laiką, kad būtų apskaičiuotas priminimas. Iki tol pabaigos laikas nevertinamas.</string>
-    <string name="msg_brew_timer_ended">Laikmatis baigtas</string>
     <string name="label_brew_extraction_ended">Ekstrakcija baigta</string>
     <string name="msg_brew_notifications_disabled">Priminimai išjungti. Kavos ruošimas tęsiasi.</string>
     <string name="action_allow_brew_notifications">Leisti priminimus</string>

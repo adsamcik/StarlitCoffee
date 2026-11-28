@@ -15,7 +15,6 @@
     <string name="action_follow_brew_guide">Følg vejledningen</string>
     <string name="action_just_set_brew_timer">Indstil kun timer</string>
     <string name="action_start_timer">Start timer</string>
-    <string name="action_start_steeping">Start trækketid</string>
     <string name="action_end_brew_timer">Afslut timer</string>
     <string name="action_add_brew_start_time">Tilføj starttid</string>
     <string name="label_brew_start_now">Starter nu</string>
@@ -26,7 +25,6 @@
     <string name="msg_cold_brew_refrigerated">Opbevar tildækket i køleskabet ved højst 4 °C. Standardtrækketiden er 14 timer.</string>
     <string name="msg_cold_brew_start_origin">Start, når kaffen er helt våd, og den tildækkede beholder sættes i køleskabet.</string>
     <string name="msg_brew_start_unknown">Tilføj den faktiske starttid for at beregne en påmindelse. Indtil da anslås ingen sluttid.</string>
-    <string name="msg_brew_timer_ended">Timer afsluttet</string>
     <string name="label_brew_extraction_ended">Ekstraktion afsluttet</string>
     <string name="msg_brew_notifications_disabled">Påmindelser er slået fra. Brygningen fortsætter.</string>
     <string name="action_allow_brew_notifications">Tillad påmindelser</string>

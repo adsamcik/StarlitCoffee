@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Préparer cette recette</string>
-    <string name="label_freshly_boiled_water">Eau fraîchement bouillie</string>
-    <string name="label_machine_temperature">La machine règle la température</string>
     <string name="action_prepare_this_guide">Préparer le café</string>
     <string name="label_reviewed_guide_english">Recette en anglais</string>
     <string name="heading_reviewed_sources">Recette et sources</string>

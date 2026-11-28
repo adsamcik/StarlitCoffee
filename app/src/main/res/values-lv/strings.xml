@@ -72,16 +72,11 @@
     <string name="prep_tip_moka">Piepildiet apakšējo kameru līdz vārstam. Piepildiet groziņu ar maltu kafiju, izlīdziniet — netampējiet. Salieciet uzmanīgi.</string>
 
     <!-- Brew Timer Screen -->
-    <string name="action_pause">Pauzēt</string>
     <string name="action_resume">Turpināt</string>
     <string name="cd_disable_minute_alerts">Izslēgt minūšu brīdinājumus</string>
     <string name="cd_enable_minute_alerts">Ieslēgt minūšu brīdinājumus</string>
     <string name="cd_bloom_animation">Kafijas pupiņas bloom animācija</string>
 <string name="format_pour_bloom_water">Ielejiet %1$.0fg bloom ūdeni</string>
-    <string name="format_bloom_total">Bloom %1$.0fg · Kopā %2$.0fg</string>
-<string name="action_start_bloom">☕ Sākt bloom</string>
-<string name="label_bloom_done">✅ Bloom pabeigts!</string>
-    <string name="action_finish_brew">Pabeigt gatavošanu</string>
     <string name="dialog_exit_brew_title">Iziet no gatavošanas?</string>
     <string name="dialog_exit_brew_message">Pašreizējais gatavošanas progress tiks zaudēts.</string>
     <string name="action_exit_brew">Iziet</string>

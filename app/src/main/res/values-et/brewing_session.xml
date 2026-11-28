@@ -22,7 +22,6 @@
     <string name="action_brew_serve">Serveeri</string>
     <string name="action_brew_clean_up">Korista</string>
     <string name="action_brew_custom">Jätka</string>
-    <string name="action_complete_step">Lõpeta samm</string>
     <string name="action_mark_observed">Märgi vaadeldud</string>
     <string name="action_mark_signal_received">Märgi signaal vastuvõetuks</string>
     <string name="action_save_measurement">Salvesta mõõtmine</string>
@@ -41,7 +40,6 @@
     <string name="action_resume_brew_guide">Jätka juhendit</string>
     <string name="action_pause_brew_clock">Peata taimer</string>
     <string name="msg_brew_clock_keeps_running">Taimer töötab edasi.</string>
-    <string name="msg_brew_guide_paused">Juhend on peatatud. Taimer töötab edasi.</string>
     <string name="msg_brew_reference_cues_not_completion">Ainult suuniseks. Ajavihje ei lõpeta füüsilist sammu.</string>
     <string name="action_show_more_brew_reference_cues">Kuva rohkem näite</string>
     <string name="action_hide_brew_reference_cues">Peida lisanäidud</string>

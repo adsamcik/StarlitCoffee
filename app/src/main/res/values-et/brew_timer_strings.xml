@@ -15,7 +15,6 @@
     <string name="action_follow_brew_guide">Järgi juhendit</string>
     <string name="action_just_set_brew_timer">Määra ainult taimer</string>
     <string name="action_start_timer">Käivita taimer</string>
-    <string name="action_start_steeping">Alusta leotamist</string>
     <string name="action_end_brew_timer">Lõpeta taimer</string>
     <string name="action_add_brew_start_time">Lisa algusaeg</string>
     <string name="label_brew_start_now">Algab nüüd</string>
@@ -26,7 +25,6 @@
     <string name="msg_cold_brew_refrigerated">Hoia kaetult külmikus temperatuuril 4 °C või madalam. Vaikimisi leotusaeg on 14 tundi.</string>
     <string name="msg_cold_brew_start_origin">Käivita, kui kohv on täielikult märg ja kaetud anum on külmikusse pandud.</string>
     <string name="msg_brew_start_unknown">Lisa tegelik algusaeg, et arvutada meeldetuletus. Seni lõpuaega ei hinnata.</string>
-    <string name="msg_brew_timer_ended">Taimer lõppenud</string>
     <string name="label_brew_extraction_ended">Ekstraktsioon lõppenud</string>
     <string name="msg_brew_notifications_disabled">Meeldetuletused on välja lülitatud. Kohvi valmistamine jätkub.</string>
     <string name="action_allow_brew_notifications">Luba meeldetuletused</string>

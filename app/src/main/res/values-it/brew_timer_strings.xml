@@ -15,7 +15,6 @@
     <string name="action_follow_brew_guide">Segui la guida</string>
     <string name="action_just_set_brew_timer">Imposta solo il timer</string>
     <string name="action_start_timer">Avvia timer</string>
-    <string name="action_start_steeping">Inizia l’infusione</string>
     <string name="action_end_brew_timer">Termina timer</string>
     <string name="action_add_brew_start_time">Aggiungi ora di inizio</string>
     <string name="label_brew_start_now">Inizia ora</string>
@@ -26,7 +25,6 @@
     <string name="msg_cold_brew_refrigerated">Tieni coperto in frigorifero a 4 °C o meno. L’infusione predefinita dura 14 ore.</string>
     <string name="msg_cold_brew_start_origin">Avvia quando il caffè è completamente bagnato e il recipiente coperto viene messo in frigorifero.</string>
     <string name="msg_brew_start_unknown">Aggiungi l’ora di inizio effettiva per calcolare un promemoria. Fino ad allora non viene stimata un’ora di fine.</string>
-    <string name="msg_brew_timer_ended">Timer terminato</string>
     <string name="label_brew_extraction_ended">Estrazione terminata</string>
     <string name="msg_brew_notifications_disabled">I promemoria sono disattivati. La preparazione del caffè continua.</string>
     <string name="action_allow_brew_notifications">Consenti promemoria</string>

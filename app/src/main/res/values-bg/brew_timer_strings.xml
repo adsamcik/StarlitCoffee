@@ -15,7 +15,6 @@
     <string name="action_follow_brew_guide">Следване на ръководството</string>
     <string name="action_just_set_brew_timer">Само задаване на таймер</string>
     <string name="action_start_timer">Стартиране на таймера</string>
-    <string name="action_start_steeping">Начало на накисването</string>
     <string name="action_end_brew_timer">Край на таймера</string>
     <string name="action_add_brew_start_time">Добавяне на начален час</string>
     <string name="label_brew_start_now">Започва сега</string>
@@ -26,7 +25,6 @@
     <string name="msg_cold_brew_refrigerated">Дръжте покрито в хладилник при 4 °C или по-ниска температура. Времето за накисване по подразбиране е 14 часа.</string>
     <string name="msg_cold_brew_start_origin">Стартирайте, когато кафето е напълно намокрено и покритият съд е поставен в хладилника.</string>
     <string name="msg_brew_start_unknown">Добавете действителния начален час, за да се изчисли напомняне. Дотогава не се прогнозира краен час.</string>
-    <string name="msg_brew_timer_ended">Таймерът е приключил</string>
     <string name="label_brew_extraction_ended">Екстракцията е приключила</string>
     <string name="msg_brew_notifications_disabled">Напомнянията са изключени. Приготвянето на кафето продължава.</string>
     <string name="action_allow_brew_notifications">Разрешаване на напомняния</string>

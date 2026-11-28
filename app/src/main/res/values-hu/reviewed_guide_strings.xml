@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Főzés e recept szerint</string>
-    <string name="label_freshly_boiled_water">Frissen forralt víz</string>
-    <string name="label_machine_temperature">A gép szabályozza a hőmérsékletet</string>
     <string name="action_prepare_this_guide">Kávé előkészítése</string>
     <string name="label_reviewed_guide_english">Angol nyelvű recept</string>
     <string name="heading_reviewed_sources">Recept és források</string>

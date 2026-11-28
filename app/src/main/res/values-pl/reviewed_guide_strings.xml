@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Zaparz według tego przepisu</string>
-    <string name="label_freshly_boiled_water">Świeżo zagotowana woda</string>
-    <string name="label_machine_temperature">Urządzenie reguluje temperaturę</string>
     <string name="action_prepare_this_guide">Przygotuj kawę</string>
     <string name="label_reviewed_guide_english">Przepis po angielsku</string>
     <string name="heading_reviewed_sources">Przepis i źródła</string>

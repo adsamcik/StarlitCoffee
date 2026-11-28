@@ -22,7 +22,6 @@
     <string name="action_brew_serve">Servi</string>
     <string name="action_brew_clean_up">Pulisci</string>
     <string name="action_brew_custom">Continua</string>
-    <string name="action_complete_step">Completa passaggio</string>
     <string name="action_mark_observed">Segna come osservato</string>
     <string name="action_mark_signal_received">Segna segnale ricevuto</string>
     <string name="action_save_measurement">Salva misurazione</string>
@@ -41,7 +40,6 @@
     <string name="action_resume_brew_guide">Riprendi la guida</string>
     <string name="action_pause_brew_clock">Metti in pausa il timer</string>
     <string name="msg_brew_clock_keeps_running">Il timer continua.</string>
-    <string name="msg_brew_guide_paused">Guida in pausa. Il timer continua.</string>
     <string name="msg_brew_reference_cues_not_completion">Solo come riferimento. Un segnale temporale non completa un passaggio fisico.</string>
     <string name="action_show_more_brew_reference_cues">Mostra altri riferimenti</string>
     <string name="action_hide_brew_reference_cues">Nascondi riferimenti aggiuntivi</string>

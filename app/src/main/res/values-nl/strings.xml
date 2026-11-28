@@ -72,16 +72,11 @@
     <string name="prep_tip_moka">Vul de onderste kamer tot het ventiel. Vul het mandje met gemalen koffie, strijk vlak — niet tampen. Zet voorzichtig in elkaar.</string>
 
     <!-- Brew Timer Screen -->
-    <string name="action_pause">Pauzeren</string>
     <string name="action_resume">Hervatten</string>
     <string name="cd_disable_minute_alerts">Minuutmeldingen uitzetten</string>
     <string name="cd_enable_minute_alerts">Minuutmeldingen aanzetten</string>
     <string name="cd_bloom_animation">Bloomanimatie van koffieboon</string>
 <string name="format_pour_bloom_water">Schenk %1$.0fg bloomwater</string>
-    <string name="format_bloom_total">Bloom %1$.0fg · Totaal %2$.0fg</string>
-<string name="action_start_bloom">☕ Bloom starten</string>
-<string name="label_bloom_done">✅ Bloom klaar!</string>
-    <string name="action_finish_brew">Bereiding afronden</string>
     <string name="dialog_exit_brew_title">Bereiding verlaten?</string>
     <string name="dialog_exit_brew_message">Je huidige voortgang gaat verloren.</string>
     <string name="action_exit_brew">Verlaten</string>

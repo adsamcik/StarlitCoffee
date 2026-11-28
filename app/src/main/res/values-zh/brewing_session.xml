@@ -22,7 +22,6 @@
     <string name="action_brew_serve">出杯</string>
     <string name="action_brew_clean_up">清洁</string>
     <string name="action_brew_custom">继续</string>
-    <string name="action_complete_step">完成步骤</string>
     <string name="action_mark_observed">标记为已观察到</string>
     <string name="action_mark_signal_received">标记为已收到信号</string>
     <string name="action_save_measurement">保存测量值</string>
@@ -41,7 +40,6 @@
     <string name="action_resume_brew_guide">继续引导</string>
     <string name="action_pause_brew_clock">暂停计时</string>
     <string name="msg_brew_clock_keeps_running">计时仍在继续。</string>
-    <string name="msg_brew_guide_paused">引导已暂停，计时仍在继续。</string>
     <string name="msg_brew_reference_cues_not_completion">仅供参考。计时提示不会完成实际操作步骤。</string>
     <string name="action_show_more_brew_reference_cues">显示更多提示</string>
     <string name="action_hide_brew_reference_cues">隐藏其他提示</string>

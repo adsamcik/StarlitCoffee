@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Zet volgens dit recept</string>
-    <string name="label_freshly_boiled_water">Vers gekookt water</string>
-    <string name="label_machine_temperature">Het apparaat regelt de temperatuur</string>
     <string name="action_prepare_this_guide">Koffie voorbereiden</string>
     <string name="label_reviewed_guide_english">Recept in het Engels</string>
     <string name="heading_reviewed_sources">Recept en bronnen</string>

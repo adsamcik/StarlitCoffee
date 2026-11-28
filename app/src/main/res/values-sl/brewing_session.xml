@@ -22,7 +22,6 @@
     <string name="action_brew_serve">Postrezi</string>
     <string name="action_brew_clean_up">Počisti</string>
     <string name="action_brew_custom">Nadaljuj</string>
-    <string name="action_complete_step">Dokončaj korak</string>
     <string name="action_mark_observed">Označi kot opaženo</string>
     <string name="action_mark_signal_received">Označi prejeti signal</string>
     <string name="action_save_measurement">Shrani meritev</string>
@@ -41,7 +40,6 @@
     <string name="action_resume_brew_guide">Nadaljuj vodnik</string>
     <string name="action_pause_brew_clock">Začasno ustavi časovnik</string>
     <string name="msg_brew_clock_keeps_running">Časovnik teče naprej.</string>
-    <string name="msg_brew_guide_paused">Vodnik je začasno ustavljen. Časovnik teče naprej.</string>
     <string name="msg_brew_reference_cues_not_completion">Samo kot vodilo. Časovni namig ne dokonča fizičnega koraka.</string>
     <string name="action_show_more_brew_reference_cues">Prikaži več vrednosti</string>
     <string name="action_hide_brew_reference_cues">Skrij dodatne vrednosti</string>

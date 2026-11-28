@@ -22,7 +22,6 @@
     <string name="action_brew_serve">Podávať</string>
     <string name="action_brew_clean_up">Upratať</string>
     <string name="action_brew_custom">Pokračovať</string>
-    <string name="action_complete_step">Dokončiť krok</string>
     <string name="action_mark_observed">Označiť ako pozorované</string>
     <string name="action_mark_signal_received">Označiť prijatý signál</string>
     <string name="action_save_measurement">Uložiť meranie</string>
@@ -41,7 +40,6 @@
     <string name="action_resume_brew_guide">Pokračovať v sprievodcovi</string>
     <string name="action_pause_brew_clock">Pozastaviť časovač</string>
     <string name="msg_brew_clock_keeps_running">Časovač beží ďalej.</string>
-    <string name="msg_brew_guide_paused">Sprievodca je pozastavený. Časovač beží ďalej.</string>
     <string name="msg_brew_reference_cues_not_completion">Len orientačne. Časový údaj nepotvrdzuje dokončenie fyzického kroku.</string>
     <string name="action_show_more_brew_reference_cues">Zobraziť ďalšie údaje</string>
     <string name="action_hide_brew_reference_cues">Skryť ďalšie údaje</string>

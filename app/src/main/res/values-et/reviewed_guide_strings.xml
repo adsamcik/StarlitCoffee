@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Valmista selle retsepti järgi</string>
-    <string name="label_freshly_boiled_water">Värskelt keedetud vesi</string>
-    <string name="label_machine_temperature">Temperatuuri reguleerib masin</string>
     <string name="action_prepare_this_guide">Valmista kohv ette</string>
     <string name="label_reviewed_guide_english">Retsept inglise keeles</string>
     <string name="heading_reviewed_sources">Retsept ja allikad</string>

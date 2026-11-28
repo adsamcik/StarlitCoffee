@@ -72,16 +72,11 @@
     <string name="prep_tip_moka">Untere Kammer bis zum Ventil füllen. Sieb mit Mahlgut füllen, glattstreichen — nicht tampen. Vorsichtig zusammenschrauben.</string>
 
     <!-- Brew Timer Screen -->
-    <string name="action_pause">Pausieren</string>
     <string name="action_resume">Fortsetzen</string>
     <string name="cd_disable_minute_alerts">Minutenhinweise deaktivieren</string>
     <string name="cd_enable_minute_alerts">Minutenhinweise aktivieren</string>
     <string name="cd_bloom_animation">Bloom-Animation mit Kaffeebohne</string>
 <string name="format_pour_bloom_water">%1$.0fg Bloom-Wasser eingießen</string>
-    <string name="format_bloom_total">Bloom %1$.0fg · Gesamt %2$.0fg</string>
-<string name="action_start_bloom">☕ Bloom starten</string>
-<string name="label_bloom_done">✅ Bloom fertig!</string>
-    <string name="action_finish_brew">Zubereitung beenden</string>
     <string name="dialog_exit_brew_title">Zubereitung verlassen?</string>
     <string name="dialog_exit_brew_message">Der aktuelle Fortschritt der Zubereitung geht verloren.</string>
     <string name="action_exit_brew">Verlassen</string>

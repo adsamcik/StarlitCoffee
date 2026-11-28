@@ -72,16 +72,11 @@
     <string name="prep_tip_moka">Encha a câmara inferior até à válvula. Encha o cesto com café moído, nivele — não compacte. Monte com cuidado.</string>
 
     <!-- Brew Timer Screen -->
-    <string name="action_pause">Pausar</string>
     <string name="action_resume">Retomar</string>
     <string name="cd_disable_minute_alerts">Desativar alertas por minuto</string>
     <string name="cd_enable_minute_alerts">Ativar alertas por minuto</string>
     <string name="cd_bloom_animation">Animação de bloom do grão de café</string>
 <string name="format_pour_bloom_water">Verta %1$.0fg de água para o bloom</string>
-    <string name="format_bloom_total">Bloom %1$.0fg · Total %2$.0fg</string>
-<string name="action_start_bloom">☕ Começar bloom</string>
-<string name="label_bloom_done">✅ Bloom concluído!</string>
-    <string name="action_finish_brew">Terminar preparação</string>
     <string name="dialog_exit_brew_title">Sair da preparação?</string>
     <string name="dialog_exit_brew_message">O progresso da preparação atual será perdido.</string>
     <string name="action_exit_brew">Sair</string>

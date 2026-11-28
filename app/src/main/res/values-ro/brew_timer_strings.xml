@@ -15,7 +15,6 @@
     <string name="action_follow_brew_guide">Urmează ghidul</string>
     <string name="action_just_set_brew_timer">Setează doar temporizatorul</string>
     <string name="action_start_timer">Pornește temporizatorul</string>
-    <string name="action_start_steeping">Începe infuzarea</string>
     <string name="action_end_brew_timer">Încheie temporizatorul</string>
     <string name="action_add_brew_start_time">Adaugă ora de început</string>
     <string name="label_brew_start_now">Începe acum</string>
@@ -26,7 +25,6 @@
     <string name="msg_cold_brew_refrigerated">Păstrează acoperit la frigider, la 4 °C sau mai puțin. Durata implicită de infuzare este de 14 ore.</string>
     <string name="msg_cold_brew_start_origin">Pornește când cafeaua este complet umezită și recipientul acoperit este pus în frigider.</string>
     <string name="msg_brew_start_unknown">Adaugă ora reală de început pentru a calcula un memento. Până atunci nu se estimează ora de finalizare.</string>
-    <string name="msg_brew_timer_ended">Temporizator încheiat</string>
     <string name="label_brew_extraction_ended">Extracție încheiată</string>
     <string name="msg_brew_notifications_disabled">Mementourile sunt dezactivate. Prepararea cafelei continuă.</string>
     <string name="action_allow_brew_notifications">Permite mementouri</string>

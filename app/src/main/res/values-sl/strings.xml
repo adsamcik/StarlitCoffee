@@ -72,16 +72,11 @@
     <string name="prep_tip_moka">Napolnite spodnji del do ventila. Košarico napolnite z mleto kavo, poravnajte — ne tlačite. Previdno sestavite.</string>
 
     <!-- Brew Timer Screen -->
-    <string name="action_pause">Premor</string>
     <string name="action_resume">Nadaljujte</string>
     <string name="cd_disable_minute_alerts">Onemogoči minutna opozorila</string>
     <string name="cd_enable_minute_alerts">Omogoči minutna opozorila</string>
     <string name="cd_bloom_animation">Animacija cvetenja kavnega zrna</string>
     <string name="format_pour_bloom_water">Zalijte %1$.0fg vode za bloom</string>
-    <string name="format_bloom_total">Bloom %1$.0fg · Skupaj %2$.0fg</string>
-    <string name="action_start_bloom">☕ Začnite bloom</string>
-    <string name="label_bloom_done">✅ Bloom končan!</string>
-    <string name="action_finish_brew">Zaključite pripravo</string>
     <string name="dialog_exit_brew_title">Zapustite pripravo?</string>
     <string name="dialog_exit_brew_message">Napredek trenutne priprave bo izgubljen.</string>
     <string name="action_exit_brew">Zapustite</string>

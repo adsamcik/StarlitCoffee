@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Uvariť podľa receptu</string>
-    <string name="label_freshly_boiled_water">Čerstvo prevarená voda</string>
-    <string name="label_machine_temperature">Teplotu riadi prístroj</string>
     <string name="action_prepare_this_guide">Pripraviť kávu</string>
     <string name="label_reviewed_guide_english">Recept v angličtine</string>
     <string name="heading_reviewed_sources">Recept a zdroje</string>

@@ -22,7 +22,6 @@
     <string name="action_brew_serve">Servér</string>
     <string name="action_brew_clean_up">Ryd op</string>
     <string name="action_brew_custom">Fortsæt</string>
-    <string name="action_complete_step">Fuldfør trin</string>
     <string name="action_mark_observed">Markér som observeret</string>
     <string name="action_mark_signal_received">Markér modtaget signal</string>
     <string name="action_save_measurement">Gem måling</string>
@@ -41,7 +40,6 @@
     <string name="action_resume_brew_guide">Fortsæt vejledningen</string>
     <string name="action_pause_brew_clock">Sæt timeren på pause</string>
     <string name="msg_brew_clock_keeps_running">Timeren fortsætter.</string>
-    <string name="msg_brew_guide_paused">Vejledningen er sat på pause. Timeren fortsætter.</string>
     <string name="msg_brew_reference_cues_not_completion">Kun vejledende. Et tidssignal afslutter ikke et fysisk trin.</string>
     <string name="action_show_more_brew_reference_cues">Vis flere referencepunkter</string>
     <string name="action_hide_brew_reference_cues">Skjul ekstra referencepunkter</string>

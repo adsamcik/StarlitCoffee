@@ -87,16 +87,11 @@
     <string name="prep_tip_moka">Naplňte spodní část po ventil. Do sítka nasypte kávu, zarovnejte — neutemujte. Opatrně sešroubujte.</string>
 
     <!-- Brew Timer Screen -->
-    <string name="action_pause">Pauza</string>
     <string name="action_resume">Pokračovat</string>
     <string name="cd_disable_minute_alerts">Vypnout minutová upozornění</string>
     <string name="cd_enable_minute_alerts">Zapnout minutová upozornění</string>
     <string name="cd_bloom_animation">Animace bloomu z kávového zrna</string>
 <string name="format_pour_bloom_water">Nalijte %1$.0fg vody pro bloom</string>
-    <string name="format_bloom_total">Bloom %1$.0fg · Celkem %2$.0fg</string>
-<string name="action_start_bloom">☕ Začít Bloom</string>
-<string name="label_bloom_done">✅ Bloom hotovo!</string>
-    <string name="action_finish_brew">Dokončit přípravu</string>
     <string name="dialog_exit_brew_title">Ukončit přípravu?</string>
     <string name="dialog_exit_brew_message">Aktuální průběh přípravy bude ztracen.</string>
     <string name="action_exit_brew">Ukončit</string>

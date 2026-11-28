@@ -1,7 +1,5 @@
 <resources>
     <string name="action_brew_this_guide">Prepară această rețetă</string>
-    <string name="label_freshly_boiled_water">Apă proaspăt fiartă</string>
-    <string name="label_machine_temperature">Aparatul controlează temperatura</string>
     <string name="action_prepare_this_guide">Pregătește cafeaua</string>
     <string name="label_reviewed_guide_english">Rețetă în engleză</string>
     <string name="heading_reviewed_sources">Rețetă și surse</string>

@@ -15,7 +15,6 @@
     <string name="action_follow_brew_guide">Sekot ceļvedim</string>
     <string name="action_just_set_brew_timer">Tikai iestatīt taimeri</string>
     <string name="action_start_timer">Sākt taimeri</string>
-    <string name="action_start_steeping">Sākt mērcēšanu</string>
     <string name="action_end_brew_timer">Beigt taimeri</string>
     <string name="action_add_brew_start_time">Pievienot sākuma laiku</string>
     <string name="label_brew_start_now">Sākas tagad</string>
@@ -26,7 +25,6 @@
     <string name="msg_cold_brew_refrigerated">Glabājiet pārklātu ledusskapī 4 °C vai zemākā temperatūrā. Noklusētais mērcēšanas laiks ir 14 stundas.</string>
     <string name="msg_cold_brew_start_origin">Sāciet, kad kafija ir pilnībā samitrināta un pārklātais trauks ir ievietots ledusskapī.</string>
     <string name="msg_brew_start_unknown">Pievienojiet faktisko sākuma laiku, lai aprēķinātu atgādinājumu. Līdz tam beigu laiks netiek lēsts.</string>
-    <string name="msg_brew_timer_ended">Taimeris beidzies</string>
     <string name="label_brew_extraction_ended">Ekstrakcija pabeigta</string>
     <string name="msg_brew_notifications_disabled">Atgādinājumi ir izslēgti. Kafijas pagatavošana turpinās.</string>
     <string name="action_allow_brew_notifications">Atļaut atgādinājumus</string>

@@ -22,7 +22,6 @@
     <string name="action_brew_serve">Servera</string>
     <string name="action_brew_clean_up">Rengör</string>
     <string name="action_brew_custom">Fortsätt</string>
-    <string name="action_complete_step">Slutför steg</string>
     <string name="action_mark_observed">Markera som observerat</string>
     <string name="action_mark_signal_received">Markera mottagen signal</string>
     <string name="action_save_measurement">Spara mätning</string>
@@ -41,7 +40,6 @@
     <string name="action_resume_brew_guide">Fortsätt guiden</string>
     <string name="action_pause_brew_clock">Pausa timern</string>
     <string name="msg_brew_clock_keeps_running">Timern fortsätter.</string>
-    <string name="msg_brew_guide_paused">Guiden är pausad. Timern fortsätter.</string>
     <string name="msg_brew_reference_cues_not_completion">Endast vägledning. En tidsangivelse slutför inte ett fysiskt steg.</string>
     <string name="action_show_more_brew_reference_cues">Visa fler referensvärden</string>
     <string name="action_hide_brew_reference_cues">Dölj extra referensvärden</string>
