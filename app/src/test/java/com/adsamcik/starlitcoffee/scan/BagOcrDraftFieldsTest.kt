@@ -214,6 +214,58 @@ class BagOcrDraftFieldsTest {
         assertNull(BagOcrDraftFields.readUncaptionedName(label + competing, forEnrichment = true))
     }
 
+    @Test
+    fun `pairs a net mass with its own column when OCR lists the cells out of order`() {
+        val net = line("NET WT.", 12, 40, 40)
+        val batch = line("BATCH", 98, 40, 37)
+        val weight = line("12 oz / 340 g", 13, 56, 65)
+        val lot = line("23-08", 99, 56, 36)
+        val label = listOf(net, batch, lot, weight)
+
+        val recovered = BagOcrDraftFields.readLocatedNetWeights(label).single()
+        assertEquals("340 g", recovered.value)
+        assertEquals("NET WT.\n12 oz / 340 g", recovered.source.text)
+    }
+
+    @Test
+    fun `a net caption cannot borrow a mass from across another heading`() {
+        val caption = line("NET WT", 8, 40, 36)
+        val dose = line("DOSE", 53, 40, 34)
+        val amount = line("18 g", 96, 40, 31)
+
+        assertTrue(BagOcrDraftFields.readLocatedNetWeights(listOf(caption, dose, amount)).isEmpty())
+        assertTrue(BagOcrDraftFields.readLocatedNetWeights(listOf(dose, amount)).isEmpty())
+        val verticalDose = dose.copy(leftPx = 65, topPx = 24, widthPx = 25)
+        val verticalAmount = amount.copy(leftPx = 62)
+        assertTrue(BagOcrDraftFields.readLocatedNetWeights(listOf(caption, verticalDose, verticalAmount)).isEmpty())
+    }
+
+    @Test
+    fun `recognizes a validated dual-unit net mass despite OCR confusion in the caption and separator`() {
+        val read = BagOcrDraftFields.readLocatedNetWeights(listOf(line("NET WI. 340 GI12OZ", 8, 40, 110))).single()
+        assertEquals("340 G", read.value)
+        assertEquals("NET WI. 340 GI12OZ", read.source.text)
+        assertTrue(BagOcrDraftFields.readLocatedNetWeights(listOf(line("NET WI. 340 G", 8, 40, 110))).isEmpty())
+        assertTrue(BagOcrDraftFields.readLocatedNetWeights(listOf(line("NET WI. 340 GI4OZ", 8, 40, 110))).isEmpty())
+    }
+
+    @Test
+    fun `finds a title above its printed subtitle even when the tilted text boxes overlap`() {
+        val brand = line("Copper Lane", 29, 20, 95, height = 24)
+        val marker = line("ROASTERS", 48, 33, 65)
+        val title = line("Spring Hollow", 27, 66, 100, height = 29)
+        val subtitle = line("WHOLE BEAN COFFEE", 31, 90, 95, height = 19)
+        val origin = line("Origin: Peru", 38, 117, 90)
+        val process = line("Process: Washed", 38, 132, 97)
+        val label = listOf(brand, marker, title, subtitle, origin, process)
+
+        assertEquals(title, BagOcrDraftFields.readUncaptionedName(label, forEnrichment = true)?.source)
+        assertNull(BagOcrDraftFields.readUncaptionedName(label - marker - brand, forEnrichment = true))
+        assertNull(BagOcrDraftFields.readUncaptionedName(label - marker - brand + marker.copy(text = "COFFEE"), forEnrichment = true))
+        val distant = label - origin - process + listOf(origin.copy(topPx = 520), process.copy(topPx = 540))
+        assertNull(BagOcrDraftFields.readUncaptionedName(distant, forEnrichment = true))
+    }
+
     private val titleLayout = listOf(
         line("North Axis", 47, 18, 58, height = 16),
         line("ROASTERY", 55, 38, 42),

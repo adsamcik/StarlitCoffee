@@ -52,8 +52,11 @@ internal object BagOcrDraftFields {
     private val titleRoasteryMarkers = titleRoasteryWords.mapTo(mutableSetOf()) { it.replace(" ", "") }
     private val weight = Regex("""\d{1,4}(?:[.,]\d{1,3})?\s*(?:g|kg|oz|lb)""", RegexOption.IGNORE_CASE)
     private val altitude = Regex("""\d{2,4}(?:\s*[-–—]\s*\d{2,4})?\s*(?:m|masl|m\s*a\.?s\.?l\.?)?""", RegexOption.IGNORE_CASE)
-    private val coffeeBrandSubtitles = setOf("coffee", "single serve coffee", "coffee company", "kava")
+    private val coffeeBrandSubtitles = setOf("coffee", "single serve coffee", "coffee company", "coffee supply", "kava")
     private val editionSubtitle = Regex("(?:limited|special|seasonal|small batch) edition|(?:limitovana|specialni|sezonni) edice")
+    private val productSubtitle = Regex(
+        """whole bean coffee|ground coffee(?: sample)?|special(?:ty|ity) coffee|vyberova kava|zrnkov[aey] kava|(?:\p{L}+ )?espresso smes""",
+    )
     private const val TITLE_PROMINENCE = 1.4f
     private const val TITLE_MAX_GAP_IN_LINE_HEIGHTS = 5
 
@@ -67,6 +70,30 @@ internal object BagOcrDraftFields {
 
     fun evidenceCaption(text: String): String? = evidenceCaptions[CoffeeMetadataNormalizer.normalizeSearch(text)]
 
+    /** Bind a net-weight label to its own nearby cell before OCR reading order is flattened. */
+    fun readLocatedNetWeights(lines: List<OcrTextBlock>): List<Reading> =
+        lines.filter { it.hasLocation() }.mapNotNull { heading ->
+            val inline = BagPrintedMass.afterNetCaption(heading.text)
+            if (inline.isNotEmpty()) {
+                Reading("weight", (inline.firstOrNull { it.metric } ?: inline.first()).value, heading)
+            } else if (BagPrintedMass.isNetCaption(heading.text)) {
+                val neighbors = lines.mapNotNull neighbor@ { neighbor ->
+                    if (!neighbor.hasLocation()) return@neighbor null
+                    val distance = captionValueDistance(heading, neighbor, lines) ?: return@neighbor null
+                    val competesWithDose = lines.any {
+                        it.hasLocation() && BagPrintedMass.isDoseCaption(it.text) &&
+                            captionValueDistance(it, neighbor, lines)?.let { gap -> gap <= distance } == true
+                    }
+                    if (competesWithDose) return@neighbor null
+                    val amounts = BagPrintedMass.read(neighbor.text)
+                    val value = amounts.firstOrNull { it.metric } ?: amounts.firstOrNull() ?: return@neighbor null
+                    Reading("weight", value.value, heading.join(neighbor)) to distance
+                }
+                val nearest = neighbors.minOfOrNull { it.second } ?: return@mapNotNull null
+                neighbors.filter { it.second == nearest }.map { it.first }.distinctBy(Reading::value).singleOrNull()
+            } else null
+        }
+
     /** A standalone title needs nearby printed details that establish its role. */
     fun readUncaptionedName(lines: List<OcrTextBlock>, forEnrichment: Boolean = false): Reading? {
         val readings = lines.mapNotNull { readLine(it, lines) }
@@ -77,13 +104,57 @@ internal object BagOcrDraftFields {
         }.ifEmpty {
             if (forEnrichment) lines.mapNotNull { readRoasteryTitleAnchor(it, lines) } else emptyList()
         }
-        if (roasterReadings.isEmpty()) return readTitleAboveOrigin(lines.filter { it.hasLocation() })
-            ?: if (forEnrichment) readEditionTitle(lines) else null
         val roaster = roasterReadings
             .distinctBy { it.value.lowercase(Locale.ROOT) }.singleOrNull()?.source
-            ?.takeIf { it.hasLocation() } ?: return null
-        return readTitleBelowRoaster(lines, readings, roaster, forEnrichment)
+            ?.takeIf { it.hasLocation() }
+        val direct = when {
+            roaster != null -> readTitleBelowRoaster(lines, readings, roaster, forEnrichment)
+            roasterReadings.isEmpty() -> readTitleAboveOrigin(lines.filter { it.hasLocation() })
+            else -> null
+        }
+        if (direct != null || !forEnrichment) return direct
+        return readTitleAboveProductSubtitle(lines)
+            ?: if (roasterReadings.isEmpty()) readEditionTitle(lines) else null
     }
+
+    private fun readTitleAboveProductSubtitle(lines: List<OcrTextBlock>): Reading? {
+        val located = lines.filter { it.hasLocation() }
+        val candidates = located.filter { productSubtitle.matches(CoffeeMetadataNormalizer.normalizeSearch(it.text)) }
+        return candidates.mapNotNull { subtitle ->
+            // On angled bags adjacent line boxes can overlap. Their centers
+            // still identify the line above the product description.
+            val title = located.filter { line ->
+                line.centerY < subtitle.centerY && subtitle.centerY - line.centerY <= line.heightPx * 2 &&
+                    line.overlapsColumn(subtitle, 0)
+            }.maxByOrNull { it.centerY } ?: return@mapNotNull null
+            if (title.heightPx < subtitle.heightPx * 1.3f || !isPossibleTitle(title.text) ||
+                BagLabelGrounding.isProductDescription(title.text)
+            ) return@mapNotNull null
+            val proximity = title.heightPx * TITLE_MAX_GAP_IN_LINE_HEIGHTS
+            val hasBrandCue = located.any { line ->
+                if (title.centerY - line.centerY !in 1f..proximity.toFloat() || !line.overlapsColumn(title, 0)) return@any false
+                roasteryMarkerKey(line.text) in titleRoasteryMarkers ||
+                    hasTruncatedRoasteryMarker(line.text) ||
+                    readRoasteryTitleAnchor(line, located) != null
+            }
+            val details = located.asSequence().filter {
+                it.centerY - subtitle.centerY in 1f..(proximity * 2).toFloat() && it.overlapsColumn(title, 0)
+            }
+                .mapNotNull { line ->
+                    "origin".takeIf { evidenceCaption(captionHeading(line.text)) == "origin" }
+                        ?: titleDetailField(line.text, allowUncaptioned = true)
+                        ?: "weight".takeIf { BagPrintedMass.afterNetCaption(line.text).isNotEmpty() }
+                }
+                .toSet()
+            if (!hasBrandCue || details.size < 2) return@mapNotNull null
+            reading("name", title.text.trim(), title)
+        }.distinctBy { CoffeeMetadataNormalizer.normalizeSearch(it.value) }.singleOrNull()
+    }
+
+    private fun hasTruncatedRoasteryMarker(text: String): Boolean =
+        CoffeeMetadataNormalizer.normalizeSearch(text).split(' ').any { token ->
+            token.length >= 6 && titleRoasteryWords.any { ' ' !in it && it.length > token.length && it.startsWith(token) }
+        }
 
     private fun readEditionTitle(lines: List<OcrTextBlock>): Reading? {
         if (lines.size != 2 || lines.any { !it.hasLocation() }) return null
@@ -103,7 +174,7 @@ internal object BagOcrDraftFields {
         excludeDescriptors: Boolean,
     ): Reading? {
         val belowRoaster = lines.filter { it.hasLocation() && it.topPx >= roaster.bottom }
-        val firstDetail = firstTitleDetail(belowRoaster, readings, roaster) ?: return null
+        val firstDetail = firstTitleDetail(belowRoaster, readings, roaster, excludeDescriptors) ?: return null
         val candidates = belowRoaster.filter { line ->
             line.bottom <= firstDetail.topPx && line.overlapsColumn(roaster, roaster.heightPx) &&
                 line.overlapsColumn(firstDetail, firstDetail.heightPx * 2) && isPossibleTitle(line.text) &&
@@ -162,12 +233,18 @@ internal object BagOcrDraftFields {
         lines: List<OcrTextBlock>,
         readings: List<Reading>,
         roaster: OcrTextBlock,
+        forEnrichment: Boolean,
     ): OcrTextBlock? {
         val resolved = readings.filter { it.field != "roaster" }.map(Reading::source)
             .filter { it.hasLocation() && it.topPx >= roaster.bottom }
         val printed = lines.mapNotNull { line ->
             val text = line.text.trim()
-            val field = captionField(captionHeading(text)) ?: if (weight.matches(text)) "weight" else return@mapNotNull null
+            val field = captionField(captionHeading(text)) ?: when {
+                weight.matches(text) -> "weight"
+                forEnrichment && BagPrintedMass.afterNetCaption(text).isNotEmpty() -> "weight"
+                forEnrichment -> titleDetailField(text, allowUncaptioned = true)
+                else -> null
+            } ?: return@mapNotNull null
             if (field == "name" || field == "roaster") null else field to line
         }
         // Clearly printed captions can bound a title even when OCR fails to pair adjacent cells.
@@ -262,9 +339,9 @@ internal object BagOcrDraftFields {
         }
         val choices = lines.mapNotNull { value ->
             if (!value.hasLocation()) return@mapNotNull null
-            val distance = dateDistance(heading, value, lines) ?: return@mapNotNull null
+            val distance = captionValueDistance(heading, value, lines) ?: return@mapNotNull null
             if (DateParser.parseExact(value.text) == null) return@mapNotNull null
-            if (otherHeadings.any { other -> dateDistance(other, value, lines)?.let { it <= distance } == true }) null
+            if (otherHeadings.any { other -> captionValueDistance(other, value, lines)?.let { it <= distance } == true }) null
             else value to distance
         }
         val nearest = choices.minOfOrNull { it.second } ?: return null
@@ -272,7 +349,7 @@ internal object BagOcrDraftFields {
             .distinctBy { DateParser.parseExact(it.text) }.singleOrNull()
     }
 
-    private fun dateDistance(heading: OcrTextBlock, value: OcrTextBlock, lines: List<OcrTextBlock>): Float? {
+    private fun captionValueDistance(heading: OcrTextBlock, value: OcrTextBlock, lines: List<OcrTextBlock>): Float? {
         val height = maxOf(heading.heightPx, value.heightPx)
         val rightGap = value.leftPx - heading.right
         val rowOffset = abs(value.centerY - heading.centerY)

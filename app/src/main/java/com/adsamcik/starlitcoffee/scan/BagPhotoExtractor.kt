@@ -311,7 +311,8 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         val locatedTitle = initial.fallbackName ?: enrichmentTitle?.let {
             BagPhotoScanSupport.resolveField("name", listOf(it))
         }
-        val grounding = BagLabelGrounding(photoAnalyses, allCandidates, locatedTitle)
+        val locatedNetWeights = if (runLlm) readLocatedNetWeights(processedPhotos) else emptyList()
+        val grounding = BagLabelGrounding(photoAnalyses, allCandidates, locatedTitle, locatedNetWeights)
         grounding.printedRoast?.takeUnless { printed ->
             allCandidates.any { candidate ->
                 candidate.fieldName == "roastLevel" &&
@@ -838,8 +839,13 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         forEnrichment: Boolean = false,
     ): BagFieldCandidate? {
         val readings = photos.mapNotNull { photo ->
-            val original = photo.passes.firstOrNull { it.label == "original" } ?: return@mapNotNull null
-            val title = BagOcrDraftFields.readUncaptionedName(original.lines, forEnrichment) ?: return@mapNotNull null
+            val original = photo.passes.firstOrNull { it.label == "original" }
+            val direct = original?.let { BagOcrDraftFields.readUncaptionedName(it.lines, forEnrichment) }
+            val title = direct ?: if (forEnrichment) readCorroboratedTitle(photo.passes, original) else null
+            title ?: return@mapNotNull null
+            val originalLine = direct?.source ?: original?.lines?.singleOrNull {
+                CoffeeMetadataNormalizer.normalizeSearch(it.text) == CoffeeMetadataNormalizer.normalizeSearch(title.source.text)
+            }
             BagFieldCandidate(
                 fieldName = title.field,
                 value = title.value,
@@ -848,11 +854,37 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
                 confidenceHint = BagFieldConfidence.MEDIUM,
                 supportingText = title.source.text,
                 previewUri = photo.uri,
-                previewRect = sourcePhotoEvidenceRect(original.label, title.source),
+                previewRect = originalLine?.let { sourcePhotoEvidenceRect("original", it) },
             )
         }
         return readings.distinctBy { it.value.lowercase(Locale.ROOT) }.singleOrNull()
     }
+
+    private fun readCorroboratedTitle(passes: List<ScanPass>, original: ScanPass?): BagOcrDraftFields.Reading? {
+        val alternatives = passes.filter { it !== original }.mapNotNull {
+            BagOcrDraftFields.readUncaptionedName(it.lines, forEnrichment = true)
+        }
+        val groups = alternatives.groupBy { CoffeeMetadataNormalizer.normalizeSearch(it.value) }
+        val (value, matching) = groups.entries.singleOrNull() ?: return null
+        val first = matching.first()
+        val originalLine = original?.lines?.singleOrNull { CoffeeMetadataNormalizer.normalizeSearch(it.text) == value }
+        if (originalLine != null) return first.copy(source = originalLine)
+        return first.takeIf { matching.size >= 2 }
+    }
+
+    private fun readLocatedNetWeights(photos: List<ProcessedBagPhoto>): List<BagFieldCandidate> =
+        photos.flatMap { photo ->
+            photo.passes.flatMap { pass ->
+                BagOcrDraftFields.readLocatedNetWeights(pass.lines).map { reading ->
+                    BagFieldCandidate(
+                        fieldName = reading.field, value = reading.value, sourceType = BagFieldSourceType.OCR,
+                        side = photo.side, confidenceHint = BagFieldConfidence.MEDIUM,
+                        supportingText = reading.source.text, previewUri = photo.uri,
+                        previewRect = sourcePhotoEvidenceRect(pass.label, reading.source),
+                    )
+                }
+            }
+        }
 
     // The title's visual role is inferred from the label. It cannot corroborate any other reading.
     private fun Map<String, BagFieldEvidence>.withFallbackName(fallbackName: BagFieldEvidence?): Map<String, BagFieldEvidence> =

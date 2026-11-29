@@ -349,6 +349,80 @@ class BagLabelGroundingTest {
     }
 
     @Test
+    fun `a misread ounce unit needs an agreeing independently printed metric value`() {
+        val grounding = label("NET WEIGHT: 40Z / 113 g")
+        assertEquals("113 g", grounding.printedWeight?.value)
+        assertEquals("NET WEIGHT: 40Z / 113 g", grounding.printedWeight?.supportingText)
+        assertNull(label("NET WEIGHT: 40Z").printedWeight)
+        assertNull(label("NET WEIGHT: 4 0Z / 227 g").printedWeight)
+    }
+
+    @Test
+    fun `a model weight grounded on an existing photo reading cannot vote for that same evidence`() {
+        val printed = field("weight", "340 g", "Net WT: 340 g").copy(
+            sourceType = BagFieldSourceType.OCR, previewUri = "front",
+        )
+        val grounding = label("Net WT: 340 g", ocrCandidates = listOf(printed))
+        assertTrue(grounding.textCandidates(listOf(field("weight", "340g"))).isEmpty())
+        assertEquals("340 g", grounding.printedWeight?.value)
+    }
+
+    @Test
+    fun `a model title cannot vote again for a supported title from the same transformed photo`() {
+        val printed = field("name", "Cedar Point", "Cedar Point").copy(
+            sourceType = BagFieldSourceType.OCR, previewUri = "front",
+        )
+        val grounding = label("Cedar Point", ocrCandidates = listOf(printed))
+        assertTrue(grounding.textCandidates(listOf(field("name", "Cedar Point"))).isEmpty())
+    }
+
+    @Test
+    fun `a located package weight still checks a clear caption from another photo`() {
+        val front = field("weight", "250 g", "NET WEIGHT\n250 g").copy(
+            sourceType = BagFieldSourceType.OCR, previewUri = "front",
+        )
+        val contradicts = label("NET WEIGHT\n250 g", "NET WEIGHT: 300 g", locatedWeights = listOf(front))
+        assertNull(contradicts.printedWeight)
+        assertTrue(contradicts.textCandidates(listOf(field("weight", "250 g"))).isEmpty())
+        val consistent = label("NET WEIGHT\n250 g", "NET WEIGHT: 250 g", locatedWeights = listOf(front))
+        assertEquals(front, consistent.printedWeight)
+    }
+
+    @Test
+    fun `an OCR-confused gram suffix needs the literal amount on a different photo`() {
+        val both = label("250 g", "NET WT. 250 9")
+        assertEquals("250 g", both.printedWeight?.value)
+        assertEquals("250 g", both.printedWeight?.supportingText)
+        assertNull(label("250 g\nNET WT. 250 9").printedWeight)
+        assertNull(label("250 g", "NET WT. 300 9").printedWeight)
+        assertNull(label("250 g", "NET WT. 250 9\n\nNET WT. 300 9").printedWeight)
+        assertNull(label("WHOLE BEAN COFFEE\n300 g\nOther text\n250 g", "NET WT. 250 9").printedWeight)
+    }
+
+    @Test
+    fun `a product title next to a misordered date caption is still the product title`() {
+        val grounding = label("Cedar Point", "BEST BEFORE\nCEDAR POINT\n25 JAN 2027")
+        val accepted = grounding.textCandidates(listOf(field("name", "Cedar Point"))).single()
+        assertEquals("Cedar Point", accepted.value)
+        assertEquals("front", accepted.previewUri)
+    }
+
+    @Test
+    fun `a joined model name can lose a corroborated brand but needs a complete title on both photos`() {
+        val candidates = listOf(field("name", "North Arch Quiet Valley"), field("roaster", "North Arch"))
+        val front = "North Arch\nCOFFEE\nQuiet Valley"
+        val back = "NORTH ARCH COFFEE\nQUIET VALLEY"
+        assertEquals("Quiet Valley", label(front, back).textCandidates(candidates)
+            .single { it.fieldName == "name" }.value)
+        assertTrue(label(front, "NORTH ARCH COFFEE").textCandidates(candidates).none { it.fieldName == "name" })
+        assertTrue(label("North Arch\nQuiet Valley", "QUIET VALLEY").textCandidates(candidates).none { it.fieldName == "name" })
+        val explicit = field("name", "North Arch Quiet Valley", "PRODUCT NAME: North Arch Quiet Valley")
+            .copy(sourceType = BagFieldSourceType.OCR, previewUri = "front")
+        val complete = label(front + "\nPRODUCT NAME: North Arch Quiet Valley", back, ocrCandidates = listOf(explicit))
+        assertTrue(complete.textCandidates(candidates).none { it.fieldName == "name" })
+    }
+
+    @Test
     fun `package form or agreeing sides can establish a standalone weight`() {
         val front = label("WHOLE BEAN COFFEE\n250 g ℮").printedWeight
         assertEquals("250 g", front?.value)
@@ -362,12 +436,13 @@ class BagLabelGroundingTest {
         back: String? = null,
         ocrCandidates: List<BagFieldCandidate> = emptyList(),
         title: BagFieldEvidence? = null,
+        locatedWeights: List<BagFieldCandidate> = emptyList(),
     ) =
         BagLabelGrounding(buildList {
             val quality = BagCaptureQuality(30f, 0f, 0f, 0f, 1, true)
             add(BagPhotoAnalysis("front", BagCaptureSide.FRONT, quality, front))
             back?.let { add(BagPhotoAnalysis("back", BagCaptureSide.BACK, quality, it)) }
-        }, ocrCandidates, title)
+        }, ocrCandidates, title, locatedWeights)
 
     private fun field(name: String, value: String, evidence: String? = null) =
         BagFieldCandidate(
