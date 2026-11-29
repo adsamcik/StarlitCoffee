@@ -298,6 +298,65 @@ class BagLabelGroundingTest {
             .textCandidates(listOf(name)).single().value)
     }
 
+    @Test
+    fun `a contradictory roaster does not discard a distinct printed name`() {
+        val grounding = label("Pine Street\nROASTERY\nEvening Trail\nPRODUCER: El Roble")
+        val candidates = listOf(field("name", "Evening Trail"), field("roaster", "El Roble"))
+
+        val accepted = grounding.textCandidates(candidates).single()
+        assertEquals("Evening Trail", accepted.value)
+        assertEquals("Evening Trail", accepted.supportingText)
+    }
+
+    @Test
+    fun `keeps the printed package mass with alternate units and legal marks`() {
+        val grounding = label("BREW SUGGESTION\nDose: 18 g\nNet Wt. 12 oz. (340 g) ℮")
+        val net = requireNotNull(grounding.printedWeight)
+        assertEquals("340 g", net.value)
+        assertEquals("Net Wt. 12 oz. (340 g) ℮", net.supportingText)
+        assertEquals("front", net.previewUri)
+        assertEquals("340 g", grounding.textCandidates(listOf(field("weight", "12 oz"))).single().value)
+        assertTrue(grounding.textCandidates(listOf(field("weight", "18 g"), field("weight", "341 g"))).isEmpty())
+        assertEquals("250g", label("ČISTÁ HMOTNOST\n250ge").printedWeight?.value)
+    }
+
+    @Test
+    fun `rejects unprinted weights brew doses and conflicting package amounts`() {
+        for (text in listOf("Dose\n18 g", "Serving size\n18 g", "Use 18 g of coffee", "NET WT: 18", "NET WT: 18 g / 1 lb")) {
+            val grounding = label(text)
+            assertNull(text, grounding.printedWeight)
+            assertTrue(text, grounding.visionCandidates(listOf(field("weight", "18 g", "18 g")), "front").isEmpty())
+        }
+        val conflicting = label("NET WT: 250 g", "NET WT: 300 g")
+        assertNull(conflicting.printedWeight)
+        assertTrue(conflicting.textCandidates(listOf(field("weight", "250 g"))).isEmpty())
+        assertNull(label("250 g\n500 g", "250 g").printedWeight)
+    }
+
+    @Test
+    fun `recipe sections and malformed net labels cannot fall back to a bare mass`() {
+        for (ingredient in listOf("COFFEE", "WHOLE BEAN COFFEE")) {
+            val text = "BREW SUGGESTION\n" + ingredient + "\n18 g\nTIME\n2:45"
+            val grounding = label(text)
+            assertNull(grounding.printedWeight)
+            assertTrue(grounding.textCandidates(listOf(field("weight", "18 g"))).isEmpty())
+        }
+        val malformed = label("NET WT: 18 g / 1 lb\nWHOLE BEAN COFFEE\n250 g")
+        assertNull(malformed.printedWeight)
+        assertTrue(malformed.textCandidates(listOf(field("weight", "250 g"))).isEmpty())
+        val repeated = label("BREW SUGGESTION\nWATER\n250 g\nNET WEIGHT\n250 g")
+        assertEquals("NET WEIGHT\n250 g", repeated.printedWeight?.supportingText)
+    }
+
+    @Test
+    fun `package form or agreeing sides can establish a standalone weight`() {
+        val front = label("WHOLE BEAN COFFEE\n250 g ℮").printedWeight
+        assertEquals("250 g", front?.value)
+        assertEquals("WHOLE BEAN COFFEE\n250 g ℮", front?.supportingText)
+        assertEquals("250 g", label("250 g", "250g e").printedWeight?.value)
+        assertNull(label("250 g").printedWeight)
+    }
+
     private fun label(
         front: String,
         back: String? = null,

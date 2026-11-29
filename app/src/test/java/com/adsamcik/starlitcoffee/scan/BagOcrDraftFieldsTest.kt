@@ -193,6 +193,27 @@ class BagOcrDraftFieldsTest {
         assertNull(BagOcrDraftFields.readUncaptionedName(lines - weight))
     }
 
+    @Test
+    fun `an edition subtitle supports the title on a short label with matching layout`() {
+        val title = line("Sea Gate Coffee", 28, 40, 100, height = 20)
+        val edition = line("Limited edition", 39, 63, 84, height = 15)
+        val label = listOf(title, edition)
+        assertEquals(title, BagOcrDraftFields.readUncaptionedName(label, forEnrichment = true)?.source)
+        assertNull(BagOcrDraftFields.readUncaptionedName(label))
+        assertNull(BagOcrDraftFields.readUncaptionedName(listOf(title), forEnrichment = true))
+        assertNull(BagOcrDraftFields.readUncaptionedName(listOf(title, edition.copy(topPx = 120)), forEnrichment = true))
+    }
+
+    @Test
+    fun `separates a brand subtitle and distinct product with nearby facts`() {
+        val title = line("Birch Grove", 35, 53, 85, height = 22)
+        val label = titleLayout.toMutableList().apply { this[1] = this[1].copy(text = "COFFEE") } + title
+        assertEquals(title, BagOcrDraftFields.readUncaptionedName(label, forEnrichment = true)?.source)
+        assertNull(BagOcrDraftFields.readUncaptionedName(label - title, forEnrichment = true))
+        val competing = title.copy(text = "Other Title", topPx = 76, heightPx = 16)
+        assertNull(BagOcrDraftFields.readUncaptionedName(label + competing, forEnrichment = true))
+    }
+
     private val titleLayout = listOf(
         line("North Axis", 47, 18, 58, height = 16),
         line("ROASTERY", 55, 38, 42),

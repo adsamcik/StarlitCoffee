@@ -306,9 +306,12 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         val combinedOcrText = initial.combinedOcrText
         val allCandidates = initial.allCandidates
         val enrichmentTitle = if (runLlm && initial.fallbackName == null && allCandidates.none { it.fieldName == "name" }) {
-            readUncaptionedOcrName(processedPhotos, allowInlineRoastery = true)
+            readUncaptionedOcrName(processedPhotos, forEnrichment = true)
         } else null
-        val grounding = BagLabelGrounding(photoAnalyses, allCandidates, initial.fallbackName)
+        val locatedTitle = initial.fallbackName ?: enrichmentTitle?.let {
+            BagPhotoScanSupport.resolveField("name", listOf(it))
+        }
+        val grounding = BagLabelGrounding(photoAnalyses, allCandidates, locatedTitle)
         grounding.printedRoast?.takeUnless { printed ->
             allCandidates.any { candidate ->
                 candidate.fieldName == "roastLevel" &&
@@ -355,7 +358,6 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
                     processedPhotos = processedPhotos,
                     combinedOcrText = combinedOcrText,
                     grounding = grounding,
-                    photoAnalyses = photoAnalyses,
                     enrichmentTitle = enrichmentTitle,
                     reporter = reporter,
                     allCandidates = allCandidates,
@@ -833,11 +835,11 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
 
     private fun readUncaptionedOcrName(
         photos: List<ProcessedBagPhoto>,
-        allowInlineRoastery: Boolean = false,
+        forEnrichment: Boolean = false,
     ): BagFieldCandidate? {
         val readings = photos.mapNotNull { photo ->
             val original = photo.passes.firstOrNull { it.label == "original" } ?: return@mapNotNull null
-            val title = BagOcrDraftFields.readUncaptionedName(original.lines, allowInlineRoastery) ?: return@mapNotNull null
+            val title = BagOcrDraftFields.readUncaptionedName(original.lines, forEnrichment) ?: return@mapNotNull null
             BagFieldCandidate(
                 fieldName = title.field,
                 value = title.value,
@@ -1199,7 +1201,6 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         processedPhotos: List<ProcessedBagPhoto>,
         combinedOcrText: String,
         grounding: BagLabelGrounding,
-        photoAnalyses: List<BagPhotoAnalysis>,
         enrichmentTitle: BagFieldCandidate?,
         reporter: ScanProgressReporter,
         allCandidates: MutableList<BagFieldCandidate>,
@@ -1211,6 +1212,8 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         // consensus at HIGH weight).
         val goldenQuality = processedPhotos.maxByOrNull { it.quality.blurScore }?.quality
 
+        enrichmentTitle?.let(allCandidates::add)
+        grounding.printedWeight?.takeUnless { allCandidates.any { it.fieldName == "weight" } }?.let(allCandidates::add)
         reporter.report(ScanStage.LLM_EXTRACT)
         val llmOutcome = tryLlmEnrichment(
             photoUriList = photoUriList,
@@ -1219,11 +1222,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             combinedOcrText = combinedOcrText,
             knownFieldValues = currentKnownValues,
         )
-        val activeGrounding = if (llmOutcome.status == LlmEnrichmentStatus.SUCCEEDED && enrichmentTitle != null) {
-            allCandidates += enrichmentTitle
-            BagLabelGrounding(photoAnalyses, allCandidates)
-        } else grounding
-        val textCandidates = attenuateLlmConfidenceForQuality(activeGrounding.textCandidates(llmOutcome.candidates), goldenQuality)
+        val textCandidates = attenuateLlmConfidenceForQuality(grounding.textCandidates(llmOutcome.candidates), goldenQuality)
         allCandidates += textCandidates
         onStageResult(llmOutcome.status)
         if (llmOutcome.requiresUserAction) return llmOutcome
@@ -1233,7 +1232,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             photoUriList = photoUriList,
             processedPhotos = processedPhotos,
             existingCandidates = allCandidates.toList(),
-            grounding = activeGrounding,
+            grounding = grounding,
         )
         val visionCandidates = attenuateLlmConfidenceForQuality(
             visionOutcome.candidates,

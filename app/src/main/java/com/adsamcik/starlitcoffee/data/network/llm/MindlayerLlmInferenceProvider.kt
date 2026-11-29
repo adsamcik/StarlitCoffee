@@ -1524,12 +1524,13 @@ Extract only requested fields from one coffee bag. FRONT and BACK are the same b
 $UNTRUSTED_LABEL_DATA_RULES
 OCR can be in ANY language. Do not enumerate languages. Use the translation only to help interpret the original.
 Copy only the complete product title into name. Keep it separate from the brand above it, country, and generic coffee descriptors.
-Keep names, roasters and cultivars VERBATIM. Fill each field only when the label identifies that role.
+Keep names, roasters and cultivars VERBATIM. A distinct product title can be uncaptioned. Require printed role evidence for optional fields.
 Use canonical English for origin (country, e.g. Colombia or Ethiopia), process (e.g. Washed, Natural, Honey, Anaerobic),
 roastLevel (Light, Medium, Dark or an explicitly selected Filter, Espresso or Omni roast), and tastingNotes (comma-separated).
 A local-language word for a process, roast action, bean form, a label heading, quantity or date cannot be an identity or origin.
 Bean form and a bare decaf marker are not processes. A generic species (Arabica or Robusta) is not a variety or origin.
-Keep printed units for weight and altitude. roastDate needs a printed calendar date; use ISO when possible.
+Keep printed units for net package weight and altitude. Exclude brew doses and serving sizes from weight.
+roastDate needs a printed calendar date; use ISO when possible.
 Correct OCR glyphs only when the correction is unambiguous.
 """.trimIndent()
 

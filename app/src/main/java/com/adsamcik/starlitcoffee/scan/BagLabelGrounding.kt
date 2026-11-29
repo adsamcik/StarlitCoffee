@@ -1,6 +1,7 @@
 package com.adsamcik.starlitcoffee.scan
 
 import com.adsamcik.starlitcoffee.data.model.CoffeeRoastLevel.Known
+import com.adsamcik.starlitcoffee.util.BagCaptureSide
 import com.adsamcik.starlitcoffee.util.BagFieldCandidate
 import com.adsamcik.starlitcoffee.util.BagFieldConfidence
 import com.adsamcik.starlitcoffee.util.BagFieldEvidence
@@ -9,7 +10,6 @@ import com.adsamcik.starlitcoffee.util.BagPhotoAnalysis
 import com.adsamcik.starlitcoffee.util.CoffeeCountryDictionaries
 import com.adsamcik.starlitcoffee.util.CoffeeMetadataNormalizer
 import com.adsamcik.starlitcoffee.util.DateParser
-import com.adsamcik.starlitcoffee.util.WeightParser
 import java.text.Normalizer
 import java.util.Locale
 
@@ -31,6 +31,12 @@ internal class BagLabelGrounding(
     }
 
     private data class RoleReading(val field: String, val value: String, val reading: Reading)
+    private data class MassEvidence(val amounts: List<BagPrintedMass.Reading>, val reading: Reading) {
+        val preferred = amounts.firstOrNull { it.metric } ?: amounts.first()
+
+        fun agreesWith(other: MassEvidence): Boolean =
+            BagPrintedMass.equivalent(preferred, other.preferred)
+    }
 
     private val lines = photos.flatMap { photo ->
         photo.extractedText.orEmpty().split("\n\n").map { pass ->
@@ -123,16 +129,18 @@ internal class BagLabelGrounding(
         groundCandidates(candidates, visionPhoto = photoUri)
 
     private fun groundCandidates(candidates: List<BagFieldCandidate>, visionPhoto: String?): List<BagFieldCandidate> {
-        val identities = candidates.filter { it.fieldName in IDENTITY_FIELDS }
-        val duplicate = identities.map { words(it.value) }.distinct().size < identities.size
-        val contradicted = identities.any { conflictsWithRole(it) }
+        val proposedNames = candidates.filter { it.fieldName == "name" }
+        val proposedRoasters = candidates.filter { it.fieldName == "roaster" }
+        val shared = proposedNames.map { words(it.value) }.toSet() intersect proposedRoasters.map { words(it.value) }.toSet()
+        val swappedName = proposedNames.any { conflictsWithRole(it) }
         return candidates.mapNotNull { candidate ->
             when (candidate.fieldName) {
                 "name" -> if (printedProductName == null && !isProductDescription(candidate.value)) {
-                    groundIdentity(candidate, duplicate || contradicted)
+                    groundIdentity(candidate, words(candidate.value) in shared)
                 } else null
-                "roaster" -> groundIdentity(candidate, duplicate || contradicted)
+                "roaster" -> groundIdentity(candidate, swappedName || words(candidate.value) in shared)
                 "farm" -> if (hasPrintedFarm) null else groundOther(candidate)
+                "weight" -> groundWeight(candidate)
                 "roastLevel" -> groundRoast(candidate, visionPhoto)
                 "roastDate", "expiryDate" -> groundDate(candidate)
                 "isDecaf" -> groundDecaf(candidate)
@@ -157,7 +165,6 @@ internal class BagLabelGrounding(
         if (roles.any { it.field == field } || conflictsWithRole(candidate)) return null
         val selfDescribing = when (field) {
             "origin", "processType" -> exactKey(field, value) != null
-            "weight" -> value.any(Char::isLetter)
             "altitude" -> elevation.matches(value.trim())
             else -> false
         }
@@ -166,13 +173,105 @@ internal class BagLabelGrounding(
     }
 
     private fun matchesValue(candidate: BagFieldCandidate, text: String): Boolean {
-        if (candidate.fieldName == "weight") {
-            if (text.none(Char::isLetter)) return false
-            val weight = WeightParser.parseToGrams(text) ?: return false
-            return WeightParser.parseToGrams(candidate.value) == weight
-        }
         if (candidate.fieldName == "altitude") return measurementKey(candidate.value) == measurementKey(text)
         return CoffeeMetadataNormalizer.equivalentValues(candidate.fieldName, candidate.value, text, Locale.ENGLISH)
+    }
+
+    private val recipeLines by lazy {
+        lines.flatMap { pass ->
+            var inRecipe = false
+            pass.filter { reading ->
+                val key = CoffeeMetadataNormalizer.normalizeSearch(reading.text)
+                if (recipeHeadings.any { key == it || key.startsWith("$it ") }) inRecipe = true
+                else if (packageWeightHeadings.any { key == it || key.startsWith("$it ") } ||
+                    captionRole(reading.text.substringBefore(':').trimEnd('.').trim()) in receiptFieldHeadings
+                ) inRecipe = false
+                inRecipe
+            }
+        }.toSet()
+    }
+
+    private val hasWeightCaption by lazy {
+        readings.any { line ->
+            if (line in recipeLines) return@any false
+            val heading = CoffeeMetadataNormalizer.normalizeSearch(line.text).split(' ')
+            (1..minOf(heading.size, 4)).any { captionRole(heading.take(it).joinToString(" ")) == "weight" }
+        }
+    }
+
+    private val captionedMasses by lazy {
+        val inline = readings.filterNot { it in recipeLines }.mapNotNull { line ->
+            BagPrintedMass.afterCaption(line.text) { captionRole(it) == "weight" }.asMassEvidence(line)
+        }
+        // Locally paired labels retain their caption plus the printed amount.
+        val captioned = roles.filter { it.field == "weight" }.mapNotNull { role ->
+            val caption = Reading(role.reading.text.substringBefore('\n'), role.reading.photo)
+            if (caption in recipeLines) return@mapNotNull null
+            BagPrintedMass.read(role.value).asMassEvidence(role.reading)
+        }
+        inline + captioned
+    }
+
+    private val standaloneMasses by lazy {
+        lines.flatMap { pass ->
+            pass.mapIndexedNotNull { index, line ->
+                if (line in recipeLines) return@mapIndexedNotNull null
+                val previous = pass.getOrNull(index - 1)
+                val next = pass.getOrNull(index + 1)
+                if (listOfNotNull(previous, next).any { isDoseLabel(it.text) }) return@mapIndexedNotNull null
+                val anchored = previous?.takeIf { packageForm.matches(CoffeeMetadataNormalizer.normalizeSearch(it.text)) }
+                BagPrintedMass.read(line.text).asMassEvidence(anchored?.followedBy(line) ?: line)
+            }
+        }
+    }
+
+    private val netMass by lazy {
+        if (hasWeightCaption || captionedMasses.isNotEmpty()) {
+            consistentMass(captionedMasses)
+        } else {
+            val packageMasses = standaloneMasses.filter { '\n' in it.reading.text }
+            if (packageMasses.isNotEmpty()) consistentMass(packageMasses)
+            else consistentMass(standaloneMasses)?.takeIf {
+                standaloneMasses.any { it.reading.photo.side == BagCaptureSide.FRONT } &&
+                    standaloneMasses.any { it.reading.photo.side == BagCaptureSide.BACK }
+            }
+        }
+    }
+
+    val printedWeight: BagFieldCandidate? by lazy {
+        netMass?.let { evidence ->
+            evidence.reading.support(BagFieldCandidate(
+                fieldName = "weight",
+                value = evidence.preferred.value,
+                sourceType = BagFieldSourceType.OCR,
+                confidenceHint = BagFieldConfidence.MEDIUM,
+            ))
+        }
+    }
+
+    private fun groundWeight(candidate: BagFieldCandidate): BagFieldCandidate? {
+        val proposed = BagPrintedMass.read(candidate.value)
+        if (proposed.isEmpty()) return null
+        val evidence = netMass ?: if (!hasWeightCaption && captionedMasses.isEmpty()) consistentMass(standaloneMasses) else null
+        if (evidence == null || proposed.none { suggestion ->
+                evidence.amounts.filter { it.metric == suggestion.metric }.ifEmpty { evidence.amounts }
+                    .any { printed -> BagPrintedMass.equivalent(printed, suggestion) }
+            }
+        ) return null
+        return evidence.reading.support(candidate.copy(value = evidence.preferred.value, rawValue = evidence.preferred.value))
+    }
+
+    private fun List<BagPrintedMass.Reading>.asMassEvidence(reading: Reading): MassEvidence? =
+        takeIf { it.isNotEmpty() }?.let { MassEvidence(it, reading) }
+
+    private fun consistentMass(masses: List<MassEvidence>): MassEvidence? {
+        val best = masses.firstOrNull { it.preferred.metric } ?: masses.firstOrNull() ?: return null
+        return best.takeIf { masses.all(it::agreesWith) }
+    }
+
+    private fun isDoseLabel(text: String): Boolean {
+        val label = CoffeeMetadataNormalizer.normalizeSearch(text)
+        return doseHeadings.any { label == it || label.startsWith("$it ") }
     }
 
     private fun groundIdentity(candidate: BagFieldCandidate, needsRole: Boolean): BagFieldCandidate? {
@@ -335,6 +434,18 @@ internal class BagLabelGrounding(
         private val geographyOrCultivar = setOf("region", "farm", "variety")
         private val controlledRoleFields = setOf("origin", "region", "processType", "variety")
         private val retailDetails = controlledRoleFields + setOf("farm", "tastingNotes", "roastLevel", "weight")
+        private val packageForm = Regex("(?:whole beans?(?: coffee)?|ground coffee|single serve coffee|zrnkov[aey] kava|mlet[aey] kava)")
+        private val receiptFieldHeadings = (retailDetails - "weight") + setOf("roastDate", "expiryDate", "altitude")
+        private val recipeHeadings = setOf(
+            "brew guide", "brewing guide", "brew recipe", "brewing suggestion", "brew suggestion",
+            "brewing instructions", "how to brew", "nutrition information", "nutrition facts",
+            "doporucena priprava", "navod k priprave",
+        )
+        private val packageWeightHeadings = setOf("net weight", "net wt", "net contents", "net content", "cista hmotnost")
+        private val doseHeadings = setOf(
+            "dose", "coffee dose", "serving size", "per serving", "brew ratio", "brew recipe",
+            "brewing guide", "brewing suggestion", "water", "davka", "porce", "na porci",
+        )
         private val roastHeadings = (dictionaries.flatMap { it.roastLevel } + listOf("roast style", "roestung"))
             .map(::words).toSet()
         private val roastLabels = roastHeadings.filterNot { "profile" in it || "profil" in it }.sortedByDescending(String::length)

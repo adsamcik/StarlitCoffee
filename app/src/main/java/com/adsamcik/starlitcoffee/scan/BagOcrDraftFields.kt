@@ -52,6 +52,8 @@ internal object BagOcrDraftFields {
     private val titleRoasteryMarkers = titleRoasteryWords.mapTo(mutableSetOf()) { it.replace(" ", "") }
     private val weight = Regex("""\d{1,4}(?:[.,]\d{1,3})?\s*(?:g|kg|oz|lb)""", RegexOption.IGNORE_CASE)
     private val altitude = Regex("""\d{2,4}(?:\s*[-–—]\s*\d{2,4})?\s*(?:m|masl|m\s*a\.?s\.?l\.?)?""", RegexOption.IGNORE_CASE)
+    private val coffeeBrandSubtitles = setOf("coffee", "single serve coffee", "coffee company", "kava")
+    private val editionSubtitle = Regex("(?:limited|special|seasonal|small batch) edition|(?:limitovana|specialni|sezonni) edice")
     private const val TITLE_PROMINENCE = 1.4f
     private const val TITLE_MAX_GAP_IN_LINE_HEIGHTS = 5
 
@@ -66,20 +68,32 @@ internal object BagOcrDraftFields {
     fun evidenceCaption(text: String): String? = evidenceCaptions[CoffeeMetadataNormalizer.normalizeSearch(text)]
 
     /** A standalone title needs nearby printed details that establish its role. */
-    fun readUncaptionedName(lines: List<OcrTextBlock>, allowInlineRoastery: Boolean = false): Reading? {
+    fun readUncaptionedName(lines: List<OcrTextBlock>, forEnrichment: Boolean = false): Reading? {
         val readings = lines.mapNotNull { readLine(it, lines) }
         if (readings.any { it.field == "name" }) return null
         val roasterReadings = readings.filter { it.field == "roaster" }.ifEmpty {
             // OCR can space out letterforms on a logo. Only fold known standalone role markers.
             lines.filter { roasteryMarkerKey(it.text) in titleRoasteryMarkers }.mapNotNull { readRoastery(it, lines) }
         }.ifEmpty {
-            if (allowInlineRoastery) lines.mapNotNull { readRoasteryTitleAnchor(it, lines) } else emptyList()
+            if (forEnrichment) lines.mapNotNull { readRoasteryTitleAnchor(it, lines) } else emptyList()
         }
         if (roasterReadings.isEmpty()) return readTitleAboveOrigin(lines.filter { it.hasLocation() })
+            ?: if (forEnrichment) readEditionTitle(lines) else null
         val roaster = roasterReadings
             .distinctBy { it.value.lowercase(Locale.ROOT) }.singleOrNull()?.source
             ?.takeIf { it.hasLocation() } ?: return null
-        return readTitleBelowRoaster(lines, readings, roaster, allowInlineRoastery)
+        return readTitleBelowRoaster(lines, readings, roaster, forEnrichment)
+    }
+
+    private fun readEditionTitle(lines: List<OcrTextBlock>): Reading? {
+        if (lines.size != 2 || lines.any { !it.hasLocation() }) return null
+        val (title, subtitle) = lines.sortedBy { it.topPx }
+        val close = subtitle.topPx - title.bottom in 0..title.heightPx
+        if (!close || subtitle.heightPx > title.heightPx || !subtitle.centeredWith(title) ||
+            !editionSubtitle.matches(CoffeeMetadataNormalizer.normalizeSearch(subtitle.text)) || !isPossibleTitle(title.text) ||
+            BagLabelGrounding.isProductDescription(title.text)
+        ) return null
+        return reading("name", title.text.trim(), title)
     }
 
     private fun readTitleBelowRoaster(
@@ -167,6 +181,11 @@ internal object BagOcrDraftFields {
         val value = CoffeeMetadataNormalizer.normalizeSearch(line.text)
         if (titleRoasteryWords.any { value.startsWith("$it ") || value.endsWith(" $it") }) {
             return reading("roaster", line.text.trim(), line)
+        }
+        if (value in coffeeBrandSubtitles && line.hasLocation()) {
+            val brand = line.previousLabelLine(lines)?.takeIf { it.centeredWith(line) && it.heightPx >= line.heightPx &&
+                isPossibleTitle(it.text) && !BagLabelGrounding.isProductDescription(it.text) } ?: return null
+            return reading("roaster", brand.text.trim() + " " + line.text.trim(), brand.join(line))
         }
         if (value !in setOf("prazirna", "rosterei") || !line.hasLocation()) return null
         val brand = lines.filter { it.hasLocation() && it.topPx >= line.bottom && it.centeredWith(line) }
