@@ -4,14 +4,66 @@ import com.adsamcik.starlitcoffee.util.BagCaptureQuality
 import com.adsamcik.starlitcoffee.util.BagCaptureSide
 import com.adsamcik.starlitcoffee.util.BagFieldCandidate
 import com.adsamcik.starlitcoffee.util.BagFieldConfidence
+import com.adsamcik.starlitcoffee.util.BagFieldEvidence
 import com.adsamcik.starlitcoffee.util.BagFieldSourceType
 import com.adsamcik.starlitcoffee.util.BagPhotoAnalysis
+import com.adsamcik.starlitcoffee.util.BagPhotoRect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BagLabelGroundingTest {
+    @Test
+    fun `located title keeps its role when Mindlayer combines decoration and roaster text`() {
+        val title = BagFieldEvidence("name", "Quiet Trail", sourceType = BagFieldSourceType.OCR,
+            confidence = BagFieldConfidence.MEDIUM, supportingText = "Quiet Trail", previewUri = "front",
+            previewRect = BagPhotoRect(0.2f, 0.2f, 0.6f, 0.3f))
+        val grounding = label("CROWN\nOLD PIER\nROASTERY\nQuiet Trail\nORIGIN: Kenya", title = title)
+        val model = listOf(field("name", "Crown Old Pier"), field("roaster", "Quiet Trail"),
+            field("origin", "Kenya", "ORIGIN: Kenya"))
+
+        assertEquals(listOf("origin"), grounding.textCandidates(model).map { it.fieldName })
+        assertEquals(listOf("origin"), grounding.visionCandidates(model, "front").map { it.fieldName })
+        assertTrue(grounding.textCandidates(listOf(field("name", "Quiet Trail"))).isEmpty())
+        assertEquals("Old Pier", grounding.textCandidates(listOf(field("roaster", "Old Pier"))).single().value)
+        assertEquals("Quiet Trail", label("Quiet Trail\nROASTERS", title = title).textCandidates(
+            listOf(field("roaster", "Quiet Trail")),
+        ).single().value)
+    }
+
+    @Test
+    fun `an independently read roaster cannot become the product name`() {
+        val printedRoaster = field("roaster", "Portside", "Portside\nPRAŽÍRNA KÁVY")
+            .copy(sourceType = BagFieldSourceType.OCR, previewUri = "front")
+        val grounding = label("Portside\nPRAŽÍRNA KÁVY\nGranite Trail", ocrCandidates = listOf(printedRoaster))
+
+        assertTrue(grounding.textCandidates(listOf(field("name", "Portside"))).isEmpty())
+        assertEquals("Granite Trail", grounding.textCandidates(listOf(field("name", "Granite Trail"))).single().value)
+    }
+
+    @Test
+    fun `decaf descriptions stay out of names without rejecting a distinct decaf title`() {
+        for (description in listOf("Decaf", "Caffeine-Free Coffee", "Coffee without caffeine", "BEZKOFEINOVAKÂVA", "Káva bez kofeinu")) {
+            val grounding = label("$description\nEvening Trail Decaf")
+            val guess = field("name", description, description)
+            assertTrue(description, grounding.textCandidates(listOf(guess)).isEmpty())
+            assertTrue(description, grounding.visionCandidates(listOf(guess), "front").isEmpty())
+            assertEquals("Evening Trail Decaf", grounding.textCandidates(listOf(field("name", "Evening Trail Decaf"))).single().value)
+            assertEquals("true", grounding.textCandidates(listOf(field("isDecaf", "true"))).single().value)
+        }
+    }
+
+    @Test
+    fun `a prominently printed decaf description does not suppress a grounded product name`() {
+        val badge = BagFieldEvidence("name", "Decaf Coffee", sourceType = BagFieldSourceType.OCR,
+            confidence = BagFieldConfidence.MEDIUM, supportingText = "Decaf Coffee", previewUri = "front",
+            previewRect = BagPhotoRect(0.2f, 0.2f, 0.6f, 0.3f))
+        val grounding = label("Decaf Coffee\nEvening Trail Decaf", title = badge)
+
+        assertEquals("Evening Trail Decaf", grounding.textCandidates(listOf(field("name", "Evening Trail Decaf"))).single().value)
+    }
+
     @Test
     fun `a printed roastery marker rejects a swapped identity pair`() {
         val grounding = label("North Axis\nROASTERY\nMoonlit Orchard\nORIGIN: Ethiopia")
@@ -183,12 +235,17 @@ class BagLabelGroundingTest {
         assertEquals("ORIGIN: COLOMBIA", evidence.last().supportingText)
     }
 
-    private fun label(front: String, back: String? = null, ocrCandidates: List<BagFieldCandidate> = emptyList()) =
+    private fun label(
+        front: String,
+        back: String? = null,
+        ocrCandidates: List<BagFieldCandidate> = emptyList(),
+        title: BagFieldEvidence? = null,
+    ) =
         BagLabelGrounding(buildList {
             val quality = BagCaptureQuality(30f, 0f, 0f, 0f, 1, true)
             add(BagPhotoAnalysis("front", BagCaptureSide.FRONT, quality, front))
             back?.let { add(BagPhotoAnalysis("back", BagCaptureSide.BACK, quality, it)) }
-        }, ocrCandidates)
+        }, ocrCandidates, title)
 
     private fun field(name: String, value: String, evidence: String? = null) =
         BagFieldCandidate(

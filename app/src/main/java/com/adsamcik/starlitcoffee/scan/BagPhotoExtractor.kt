@@ -305,7 +305,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         val photoAnalyses = initial.photoAnalyses
         val combinedOcrText = initial.combinedOcrText
         val allCandidates = initial.allCandidates
-        val grounding = BagLabelGrounding(photoAnalyses, allCandidates)
+        val grounding = BagLabelGrounding(photoAnalyses, allCandidates, initial.fallbackName)
         grounding.printedRoast?.takeUnless { printed ->
             allCandidates.any { candidate ->
                 candidate.fieldName == "roastLevel" &&
