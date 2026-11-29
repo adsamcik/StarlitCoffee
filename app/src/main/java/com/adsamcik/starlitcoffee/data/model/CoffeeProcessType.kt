@@ -10,7 +10,7 @@ sealed interface CoffeeProcessType {
         override val displayName: String,
         val searchAliases: List<String> = emptyList(),
     ) : CoffeeProcessType {
-        WASHED("Washed", listOf("praný", "praná", "lavado", "lavé", "gewaschen", "lavato", "vasket")),
+        WASHED("Washed", listOf("praný", "praná", "prané", "lavado", "lavé", "gewaschen", "lavato", "vasket")),
         NATURAL("Natural", listOf("sun-dried", "sun dried", "sundried", "přírodní", "naturell", "naturale", "naturlig", "soltørret")),
         HONEY("Honey", listOf("honey process", "miel", "medový", "medová", "honningproces")),
         ANAEROBIC("Anaerobic", listOf("anaerobic fermentation", "anaerobní")),

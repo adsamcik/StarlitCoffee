@@ -107,16 +107,13 @@ class BagLabelGroundingTest {
     }
 
     @Test
-    fun `unsupported text and duplicate identities abstain while visual readings remain reviewable`() {
+    fun `unsupported visual claims and duplicate identities abstain`() {
         val grounding = label("Delight\nWHOLE BEAN COFFEE")
         assertTrue(grounding.textCandidates(listOf(field("name", "Light"), field("roaster", "Invented"))).isEmpty())
         assertTrue(grounding.textCandidates(listOf(field("name", "Delight"), field("roaster", "Delight"))).isEmpty())
 
         val candidate = field("name", "Missing from OCR", "Missing from OCR")
-        val visual = grounding.visionCandidates(listOf(candidate), "front").single()
-        assertEquals(BagFieldConfidence.LOW, visual.confidenceHint)
-        assertEquals("front", visual.previewUri)
-        assertNull(visual.supportingText)
+        assertTrue(grounding.visionCandidates(listOf(candidate), "front").isEmpty())
     }
 
     @Test
@@ -143,6 +140,9 @@ class BagLabelGroundingTest {
             listOf(field("roastLevel", "Medium-Light", "2nd of 5 dots filled")), "front",
         ).single()
         assertEquals(BagFieldConfidence.LOW, visual.confidenceHint)
+        assertEquals(BagFieldConfidence.LOW, label("Roast level\n1 2 3 4 5").visionCandidates(
+            listOf(field("roastLevel", "Medium-Light", "2nd of 5 roast dots marked")), "front",
+        ).single().confidenceHint)
     }
 
     @Test
@@ -164,9 +164,9 @@ class BagLabelGroundingTest {
             listOf(field("expiryDate", "2026-03-03")),
         ).isEmpty())
         val splitAcrossPasses = label("Best before\n\n2026-03-03")
-        assertEquals(BagFieldConfidence.LOW, splitAcrossPasses.textCandidates(
+        assertTrue(splitAcrossPasses.textCandidates(
             listOf(field("expiryDate", "2026-03-03")),
-        ).single().confidenceHint)
+        ).isEmpty())
         val genuineDate = label("Best before\n2026-09-03")
         assertEquals("Best before\n2026-09-03", genuineDate.textCandidates(
             listOf(field("expiryDate", "2026-09-03")),
@@ -226,13 +226,76 @@ class BagLabelGroundingTest {
     }
 
     @Test
-    fun `a real quote from the wrong field is not offered as evidence`() {
+    fun `a real quote from the wrong field cannot produce a draft value`() {
         val grounding = label("250 g\nORIGIN: COLOMBIA")
         val evidence = grounding.textCandidates(listOf(
             field("origin", "Ethiopia", "250 g"), field("origin", "Colombia", "ORIGIN: COLOMBIA"),
         ))
-        assertNull(evidence.first().supportingText)
-        assertEquals("ORIGIN: COLOMBIA", evidence.last().supportingText)
+        assertEquals("Colombia", evidence.single().value)
+        assertEquals("ORIGIN: COLOMBIA", evidence.single().supportingText)
+    }
+
+    @Test
+    fun `standalone names retain their line without borrowing roaster or category text`() {
+        val grounding = label("PRAZIRNA Brighton\nBrighton\nWHOLE BEAN COFFEE\nCedar Valley\nPŮVOD: Peru")
+        val guesses = listOf("Brighton", "CK Brighton", "Whole Bean Coffee", "BRIGHTON Cedar Valley", "Cedar Valley")
+        val fields = guesses.flatMap { grounding.textCandidates(listOf(field("name", it))) }
+        assertEquals(listOf("Cedar Valley"), fields.map { it.value })
+        assertEquals("Cedar Valley", fields.single().supportingText)
+    }
+
+    @Test
+    fun `growing region producer and cultivar need their specific role and not just printed text`() {
+        val grounding = label("ROASTERY: North Arch\nHoney Garden\nCOUNTRY: Guatemala\nPORTLAND, OR\n100% ARABICA\n" +
+            "Oblast: Huehuetenango\nFarma: La Esperanza\nOdruda: Bourbon\nZpracovani: Prané")
+        val guesses = listOf(field("region", "PORTLAND, OR"), field("region", "Guatemala"),
+            field("farm", "Honey Garden"), field("variety", "100% Arabica"), field("farm", "North Arch"),
+            field("region", "Huehuetenango"), field("farm", "La Esperanza"), field("variety", "Bourbon"),
+            field("processType", "Washed"))
+
+        val accepted = grounding.textCandidates(guesses)
+        assertEquals(listOf("Huehuetenango", "La Esperanza", "Bourbon", "Washed"), accepted.map { it.value })
+        assertTrue(accepted.all { it.supportingText?.contains(':') == true })
+        assertEquals(accepted, grounding.visionCandidates(guesses, "front"))
+    }
+
+    @Test
+    fun `a bare date or brew suggestion cannot become a roast field`() {
+        val grounding = label("BEST BREWED AS\nEspresso\n2026-09-03\n250")
+        val candidates = listOf(field("roastLevel", "Espresso"), field("roastDate", "2026-09-03"),
+            field("weight", "250 g"), field("altitude", "250 m"), field("isDecaf", "true", "Decaf coffee"))
+        assertTrue(grounding.visionCandidates(candidates, "front").isEmpty())
+    }
+
+    @Test
+    fun `a compact sticker does not justify an invented boundary after the country`() {
+        val grounding = label("Alder Coffee Peru Loma Verde-\nDecaffeinated coffee\nBatch #8")
+        assertTrue(grounding.textCandidates(listOf(field("name", "Alder Coffee Peru Loma Verde"),
+            field("name", "Loma Verde"), field("origin", "Peru"))).isEmpty())
+        val title = label("Alder Coffee Peru Loma Verde-\nDecaffeinated coffee", "PRODUCT: Peru Loma Verde")
+            .textCandidates(listOf(field("name", "Peru Loma Verde"))).single()
+        assertEquals("Peru Loma Verde", title.value)
+        assertEquals("PRODUCT: Peru Loma Verde", title.supportingText)
+    }
+
+    @Test
+    fun `a leading roastery role and business address cannot become name or growing origin`() {
+        val grounding = label("PRAZIRNA\nMODRA LOUKA\nJasna Hora\nROASTED IN\nNORWAY", "Packed in Sweden")
+        val guesses = listOf(field("name", "MODRA LOUKA"), field("roaster", "PRAZIRNA"), field("origin", "Norway"),
+            field("origin", "Sweden"))
+        assertTrue(grounding.textCandidates(guesses).isEmpty())
+        assertTrue(grounding.textCandidates(listOf(field("roaster", "PRAZIRNA"))).isEmpty())
+        assertTrue(grounding.textCandidates(listOf(field("name", "PRAZIRNA"))).isEmpty())
+        assertEquals("Jasna Hora", grounding.textCandidates(listOf(field("name", "Jasna Hora"))).single().value)
+    }
+
+    @Test
+    fun `a coffee suffix on a structured label needs help to distinguish brand and name`() {
+        val name = field("name", "North Arch Coffee")
+        assertTrue(label("North Arch Coffee\nSmall Lot\nOrigin: Peru\nProcess: Washed").textCandidates(listOf(name)).isEmpty())
+        assertEquals("North Arch Coffee", label("North Arch Coffee\nLimited edition").textCandidates(listOf(name)).single().value)
+        assertEquals("North Arch Coffee", label("PRODUCT NAME: North Arch Coffee\nOrigin: Peru\nProcess: Washed")
+            .textCandidates(listOf(name)).single().value)
     }
 
     private fun label(

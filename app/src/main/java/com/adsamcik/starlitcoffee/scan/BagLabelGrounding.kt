@@ -9,6 +9,7 @@ import com.adsamcik.starlitcoffee.util.BagPhotoAnalysis
 import com.adsamcik.starlitcoffee.util.CoffeeCountryDictionaries
 import com.adsamcik.starlitcoffee.util.CoffeeMetadataNormalizer
 import com.adsamcik.starlitcoffee.util.DateParser
+import com.adsamcik.starlitcoffee.util.WeightParser
 import java.text.Normalizer
 import java.util.Locale
 
@@ -24,11 +25,12 @@ internal class BagLabelGrounding(
         fun support(candidate: BagFieldCandidate): BagFieldCandidate = candidate.copy(
             supportingText = text,
             previewUri = photo.uri,
+            previewRect = candidate.previewRect.takeIf { candidate.previewUri == photo.uri },
             side = photo.side,
         )
     }
 
-    private data class IdentityAnchor(val field: String, val value: String, val reading: Reading)
+    private data class RoleReading(val field: String, val value: String, val reading: Reading)
 
     private val lines = photos.flatMap { photo ->
         photo.extractedText.orEmpty().split("\n\n").map { pass ->
@@ -37,18 +39,18 @@ internal class BagLabelGrounding(
         }
     }
     private val readings = lines.flatten()
-    private val printedFarms = ocrCandidates.filter {
-        it.fieldName == "farm" && it.sourceType == BagFieldSourceType.OCR && !it.supportingText.isNullOrBlank()
-    }.map { words(it.value) }.filter(String::isNotEmpty).toSet()
     private val printedDates = ocrCandidates.filter {
         it.fieldName in dateFields && it.sourceType == BagFieldSourceType.OCR && !it.supportingText.isNullOrBlank()
+    }
+    private val hasPrintedFarm = ocrCandidates.any {
+        it.fieldName == "farm" && it.sourceType == BagFieldSourceType.OCR && !it.supportingText.isNullOrBlank()
     }
     // Only a unique title located on the original photo can fence off model name guesses.
     private val printedProductName = (ocrCandidates.filter {
         it.fieldName == "name" && it.sourceType == BagFieldSourceType.OCR &&
             it.previewRect != null && !it.supportingText.isNullOrBlank()
     }.map { it.value } + listOfNotNull(uncaptionedTitle?.takeIf { it.previewRect != null }?.value))
-        .filterNot(::isDecafDescription).map(::words).filter(String::isNotEmpty).distinct().singleOrNull()
+        .filterNot(::isProductDescription).map(::words).filter(String::isNotEmpty).distinct().singleOrNull()
     private val decafReading by lazy {
         readings.firstOrNull { CoffeeMetadataNormalizer.containsDecafMarker(it.text) && !it.words.containsWords("not decaf") }
     }
@@ -61,40 +63,57 @@ internal class BagLabelGrounding(
     private val pairedReadings by lazy {
         lines.flatMap { it.zipWithNext { a, b -> a.followedBy(b) } }
     }
-    private val identityAnchors by lazy {
+    // OCR can put the brand, country and title on one line. The decaf badge
+    // helps identify a compact sticker but does not establish its boundaries.
+    private val ambiguousStickerLines by lazy {
+        lines.flatMap { pass -> pass.zipWithNext().filter { (line, next) ->
+            isDecafDescription(next.text) && looksLikeJoinedSticker(line)
+        }.map { it.first.words } }.toSet()
+    }
+    private val roles by lazy {
         buildList {
             ocrCandidates.forEach { candidate ->
-                if (candidate.fieldName != "roaster" || candidate.sourceType != BagFieldSourceType.OCR) return@forEach
+                if (candidate.sourceType != BagFieldSourceType.OCR) return@forEach
                 val photo = photos.firstOrNull { it.uri == candidate.previewUri } ?: return@forEach
                 val quote = candidate.supportingText?.takeIf { it.isNotBlank() } ?: return@forEach
-                add(IdentityAnchor("roaster", words(candidate.value), Reading(quote, photo)))
+                add(RoleReading(candidate.fieldName, candidate.rawValue, Reading(quote, photo)))
             }
             readings.forEach { line ->
-                val heading = words(line.text.substringBefore(':'))
-                when {
-                    ':' in line.text && heading in productLabels ->
-                        add(IdentityAnchor("name", words(line.text.substringAfter(':')), line))
-                    ':' in line.text && heading in roasterLabels ->
-                        add(IdentityAnchor("roaster", words(line.text.substringAfter(':')), line))
-                    line.words in brandMarkers -> Unit
-                    brandMarkers.any { line.words.endsWith(" $it") } || line.words.startsWith("roasted by ") ->
-                        add(IdentityAnchor("roaster", line.words, line))
+                val boundary = line.text.indexOfFirst { it == ':' || it == '：' }
+                if (boundary >= 0) {
+                    captionRole(line.text.take(boundary))?.let {
+                        add(RoleReading(it, line.text.drop(boundary + 1).trim(), line))
+                    }
+                }
+                val unaccented = CoffeeMetadataNormalizer.normalizeSearch(line.text)
+                if (brandMarkers.any { unaccented.startsWith("$it ") || unaccented.endsWith(" $it") } ||
+                    roasterIntroductions.any { unaccented.startsWith("$it ") }
+                ) add(RoleReading("roaster", line.text, line))
+                businessLocationLabels.firstOrNull { unaccented.startsWith("$it ") }?.let { heading ->
+                    add(RoleReading(businessLocationRole, unaccented.removePrefix("$heading "), line))
+                }
+            }
+            pairedReadings.forEach { pair ->
+                val heading = pair.text.substringBefore('\n').trimEnd(':', '：').trim()
+                val value = pair.text.substringAfter('\n')
+                val first = CoffeeMetadataNormalizer.normalizeSearch(heading)
+                val next = CoffeeMetadataNormalizer.normalizeSearch(value)
+                val field = captionRole(heading)
+                if (field != null && (field != "roaster" || first !in brandMarkers) &&
+                    captionRole(value.trimEnd(':', '：')) == null && !isProductDescription(value)
+                ) add(RoleReading(field, value, pair))
+                if (next in brandMarkers && field == null && !isProductDescription(heading)) {
+                    add(RoleReading("roaster", pair.text, pair))
                 }
             }
             lines.forEach { pass ->
-                pass.zipWithNext().forEach { (first, next) ->
-                    when {
-                        first.words in productLabels -> add(IdentityAnchor("name", next.words, first.followedBy(next)))
-                        first.words in roasterLabels && (first.words !in brandMarkers || first.text.endsWith(':')) ->
-                            add(IdentityAnchor("roaster", next.words, first.followedBy(next)))
-                        brandMarkers.any { next.words == it || next.words.startsWith("$it ") } -> {
-                            val pair = first.followedBy(next)
-                            add(IdentityAnchor("roaster", pair.words, pair))
-                        }
-                    }
-                }
+                val marker = pass.firstOrNull() ?: return@forEach
+                val brand = pass.getOrNull(1) ?: return@forEach
+                if (CoffeeMetadataNormalizer.normalizeSearch(marker.text) in prefixBrandMarkers &&
+                    captionRole(brand.text) == null && !isProductDescription(brand.text)
+                ) add(RoleReading("roaster", brand.text, marker.followedBy(brand)))
             }
-        }
+        }.filter { it.value.isNotBlank() }
     }
 
     fun textCandidates(candidates: List<BagFieldCandidate>): List<BagFieldCandidate> =
@@ -106,76 +125,99 @@ internal class BagLabelGrounding(
     private fun groundCandidates(candidates: List<BagFieldCandidate>, visionPhoto: String?): List<BagFieldCandidate> {
         val identities = candidates.filter { it.fieldName in IDENTITY_FIELDS }
         val duplicate = identities.map { words(it.value) }.distinct().size < identities.size
-        val contradicted = identities.any { identityRole(it)?.let { role -> role != it.fieldName } == true }
+        val contradicted = identities.any { conflictsWithRole(it) }
         return candidates.mapNotNull { candidate ->
             when (candidate.fieldName) {
-                "name" -> if (printedProductName == null && !isDecafDescription(candidate.value)) {
-                    groundIdentity(candidate, duplicate || contradicted, visionPhoto)
+                "name" -> if (printedProductName == null && !isProductDescription(candidate.value)) {
+                    groundIdentity(candidate, duplicate || contradicted)
                 } else null
-                "roaster" -> groundIdentity(candidate, duplicate || contradicted, visionPhoto)
-                // The OCR parser found the producer under a printed label. Keep
-                // that reading and its role evidence instead of a model variant.
-                "farm" -> if (printedFarms.isEmpty()) groundOther(candidate) else null
+                "roaster" -> groundIdentity(candidate, duplicate || contradicted)
+                "farm" -> if (hasPrintedFarm) null else groundOther(candidate)
                 "roastLevel" -> groundRoast(candidate, visionPhoto)
                 "roastDate", "expiryDate" -> groundDate(candidate)
-                "isDecaf" -> groundDecaf(candidate, visionPhoto)
+                "isDecaf" -> groundDecaf(candidate)
                 else -> groundOther(candidate)
             }
         }
     }
 
     private fun groundOther(candidate: BagFieldCandidate): BagFieldCandidate? {
-        // Sanitization can relocate a decaf marker from a concept field.
-        val missingDecafEvidence = decafReading == null || regularReading != null
-        if (candidate.fieldName in decafReclassificationFields && missingDecafEvidence &&
-            CoffeeMetadataNormalizer.containsDecafMarker(candidate.value)
+        val field = candidate.fieldName
+        val value = candidate.value
+        if (field in decafReclassificationFields && CoffeeMetadataNormalizer.containsDecafMarker(value)) return null
+        if (field in controlledRoleFields && CoffeeMetadataNormalizer.classifyControlledValue(value).let {
+                it.isNotEmpty() && field !in it
+            }
         ) return null
-        return groundQuote(candidate)
-    }
-
-    private fun groundQuote(candidate: BagFieldCandidate): BagFieldCandidate {
-        val quote = candidate.supportingText.orEmpty()
-        val normalizedQuote = words(quote)
-        val reading = readings.firstOrNull {
-            it.words.containsWords(normalizedQuote) &&
-                (normalizedQuote.containsWords(words(candidate.value)) ||
-                    exactEquivalent(candidate, quote.substringAfter(':').trim()))
+        if (field in geographyOrCultivar && (isProductDescription(value) ||
+                value.split(',', ';', '/').all { exactKey("origin", it) != null })
+        ) return null
+        val matches = roles.filter { it.field == field && matchesValue(candidate, it.value) }
+        if (matches.isNotEmpty()) return matches.first().reading.support(candidate)
+        if (roles.any { it.field == field } || conflictsWithRole(candidate)) return null
+        val selfDescribing = when (field) {
+            "origin", "processType" -> exactKey(field, value) != null
+            "weight" -> value.any(Char::isLetter)
+            "altitude" -> elevation.matches(value.trim())
+            else -> false
         }
-        return reading?.support(candidate) ?: candidate.copy(supportingText = null)
+        if (!selfDescribing) return null
+        return readings.firstOrNull { matchesValue(candidate, it.text) }?.support(candidate)
     }
 
-    private fun exactEquivalent(candidate: BagFieldCandidate, raw: String): Boolean {
-        val key = CoffeeMetadataNormalizer.exactCanonicalKey(candidate.fieldName, candidate.value, Locale.ENGLISH)
-        return key != null && key == CoffeeMetadataNormalizer.exactCanonicalKey(candidate.fieldName, raw, Locale.ENGLISH)
-    }
-
-    private fun groundIdentity(
-        candidate: BagFieldCandidate,
-        needsRole: Boolean,
-        visionPhoto: String?,
-    ): BagFieldCandidate? {
-        val value = words(candidate.value)
-        if (value in printedFarms) {
-            return identityAnchors.firstOrNull { it.field == candidate.fieldName && it.value.containsWords(value) }
-                ?.reading?.support(candidate)
+    private fun matchesValue(candidate: BagFieldCandidate, text: String): Boolean {
+        if (candidate.fieldName == "weight") {
+            if (text.none(Char::isLetter)) return false
+            val weight = WeightParser.parseToGrams(text) ?: return false
+            return WeightParser.parseToGrams(candidate.value) == weight
         }
-        val role = identityRole(candidate)
-        if ((role != null || needsRole) && role != candidate.fieldName) return null
-        val match = readings.firstOrNull { it.words.containsWords(value) }
-            ?: pairedReadings.firstOrNull { it.words.containsWords(value) }
-        if (match != null) return match.support(candidate)
-        val modelQuote = candidate.supportingText?.let(::words).orEmpty()
-        if (visionPhoto == null || !modelQuote.containsWords(value)) return null
-        return candidate.copy(confidenceHint = BagFieldConfidence.LOW, supportingText = null, previewUri = visionPhoto)
+        if (candidate.fieldName == "altitude") return measurementKey(candidate.value) == measurementKey(text)
+        return CoffeeMetadataNormalizer.equivalentValues(candidate.fieldName, candidate.value, text, Locale.ENGLISH)
     }
 
-    private fun identityRole(candidate: BagFieldCandidate): String? {
+    private fun groundIdentity(candidate: BagFieldCandidate, needsRole: Boolean): BagFieldCandidate? {
         val value = words(candidate.value)
-        val roles = identityAnchors.asSequence().filter { it.value.containsWords(value) }
-            .map(IdentityAnchor::field).distinct().toList()
-        if (value in printedFarms) return candidate.fieldName.takeIf { it in roles } ?: "farm"
-        if (value == printedProductName) return candidate.fieldName.takeIf { it in roles } ?: "name"
-        return roles.singleOrNull()
+        val normalized = CoffeeMetadataNormalizer.normalizeSearch(candidate.value)
+        if (value.isBlank() || normalized in brandMarkers || normalized in prefixBrandMarkers) return null
+        val own = roles.firstOrNull { it.field == candidate.fieldName &&
+            (words(it.value) == value || candidate.fieldName == "roaster" && words(it.value).containsWords(value)) }
+        if (own != null) return own.reading.support(candidate)
+        if (needsRole || conflictsWithRole(candidate) || captionRole(candidate.value) != null ||
+            identityNonNames.any { exactKey(it, candidate.value) != null } || isProductDescription(candidate.value) ||
+            value in ambiguousStickerLines || candidate.fieldName == "name" && isUnresolvedCoffeeBrand(value)
+        ) return null
+        // A flattened pair is not evidence of a complete product title.
+        val eligible = if (candidate.fieldName == "roaster") readings + pairedReadings else readings
+        return eligible.firstOrNull { it.words == value }?.support(candidate)
+    }
+
+    private fun isUnresolvedCoffeeBrand(value: String): Boolean {
+        if (!value.endsWith(" coffee") || roles.any { it.field == "roaster" }) return false
+        return readings.any { reading -> reading.words == value &&
+            roles.filter { it.reading.photo.uri == reading.photo.uri && it.field in retailDetails }
+                .map(RoleReading::field).distinct().size >= 2 }
+    }
+
+    private fun looksLikeJoinedSticker(line: Reading): Boolean {
+        val tokens = line.words.split(' ')
+        return (2 until tokens.lastIndex).any { start ->
+            tokens[start - 1] in stickerRoasterSuffixes &&
+                (start + 1..minOf(start + 4, tokens.lastIndex)).any { end ->
+                    exactKey("origin", tokens.subList(start, end).joinToString(" ")) != null
+                }
+        }
+    }
+
+    private fun conflictsWithRole(candidate: BagFieldCandidate): Boolean {
+        val value = words(candidate.value)
+        if (candidate.fieldName != "name" && value == printedProductName) return true
+        return roles.any { role ->
+            if (role.field == candidate.fieldName) return@any false
+            val other = words(role.value)
+            other == value || role.field == businessLocationRole && matchesValue(candidate, role.value) ||
+                candidate.fieldName in IDENTITY_FIELDS && role.field in identityContext &&
+                (other.containsWords(value) || other.contains(' ') && value.containsWords(other))
+        }
     }
 
     /**
@@ -212,14 +254,18 @@ internal class BagLabelGrounding(
     private fun groundRoast(candidate: BagFieldCandidate, visionPhoto: String?): BagFieldCandidate? {
         if (printedRoast != null) return null
         val roast = knownRoast(candidate.value) ?: return null
-        val match = lines.asSequence().filterNot(::hasRoastChoices).flatten()
-            .firstOrNull { knownRoast(it.words) == roast }
-        if (match != null) return match.support(candidate)
+        val profile = lines.asSequence().filterNot(::hasRoastChoices).flatMap { pass -> pass.zipWithNext().asSequence() }
+            .firstOrNull { (caption, value) -> caption.words in roastHeadings && knownRoast(value.words) == roast }
+        if (profile != null) return profile.first.followedBy(profile.second).support(candidate)
         val quote = candidate.supportingText.orEmpty()
         val markedPosition = markedRoastDot.find(quote)?.groupValues?.get(1)?.toInt()
         val markedRoast = markedPosition?.let { roastScale[it - 1] }
-        val printedInImage = labeledRoast(words(quote)) == roast && lines.none(::hasRoastChoices)
-        if (visionPhoto == null || (!printedInImage && markedRoast != roast)) return null
+        val hasScale = lines.any { pass ->
+            pass.firstOrNull()?.photo?.uri == visionPhoto && (hasRoastChoices(pass) || pass.zipWithNext().any { (caption, scale) ->
+                caption.words in roastHeadings && scale.words == "1 2 3 4 5"
+            })
+        }
+        if (visionPhoto == null || markedRoast != roast || !hasScale) return null
         return candidate.copy(confidenceHint = BagFieldConfidence.LOW, previewUri = visionPhoto)
     }
 
@@ -256,40 +302,18 @@ internal class BagLabelGrounding(
             reading.words.containsWords(candidateWords) || date != null &&
                 numericDate.findAll(reading.text).any { DateParser.parse(it.value.replace(" ", "")) == date }
         }
-        val own = matching.firstOrNull { reading ->
+        return matching.firstOrNull { reading ->
             labels.any { reading.words.containsWords(it) } && otherLabels.none { reading.words.containsWords(it) }
-        }
-        if (own != null) return own.support(candidate)
-        val hasDifferentLabeledDate = dateReadings.any { reading ->
-            labels.any { reading.words.containsWords(it) } && numericDate.containsMatchIn(reading.text) && reading !in matching
-        }
-        if (matching.isEmpty() || hasDifferentLabeledDate ||
-            matching.any { reading -> otherLabels.any { reading.words.containsWords(it) } }
-        ) return null
-        return matching.first().support(candidate.copy(confidenceHint = BagFieldConfidence.LOW))
+        }?.takeUnless { matching.any { reading -> otherLabels.any { reading.words.containsWords(it) } } }
+            ?.support(candidate)
     }
 
-    private fun groundDecaf(candidate: BagFieldCandidate, visionPhoto: String?): BagFieldCandidate? {
-        val decaf = decafReading
-        val regular = regularReading
-        if (decaf != null || regular != null) {
-            return when (candidate.value) {
-                "true" -> decaf?.takeIf { regular == null }?.support(candidate)
-                "false" -> regular?.takeIf { decaf == null }?.support(candidate)
-                else -> null
-            }
-        }
-        val quote = candidate.supportingText?.let(::words).orEmpty()
-        if (visionPhoto == null || quote.isBlank()) return null
-        return when (candidate.value) {
-            "true" -> candidate.takeIf {
-                CoffeeMetadataNormalizer.containsDecafMarker(quote) &&
-                    !quote.containsWords("not decaf") && regularOptionWords.none { quote.containsWords(it) }
-            }
-            "false" -> candidate.takeIf { quote in regularLabels }
+    private fun groundDecaf(candidate: BagFieldCandidate): BagFieldCandidate? =
+        when (candidate.value) {
+            "true" -> decafReading?.takeIf { regularReading == null }?.support(candidate)
+            "false" -> regularReading?.takeIf { decafReading == null }?.support(candidate)
             else -> null
-        }?.copy(confidenceHint = BagFieldConfidence.LOW, previewUri = visionPhoto)
-    }
+        }
 
     companion object {
         private val nonWords = Regex("[^\\p{L}\\p{M}\\p{N}]+")
@@ -299,11 +323,21 @@ internal class BagLabelGrounding(
         private val productLabels = setOf("name", "coffee name", "product", "product name", "blend", "blend name")
         private val dictionaries = CoffeeCountryDictionaries.ALL.map { it.sectionLabels }
         private val brandMarkers = setOf(
-            "roastery", "roasters", "coffee roasters", "kaffeerösterei", "rösterei", "torréfacteur", "pražírna",
+            "roastery", "roasters", "coffee roasters", "coffee roasting", "kaffeerosterei", "rosterei", "torrefacteur", "prazirna",
         )
-        private val roasterLabels = dictionaries.flatMap { it.roaster }.map(::words).toSet() + "roaster"
-        private val roastLabels = (dictionaries.flatMap { it.roastLevel } + listOf("roast style", "roestung"))
-            .map(::words).distinct().filterNot { "profile" in it || "profil" in it }.sortedByDescending(String::length)
+        private val roasterIntroductions = setOf("roasted by", "roasted at", "prazeno u", "prazeno v")
+        private val stickerRoasterSuffixes = setOf("coffee", "roastery", "roasters")
+        private val prefixBrandMarkers = setOf("prazirna", "prazirna kavy", "rosterei", "kaffeerosterei")
+        private const val businessLocationRole = "businessLocation"
+        private val businessLocationLabels = listOf("roasted in", "made in", "packed in", "prazeno v", "zabaleno v", "address", "adresa")
+        private val identityContext = IDENTITY_FIELDS + setOf("origin", "farm")
+        private val identityNonNames = setOf("origin", "processType", "roastLevel")
+        private val geographyOrCultivar = setOf("region", "farm", "variety")
+        private val controlledRoleFields = setOf("origin", "region", "processType", "variety")
+        private val retailDetails = controlledRoleFields + setOf("farm", "tastingNotes", "roastLevel", "weight")
+        private val roastHeadings = (dictionaries.flatMap { it.roastLevel } + listOf("roast style", "roestung"))
+            .map(::words).toSet()
+        private val roastLabels = roastHeadings.filterNot { "profile" in it || "profil" in it }.sortedByDescending(String::length)
         private val roastDateLabels = dictionaries.flatMap { it.roastDate }.map(::words).distinct()
         private val expiryDateLabels = dictionaries.flatMap { it.expiryDate }.map(::words).distinct()
         private val regularLabels = setOf("regular", "caffeinated", "regular coffee", "caffeinated coffee")
@@ -312,6 +346,12 @@ internal class BagLabelGrounding(
         private const val coffeeDescriptor = "(?:coffee|coffeebeans|wholebeancoffee|groundcoffee|kava|zrnkovakava|mletakava)"
         private const val decafDescriptor = "(?:decaf|decaffeinated|caffeinefree|withoutcaffeine|nocaffeine|bezkofeinov[aye]|bezkofeinu|dekofeinizovan[aye])"
         private val decafDescription = Regex("$decafDescriptor$coffeeDescriptor?|$coffeeDescriptor$decafDescriptor")
+        private val genericProduct = Regex(
+            "(?:specialty|speciality|wholebean|ground|roasted|organic|vyberova|zrnkov[aey]|mlet[aey]|prazen[aey])*" +
+                "$coffeeDescriptor|wholebeans?|coffeebeans?|(?:100)?(?:arabica|robusta)",
+        )
+        private val elevation = Regex("""\d{2,4}(?:\s*[-–—]\s*\d{2,4})?\s*(?:m|masl|m\s*a\.?s\.?l\.?)""", RegexOption.IGNORE_CASE)
+        private val elevationUnit = Regex("m\\.?a\\.?s\\.?l\\.?$")
         private val decafReclassificationFields = setOf("processType", "region", "variety")
         private val roastStyles = setOf(Known.FILTER, Known.ESPRESSO, Known.OMNIROAST)
         private val roastScale = listOf(Known.LIGHT, Known.MEDIUM_LIGHT, Known.MEDIUM, Known.MEDIUM_DARK, Known.DARK)
@@ -325,8 +365,26 @@ internal class BagLabelGrounding(
 
         private fun String.containsWords(phrase: String): Boolean = phrase.isNotEmpty() && " $this ".contains(" $phrase ")
 
+        fun isProductDescription(value: String): Boolean {
+            val normalized = CoffeeMetadataNormalizer.normalizeSearch(value)
+            return normalized in brandMarkers || normalized in prefixBrandMarkers ||
+                isDecafDescription(value) || genericProduct.matches(normalized.replace(" ", ""))
+        }
+
         private fun isDecafDescription(value: String): Boolean =
             decafDescription.matches(CoffeeMetadataNormalizer.normalizeSearch(value).replace(" ", ""))
+
+        private fun captionRole(text: String): String? = when (words(text)) {
+            in productLabels -> "name"
+            else -> if (CoffeeMetadataNormalizer.normalizeSearch(text) in businessLocationLabels) businessLocationRole
+            else BagOcrDraftFields.evidenceCaption(text)
+        }
+
+        private fun exactKey(field: String, value: String): String? =
+            CoffeeMetadataNormalizer.exactCanonicalKey(field, value.trim(), Locale.ENGLISH)
+
+        private fun measurementKey(value: String): String = value.lowercase(Locale.ROOT)
+            .filterNot(Char::isWhitespace).replace('–', '-').replace('—', '-').replace(elevationUnit, "m")
 
         private fun Reading.followedBy(next: Reading): Reading = Reading("$text\n${next.text}", photo)
 

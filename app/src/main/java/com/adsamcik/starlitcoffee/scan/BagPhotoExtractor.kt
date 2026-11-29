@@ -305,6 +305,9 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         val photoAnalyses = initial.photoAnalyses
         val combinedOcrText = initial.combinedOcrText
         val allCandidates = initial.allCandidates
+        val enrichmentTitle = if (runLlm && initial.fallbackName == null && allCandidates.none { it.fieldName == "name" }) {
+            readUncaptionedOcrName(processedPhotos, allowInlineRoastery = true)
+        } else null
         val grounding = BagLabelGrounding(photoAnalyses, allCandidates, initial.fallbackName)
         grounding.printedRoast?.takeUnless { printed ->
             allCandidates.any { candidate ->
@@ -352,6 +355,8 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
                     processedPhotos = processedPhotos,
                     combinedOcrText = combinedOcrText,
                     grounding = grounding,
+                    photoAnalyses = photoAnalyses,
+                    enrichmentTitle = enrichmentTitle,
                     reporter = reporter,
                     allCandidates = allCandidates,
                     onStageResult = { stageStatus -> onPartialResult(result(stageStatus)) },
@@ -383,7 +388,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             .flatMap { photo -> buildFieldCandidates(photo) }
             .toMutableList()
         val fallbackName = if (allCandidates.any { it.fieldName == "name" }) null
-        else readUncaptionedOcrName(processedPhotos)
+        else readUncaptionedOcrName(processedPhotos)?.let { BagPhotoScanSupport.resolveField("name", listOf(it)) }
         val ocrFieldEvidence = resolveBagPhotoFieldEvidence(allCandidates).withFallbackName(fallbackName)
         onPartialResult(
             BagPhotoProcessingResult(
@@ -826,10 +831,13 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         }
     }
 
-    private fun readUncaptionedOcrName(photos: List<ProcessedBagPhoto>): BagFieldEvidence? {
+    private fun readUncaptionedOcrName(
+        photos: List<ProcessedBagPhoto>,
+        allowInlineRoastery: Boolean = false,
+    ): BagFieldCandidate? {
         val readings = photos.mapNotNull { photo ->
             val original = photo.passes.firstOrNull { it.label == "original" } ?: return@mapNotNull null
-            val title = BagOcrDraftFields.readUncaptionedName(original.lines) ?: return@mapNotNull null
+            val title = BagOcrDraftFields.readUncaptionedName(original.lines, allowInlineRoastery) ?: return@mapNotNull null
             BagFieldCandidate(
                 fieldName = title.field,
                 value = title.value,
@@ -842,7 +850,6 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             )
         }
         return readings.distinctBy { it.value.lowercase(Locale.ROOT) }.singleOrNull()
-            ?.let { BagPhotoScanSupport.resolveField("name", listOf(it)) }
     }
 
     // The title's visual role is inferred from the label. It cannot corroborate any other reading.
@@ -1192,6 +1199,8 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         processedPhotos: List<ProcessedBagPhoto>,
         combinedOcrText: String,
         grounding: BagLabelGrounding,
+        photoAnalyses: List<BagPhotoAnalysis>,
+        enrichmentTitle: BagFieldCandidate?,
         reporter: ScanProgressReporter,
         allCandidates: MutableList<BagFieldCandidate>,
         onStageResult: (LlmEnrichmentStatus) -> Unit,
@@ -1210,7 +1219,11 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             combinedOcrText = combinedOcrText,
             knownFieldValues = currentKnownValues,
         )
-        val textCandidates = attenuateLlmConfidenceForQuality(grounding.textCandidates(llmOutcome.candidates), goldenQuality)
+        val activeGrounding = if (llmOutcome.status == LlmEnrichmentStatus.SUCCEEDED && enrichmentTitle != null) {
+            allCandidates += enrichmentTitle
+            BagLabelGrounding(photoAnalyses, allCandidates)
+        } else grounding
+        val textCandidates = attenuateLlmConfidenceForQuality(activeGrounding.textCandidates(llmOutcome.candidates), goldenQuality)
         allCandidates += textCandidates
         onStageResult(llmOutcome.status)
         if (llmOutcome.requiresUserAction) return llmOutcome
@@ -1220,7 +1233,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             photoUriList = photoUriList,
             processedPhotos = processedPhotos,
             existingCandidates = allCandidates.toList(),
-            grounding = grounding,
+            grounding = activeGrounding,
         )
         val visionCandidates = attenuateLlmConfidenceForQuality(
             visionOutcome.candidates,
@@ -1427,17 +1440,17 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
     ): LlmEnrichmentOutcome {
         val outcome = runRefineEnrichmentOutcomeIfNeeded(allCandidates, combinedOcrText)
         val previousEvidence = resolveBagPhotoFieldEvidence(allCandidates)
-        val accepted = outcome.candidates.filter {
-            it.confidenceHint == BagFieldConfidence.HIGH || it.confidenceHint == BagFieldConfidence.MEDIUM
-        }.map { candidate ->
+        val accepted = outcome.candidates.mapNotNull { candidate ->
+            if (candidate.confidenceHint !in setOf(BagFieldConfidence.HIGH, BagFieldConfidence.MEDIUM)) return@mapNotNull null
             val source = previousEvidence[candidate.fieldName]?.takeIf { evidence ->
-                evidence.value == candidate.value || sameCanonicalFieldValue(candidate, evidence.value)
-            }
+                !evidence.supportingText.isNullOrBlank() &&
+                    sameCanonicalFieldValue(candidate.fieldName, candidate.value, evidence.value)
+            } ?: return@mapNotNull null
             candidate.copy(
-                supportingText = source?.supportingText,
-                previewUri = source?.previewUri,
-                previewRect = source?.previewRect,
-                side = source?.side,
+                supportingText = source.supportingText,
+                previewUri = source.previewUri,
+                previewRect = source.previewRect,
+                side = source.side,
             )
         }
         val refinedFields = accepted.map { it.fieldName }.toSet()
@@ -1446,9 +1459,9 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         return outcome.copy(candidates = accepted)
     }
 
-    private fun sameCanonicalFieldValue(candidate: BagFieldCandidate, value: String): Boolean {
-        val before = CoffeeMetadataNormalizer.exactCanonicalKey(candidate.fieldName, value)
-        return before != null && before == CoffeeMetadataNormalizer.exactCanonicalKey(candidate.fieldName, candidate.value)
+    private fun sameCanonicalFieldValue(field: String, value: String, previous: String): Boolean {
+        val before = CoffeeMetadataNormalizer.exactCanonicalKey(field, previous)
+        return value == previous || before != null && before == CoffeeMetadataNormalizer.exactCanonicalKey(field, value)
     }
 
     @VisibleForTesting
@@ -1467,7 +1480,8 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         val currentFields = LinkedHashMap<String, String>()
         val suggestionsByField = LinkedHashMap<String, List<String>>()
         REFINE_FIELDS.forEach { field ->
-            refineSuggestionsForField(field, settled[field]?.value, nonModelEvidence[field], vocabulary)
+            val evidence = settled[field]?.takeIf { !it.supportingText.isNullOrBlank() } ?: return@forEach
+            refineSuggestionsForField(field, evidence.value, nonModelEvidence[field], vocabulary)
                 ?.let { (value, suggestions) ->
                     currentFields[field] = value
                     suggestionsByField[field] = suggestions
@@ -1509,6 +1523,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             .flatMap { CoffeeVocabularyMatcher.suggest(it, entries, MAX_REFINE_SUGGESTIONS) }
             .distinct()
             .filterNot { it.equals(value, ignoreCase = true) }
+            .filter { sameCanonicalFieldValue(field, it, value) }
             .take(MAX_REFINE_SUGGESTIONS)
         return if (suggestions.isNotEmpty()) value to suggestions else null
     }
