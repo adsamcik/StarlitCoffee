@@ -6,7 +6,7 @@ buildscript {
             add("classpath", "org.bouncycastle:bcprov-jdk18on:1.86") {
                 because("Fix GHSA-9pwp-9qqc-pr26, GHSA-qp49-qgx5-5m26 and GHSA-c3fc-8qff-9hwx")
             }
-            add("classpath", "org.bouncycastle:bcpkix-jdk18on:1.86") {
+            add("classpath", "org.bouncycastle:bcpkix-jdk18on:1.87") {
                 because("Fix GHSA-wg6q-6289-32hp and align Bouncy Castle modules")
             }
             add("classpath", "org.bouncycastle:bcutil-jdk18on:1.86") {
