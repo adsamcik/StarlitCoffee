@@ -9,7 +9,7 @@ buildscript {
             add("classpath", "org.bouncycastle:bcpkix-jdk18on:1.86") {
                 because("Fix GHSA-wg6q-6289-32hp and align Bouncy Castle modules")
             }
-            add("classpath", "org.bouncycastle:bcutil-jdk18on:1.86") {
+            add("classpath", "org.bouncycastle:bcutil-jdk18on:1.87") {
                 because("Keep Bouncy Castle utility and provider modules at the same version")
             }
             add("classpath", "org.bitbucket.b_c:jose4j:0.9.7") {
