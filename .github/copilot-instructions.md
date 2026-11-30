@@ -6,28 +6,12 @@
 <!-- context-init:managed -->
 Android coffee companion for planning, timing, logging, and improving brews. The app is Pulsar-first, but supports multiple brew methods, calculator-driven dose/water setup, bag inventory scanning, brew logs, rating reminders, and experimental LLM-assisted scan analysis.
 
-For detailed reference, see `.github/context/ARCHITECTURE.md`, `.github/context/PATTERNS.md`, and `.github/context/DEVELOPMENT.md`.
+Follow [AGENTS.md](../AGENTS.md) for product and engineering standards. For implementation context, see `.github/context/ARCHITECTURE.md`, `.github/context/PATTERNS.md`, and `.github/context/DEVELOPMENT.md`. Verify dated summaries against the owning code and configuration.
 
 ## Tech Stack
 
 <!-- context-init:managed -->
-| Tech | Version | Purpose |
-|------|---------|---------|
-| Kotlin | 2.3.21 | Android language |
-| AGP | 9.2.1 | Android build plugin |
-| Gradle wrapper | 9.5.1 | Build runner |
-| Jetpack Compose | BOM 2026.05.01 | UI |
-| Material 3 | 1.5.0-alpha20 | Design system |
-| Navigation Compose | 2.9.8 | Type-safe routes |
-| Room | 2.8.4 | Local database |
-| Lifecycle/ViewModel | 2.10.0 | State management |
-| KSP | 2.3.8 | Room annotation processing |
-| ML Kit | Barcode 17.3.0, Text 16.0.1 | Bag scanning |
-| CameraX | 1.6.1 | Live scan camera |
-| DataStore | 1.2.1 | User preferences |
-| OpenCV | 4.13.0 | Image preprocessing |
-| WorkManager | 2.10.1 | Rating reminder |
-| minSdk / targetSdk | 26 / 37 | Android API range |
+Use the [version catalog](../gradle/libs.versions.toml), [Gradle wrapper configuration](../gradle/wrapper/gradle-wrapper.properties), and [app build configuration](../app/build.gradle.kts) for current dependency versions, toolchain, and Android API support.
 
 ## Architecture Rules
 
@@ -48,15 +32,15 @@ For detailed reference, see `.github/context/ARCHITECTURE.md`, `.github/context/
 - **Compose screens:** collect state with `collectAsStateWithLifecycle()`, receive navigation callbacks, and use `MaterialTheme` colors/typography.
 - **Calculator:** `CalculatorViewModel` owns token input; sync derived ratio/dose into `BrewViewModel` immediately before save/start actions.
 - **Brew math:** keep deterministic brew calculations in `domain/BrewCalculator.kt`; `BrewViewModel.recalculate()` wires app-specific state around it.
-- **Scanning:** `LiveScanViewModel` orchestrates `FrameEvidenceAccumulator`, `ConsensusEngine`, side detection, LLM escalation, and perf stats; users confirm/edit before saving.
-- **Localization:** add every user-facing string to both `values/strings.xml` and `values-cs/strings.xml` with identical keys.
+- **Scanning:** Follow the [user-owned draft contract](../docs/adr/0004-user-owned-label-recognition-drafts.md) for still-photo review and save. Keep bundled recognition and manual entry available when optional Mindlayer enrichment is unavailable.
+- **Localization:** Maintain aggregate resource parity for every supported locale and follow the [translation guide](instructions/translations.instructions.md).
 
 ## Domain Knowledge
 
 <!-- context-init:managed -->
-- Pulsar default ratio is **1:17**, not 1:16.
+- Pulsar's standard calculator default is **1:17**. Exact recipes retain their own sourced quantities and ratio basis.
 - Pulsar filters are paper, 19K metal, and 40K metal; `FilterType` is meaningful only for Pulsar UI state.
-- Grind recommendations are optional and must be presented as ranges plus adjustment notes.
+- Grind recommendations are optional. Preserve the [published starting point or range](../docs/grinder-support.md), hardware variant, and setting notation.
 - `StrengthPreset.ratioOffset` is `Int`: LIGHT=+1, BALANCED=0, STRONG=-1.
 - `BrewMethod` enum entries own method defaults: ratio, bloom, pulses, temp, time, capacity, absorption, and grind descriptor.
 - Decaf brews adjust target time and may inherit decaf state from the selected coffee bag unless manually overridden.

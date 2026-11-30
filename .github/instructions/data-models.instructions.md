@@ -11,6 +11,6 @@ description: "Domain model conventions for Starlit Coffee"
 - `StrengthPreset.ratioOffset` is `Int`: LIGHT=+1, BALANCED=0, STRONG=-1.
 - `DefaultGrinders` is static fallback/test data; production code should prefer `GrinderDataSource.getInstance(context)`.
 - Grinder recommendations match by `grinderId`, `methodId`, and `filterType`; IDs must match canonical strings such as `1zpresso-zp6-special`.
-- Present grind guidance as ranges plus adjustment notes, never as universal exact settings.
+- Preserve the published grinder starting point or range and its hardware and recipe context. Avoid presenting it as a universal setting.
 - Keep data models Android-free unless they intentionally reference resources such as `@StringRes` IDs.
 - When adding coffee metadata enums/models, keep normalizers, scan field support, and tests aligned.

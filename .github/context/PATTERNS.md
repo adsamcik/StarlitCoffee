@@ -106,7 +106,7 @@
 | String navigation routes | Breaks type safety; use route objects from `Routes.kt`. |
 | Local `remember` for brew data | Loses shared state; use `BrewViewModel` setters. |
 | Hardcoded Pulsar ratio 1:16 | Current default is 17f and tests rely on it. |
-| Exact grinder settings without ranges | Grinder calibration varies; present ranges and adjustment notes. |
+| Universal grinder settings or invented ranges | Preserve the published starting point or range and its hardware and recipe context. |
 | Direct Room access from Composables | Use ViewModels and repositories. |
 | Silent scan/LLM failure | Log and expose unavailable/fallback state. |
 | Auto-saving live scan fields | User must confirm or edit before saving. |
