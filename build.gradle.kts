@@ -3,7 +3,7 @@ buildscript {
         constraints {
             // AGP's transitive tooling dependencies need security fixes. Keep
             // these constraints on the build classpath, outside the app graph.
-            add("classpath", "org.bouncycastle:bcprov-jdk18on:1.86") {
+            add("classpath", "org.bouncycastle:bcprov-jdk18on:1.87") {
                 because("Fix GHSA-9pwp-9qqc-pr26, GHSA-qp49-qgx5-5m26 and GHSA-c3fc-8qff-9hwx")
             }
             add("classpath", "org.bouncycastle:bcpkix-jdk18on:1.86") {
