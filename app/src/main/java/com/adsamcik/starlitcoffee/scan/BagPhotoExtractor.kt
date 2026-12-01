@@ -857,7 +857,26 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
                 previewRect = originalLine?.let { sourcePhotoEvidenceRect("original", it) },
             )
         }
+        if (readings.isEmpty() && !forEnrichment) return readRepeatedOcrName(photos)
         return readings.distinctBy { it.value.lowercase(Locale.ROOT) }.singleOrNull()
+    }
+
+    private fun readRepeatedOcrName(photos: List<ProcessedBagPhoto>): BagFieldCandidate? {
+        val originals = photos.mapNotNull { photo ->
+            photo.passes.firstOrNull { it.label == "original" }?.let { it.lines to photo }
+        }
+        val reading = BagOcrDraftFields.readRepeatedProductName(originals.map { it.first }) ?: return null
+        val photo = originals.first { (lines, _) -> lines.any { it === reading.source } }.second
+        return BagFieldCandidate(
+            fieldName = reading.field,
+            value = reading.value,
+            sourceType = BagFieldSourceType.OCR,
+            side = photo.side,
+            confidenceHint = BagFieldConfidence.MEDIUM,
+            supportingText = reading.source.text,
+            previewUri = photo.uri,
+            previewRect = sourcePhotoEvidenceRect("original", reading.source),
+        )
     }
 
     private fun readCorroboratedTitle(passes: List<ScanPass>, original: ScanPass?): BagOcrDraftFields.Reading? {

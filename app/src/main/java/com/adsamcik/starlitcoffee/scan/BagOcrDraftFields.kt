@@ -4,6 +4,7 @@ import com.adsamcik.starlitcoffee.util.CoffeeCountryDictionaries
 import com.adsamcik.starlitcoffee.util.CoffeeMetadataNormalizer
 import com.adsamcik.starlitcoffee.util.DateParser
 import com.adsamcik.starlitcoffee.util.OcrFieldExtractor.OcrTextBlock
+import java.text.Normalizer
 import java.util.Locale
 import kotlin.math.abs
 
@@ -50,6 +51,7 @@ internal object BagOcrDraftFields {
         "pražírna", "pražírna kávy", "torréfacteur", "torréfactrice", "torrefazione",
     ).map(CoffeeMetadataNormalizer::normalizeSearch)
     private val titleRoasteryMarkers = titleRoasteryWords.mapTo(mutableSetOf()) { it.replace(" ", "") }
+    private val repeatRoasteryWords = (titleRoasteryWords + "roasting").sortedByDescending(String::length)
     private val weight = Regex("""\d{1,4}(?:[.,]\d{1,3})?\s*(?:g|kg|oz|lb)""", RegexOption.IGNORE_CASE)
     private val altitude = Regex("""\d{2,4}(?:\s*[-–—]\s*\d{2,4})?\s*(?:m|masl|m\s*a\.?s\.?l\.?)?""", RegexOption.IGNORE_CASE)
     private val coffeeBrandSubtitles = setOf("coffee", "single serve coffee", "coffee company", "coffee supply", "kava")
@@ -57,6 +59,13 @@ internal object BagOcrDraftFields {
     private val productSubtitle = Regex(
         """whole bean coffee|ground coffee(?: sample)?|special(?:ty|ity) coffee|vyberova kava|zrnkov[aey] kava|(?:\p{L}+ )?espresso smes""",
     )
+    private val compactPackageSubtitle = Regex(
+        """(?:singleserve|smallbatch)(?:ground|filter)?coffee|wholebeans?coffee""",
+    )
+    private val profileHeadings = dictionaries.flatMap { it.roastLevel }.filter { it.contains("profil", ignoreCase = true) }
+        .mapTo(mutableSetOf(), CoffeeMetadataNormalizer::normalizeSearch)
+    private val titleContextFields = setOf("origin", "processType", "roastLevel", "weight", "roastDate", "expiryDate", "tastingNotes")
+    private val titleWhitespace = Regex("""\s+""")
     private const val TITLE_PROMINENCE = 1.4f
     private const val TITLE_MAX_GAP_IN_LINE_HEIGHTS = 5
 
@@ -114,12 +123,108 @@ internal object BagOcrDraftFields {
         }
         if (direct != null || !forEnrichment) return direct
         return readTitleAboveProductSubtitle(lines)
+            ?: readWrappedTitle(lines)
             ?: if (roasterReadings.isEmpty()) readEditionTitle(lines) else null
     }
 
+    /**
+     * Repeated wording can recover a title with no caption. An original photo must also
+     * put it between a separate brand cue and printed package details.
+     */
+    fun readRepeatedProductName(photos: List<List<OcrTextBlock>>): Reading? {
+        val originals = photos.map { lines -> lines.filter { it.hasLocation() }.toSet() }
+            .filter { it.isNotEmpty() }.distinct()
+        if (originals.size < 2) return null
+        val repeats = originals.flatMap { photo -> photo.map { printedTitleKey(it.text) }.distinct() }
+            .groupingBy { it }.eachCount().filterValues { it >= 2 }.keys
+        if (repeats.isEmpty()) return null
+        val anchors = originals.map { lines ->
+            val ordered = lines.sortedBy { it.centerY }
+            ordered.mapNotNull { line -> brandCueText(line, ordered)?.let { line to it } }
+        }
+        val nonTitleText = anchors.flatten().flatMapTo(mutableSetOf()) { it.second }
+        originals.forEach { photo ->
+            val lines = photo.toList()
+            lines.mapNotNull { readLine(it, lines) }.filter { it.field != "name" }.forEach { reading ->
+                nonTitleText += CoffeeMetadataNormalizer.normalizeSearch(reading.value)
+                if (reading.field == "roaster") {
+                    reading.source.text.lineSequence().mapTo(nonTitleText, CoffeeMetadataNormalizer::normalizeSearch)
+                }
+            }
+        }
+        return originals.zip(anchors).flatMap { (lines, brand) ->
+            readRepeatedTitlesInPanel(lines, brand.map { it.first }, repeats, nonTitleText)
+        }.distinctBy { printedTitleKey(it.value) }.singleOrNull()
+    }
+
+    private fun readRepeatedTitlesInPanel(
+        lines: Set<OcrTextBlock>,
+        brand: List<OcrTextBlock>,
+        repeats: Set<String>,
+        nonTitleText: Set<String>,
+    ): List<Reading> = lines.mapNotNull { title ->
+        val value = title.text.trim()
+        val key = printedTitleKey(value)
+        if (key !in repeats || CoffeeMetadataNormalizer.normalizeSearch(value) in nonTitleText) return@mapNotNull null
+        val isBrief = value.none { it in "!?%" } && key.count { it == ' ' } < 6
+        if (!isBrief || !isPossibleTitle(value)) return@mapNotNull null
+        if (contextField(title) != null || isPackageSubtitle(value)) return@mapNotNull null
+        val cue = brand.lastOrNull { marker ->
+            title.centerY - marker.centerY in 1f..(title.heightPx * 6f) && title.overlapsColumn(marker, 0)
+        } ?: return@mapNotNull null
+        val packageDetails = lines.filter {
+            it.centerY > cue.centerY && it.centerY - title.centerY <= title.heightPx * 8 &&
+                it.heightPx < title.heightPx && it.overlapsColumn(title, title.heightPx)
+        }.mapNotNull { line -> contextField(line)?.let { it to line } }
+        if (packageDetails.any { (_, line) -> line.centerY <= title.centerY } ||
+            packageDetails.distinctBy { it.first }.size < 2
+        ) return@mapNotNull null
+        reading("name", value, title)
+    }
+
+    private fun brandCueText(line: OcrTextBlock, lines: List<OcrTextBlock>): List<String>? {
+        val label = CoffeeMetadataNormalizer.normalizeSearch(line.text)
+        val separate = label in repeatRoasteryWords || label == "coffee"
+        if (separate) {
+            val brand = line.previousCenteredDisplayLine(lines)?.text?.takeIf {
+                isPossibleTitle(it) && !isPackageSubtitle(it)
+            }?.let(CoffeeMetadataNormalizer::normalizeSearch)
+            return if (label == "coffee" && brand == null) null else listOfNotNull(label, brand)
+        }
+        if (isPackageSubtitle(label)) return null
+        val suffix = repeatRoasteryWords.firstOrNull { label.endsWith(" $it") }
+            ?: "coffee".takeIf { label.endsWith(" coffee") }
+        val prefix = repeatRoasteryWords.firstOrNull { label.startsWith("$it ") }
+        return when {
+            suffix != null -> listOf(label, label.removeSuffix(" $suffix"))
+            prefix != null -> listOf(label, label.removePrefix("$prefix "))
+            else -> null
+        }
+    }
+
+    private fun contextField(line: OcrTextBlock): String? {
+        val heading = captionHeading(line.text)
+        return evidenceCaption(heading)?.takeIf { it in titleContextFields }
+            ?: "roastLevel".takeIf { CoffeeMetadataNormalizer.normalizeSearch(heading) in profileHeadings }
+            ?: "weight".takeIf { BagPrintedMass.startsWithNetCaption(line.text) }
+    }
+
+    private fun isPackageSubtitle(value: String): Boolean {
+        val label = CoffeeMetadataNormalizer.normalizeSearch(value)
+        return productSubtitle.matches(label) || editionSubtitle.matches(label) ||
+            compactPackageSubtitle.matches(label.replace(" ", "")) ||
+            BagLabelGrounding.isProductDescription(value)
+    }
+
+    private fun printedTitleKey(value: String): String =
+        Normalizer.normalize(value, Normalizer.Form.NFC).trim().lowercase(Locale.ROOT).replace(titleWhitespace, " ")
+
     private fun readTitleAboveProductSubtitle(lines: List<OcrTextBlock>): Reading? {
         val located = lines.filter { it.hasLocation() }
-        val candidates = located.filter { productSubtitle.matches(CoffeeMetadataNormalizer.normalizeSearch(it.text)) }
+        val candidates = located.filter {
+            val label = CoffeeMetadataNormalizer.normalizeSearch(it.text)
+            productSubtitle.matches(label) || compactPackageSubtitle.matches(label.replace(" ", ""))
+        }
         return candidates.mapNotNull { subtitle ->
             // On angled bags adjacent line boxes can overlap. Their centers
             // still identify the line above the product description.
@@ -128,7 +233,7 @@ internal object BagOcrDraftFields {
                     line.overlapsColumn(subtitle, 0)
             }.maxByOrNull { it.centerY } ?: return@mapNotNull null
             if (title.heightPx < subtitle.heightPx * 1.3f || !isPossibleTitle(title.text) ||
-                BagLabelGrounding.isProductDescription(title.text)
+                isPackageSubtitle(title.text)
             ) return@mapNotNull null
             val proximity = title.heightPx * TITLE_MAX_GAP_IN_LINE_HEIGHTS
             val hasBrandCue = located.any { line ->
@@ -141,15 +246,49 @@ internal object BagOcrDraftFields {
                 it.centerY - subtitle.centerY in 1f..(proximity * 2).toFloat() && it.overlapsColumn(title, 0)
             }
                 .mapNotNull { line ->
-                    "origin".takeIf { evidenceCaption(captionHeading(line.text)) == "origin" }
-                        ?: titleDetailField(line.text, allowUncaptioned = true)
-                        ?: "weight".takeIf { BagPrintedMass.afterNetCaption(line.text).isNotEmpty() }
+                    contextField(line) ?: titleDetailField(line.text, allowUncaptioned = true)
                 }
                 .toSet()
             if (!hasBrandCue || details.size < 2) return@mapNotNull null
             reading("name", title.text.trim(), title)
         }.distinctBy { CoffeeMetadataNormalizer.normalizeSearch(it.value) }.singleOrNull()
     }
+
+    /**
+     * Two close, centered display lines above a small printed roast badge can form
+     * one title when the roastery mark and the retail panel bound the same column.
+     */
+    private fun readWrappedTitle(lines: List<OcrTextBlock>): Reading? {
+        val located = lines.filter { it.hasLocation() }.sortedBy { it.centerY }
+        return located.mapNotNull { badge ->
+            val badgeText = CoffeeMetadataNormalizer.normalizeSearch(badge.text)
+            if (!badgeText.endsWith(" roast") ||
+                CoffeeMetadataNormalizer.exactCanonicalKey("roastLevel", badge.text, Locale.ENGLISH) == null
+            ) return@mapNotNull null
+            val lower = badge.previousCenteredDisplayLine(located) ?: return@mapNotNull null
+            val upper = lower.previousCenteredDisplayLine(located) ?: return@mapNotNull null
+            val display = listOf(upper, lower)
+            val isNameText = display.all {
+                isPossibleTitle(it.text) && !isPackageSubtitle(it.text) && brandCueText(it, located) == null
+            }
+            val similarHeight = minOf(upper.heightPx, lower.heightPx) >= maxOf(upper.heightPx, lower.heightPx) * 0.6f
+            if (!isNameText || !similarHeight || display.any { it.heightPx < badge.heightPx * 1.3f }) return@mapNotNull null
+            val hasRoasteryAbove = located.any {
+                upper.centerY - it.centerY in 1f..(upper.heightPx * 3f) && it.overlapsColumn(upper, 0) &&
+                    (roasteryMarkerKey(it.text) in titleRoasteryMarkers || readRoasteryTitleAnchor(it, located) != null)
+            }
+            val details = located.asSequence().filter {
+                it.centerY - badge.centerY in 1f..(upper.heightPx * 5f) && it.overlapsColumn(upper, upper.heightPx)
+            }.mapNotNull(::contextField).toSet()
+            if (!hasRoasteryAbove || details.size < 2) return@mapNotNull null
+            reading("name", "${upper.text.trim()} ${lower.text.trim()}", upper.join(lower))
+        }.distinctBy { printedTitleKey(it.value) }.singleOrNull()
+    }
+
+    private fun OcrTextBlock.previousCenteredDisplayLine(lines: List<OcrTextBlock>): OcrTextBlock? =
+        lines.lastOrNull { it.centerY < centerY && it.overlapsColumn(this, 0) }?.takeIf {
+            centeredWith(it) && centerY - it.centerY <= maxOf(heightPx, it.heightPx) * 1.4f
+        }
 
     private fun hasTruncatedRoasteryMarker(text: String): Boolean =
         CoffeeMetadataNormalizer.normalizeSearch(text).split(' ').any { token ->

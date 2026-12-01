@@ -266,6 +266,104 @@ class BagOcrDraftFieldsTest {
         assertNull(BagOcrDraftFields.readUncaptionedName(distant, forEnrichment = true))
     }
 
+    @Test
+    fun `uses a repeated product title above the retail panel and preserves the original writing`() {
+        val title = line("Žlutý Pruh", 28, 95, 92, height = 22)
+        val front = repeatTitleLayout(title)
+        val back = listOf(
+            title.copy(text = "ŽLUTÝ PRUH", topPx = 64),
+            line("Store in a cool dry place", 20, 98, 128),
+        )
+
+        assertEquals(title, BagOcrDraftFields.readRepeatedProductName(listOf(front, back))?.source)
+        assertEquals("Žlutý Pruh", BagOcrDraftFields.readRepeatedProductName(listOf(front, back))?.value)
+        assertNull(BagOcrDraftFields.readRepeatedProductName(listOf(front, front.reversed())))
+        val unaccented = back.map { it.copy(text = "ZLUTY PRUH") }
+        assertNull(BagOcrDraftFields.readRepeatedProductName(listOf(front, unaccented)))
+    }
+
+    @Test
+    fun `a repeated brand, product description or value inside the retail panel cannot become a title`() {
+        val front = repeatTitleLayout(line("Single Serve Ground Coffee", 22, 94, 122, height = 19))
+        val back = front.map { it.copy(topPx = it.topPx + 10) }
+        assertNull(BagOcrDraftFields.readRepeatedProductName(listOf(front, back)))
+
+        val note = line("Wild Berries", 30, 129, 83, height = 20)
+        val panel = front + note + line("NET WT: 125 g", 25, 167, 80)
+        assertNull(BagOcrDraftFields.readRepeatedProductName(listOf(panel, listOf(note.copy(topPx = 79)))))
+    }
+
+    @Test
+    fun `declines a repeated roaster logo printed on a separate line from its marker`() {
+        val logo = line("Pioneer", 51, 35, 57, height = 20)
+        val front = repeatTitleLayout(logo.copy(topPx = 95, heightPx = 27)).drop(1)
+        for (marker in listOf("ROASTERS", "COFFEE")) {
+            val label = listOf(logo, line(marker, 49, 56, 61)) + front
+            assertNull(BagOcrDraftFields.readRepeatedProductName(listOf(label, listOf(logo.copy(topPx = 70)))))
+        }
+        val spacedLogo = logo.copy(topPx = 10, heightPx = 10)
+        val spacedLabel = listOf(spacedLogo, line("ROASTERS", 49, 39, 61)) + front
+        assertNull(BagOcrDraftFields.readRepeatedProductName(listOf(spacedLabel, listOf(logo.copy(topPx = 70)))))
+    }
+
+    @Test
+    fun `declines a repeated name already supported as a farm value`() {
+        val farm = line("River Slow", 28, 95, 92, height = 18)
+        val front = repeatTitleLayout(farm) + line("Farm", 30, 78, 35)
+        assertEquals("River Slow", BagOcrDraftFields.read(front).single { it.field == "farm" }.value)
+        assertNull(BagOcrDraftFields.readRepeatedProductName(listOf(front, listOf(farm.copy(topPx = 57)))))
+    }
+
+    @Test
+    fun `declines two repeated prominent names between the same brand and package details`() {
+        val first = line("River Slow", 28, 82, 92, height = 18)
+        val second = line("Evening Current", 24, 105, 97, height = 17)
+        val front = repeatTitleLayout(first) + second
+        val back = listOf(first.copy(topPx = 45), second.copy(topPx = 65))
+        assertNull(BagOcrDraftFields.readRepeatedProductName(listOf(front, back)))
+    }
+
+    @Test
+    fun `reads two original display lines as one title only inside a bounded label`() {
+        val brand = line("ROASTERS", 39, 42, 84, height = 13)
+        val upper = line("Long Meadow", 25, 59, 113, height = 25)
+        val lower = line("Reserve", 47, 81, 69, height = 20)
+        val badge = line("DARK ROAST", 36, 104, 92, height = 13)
+        val origin = line("Origin: Peru", 22, 126, 67)
+        val process = line("Process: Washed", 62, 149, 86)
+        val label = listOf(brand, upper, lower, badge, origin, process)
+
+        val read = BagOcrDraftFields.readUncaptionedName(label, forEnrichment = true)
+        assertEquals("Long Meadow Reserve", read?.value)
+        assertEquals("Long Meadow\nReserve", read?.source?.text)
+        assertNull(BagOcrDraftFields.readUncaptionedName(label - brand, forEnrichment = true))
+        val sideways = label - lower + lower.copy(leftPx = 110)
+        assertNull(BagOcrDraftFields.readUncaptionedName(sideways, forEnrichment = true))
+        val tagline = label - lower + lower.copy(text = "LIMITED EDITION")
+        val tagged = BagOcrDraftFields.readUncaptionedName(tagline, forEnrichment = true)
+        assertTrue(tagged == null || tagged.value == "Long Meadow")
+    }
+
+    @Test
+    fun `localized profiles support a title layout without assigning a roast value`() {
+        val brand = line("PRAŽÍRNA", 52, 33, 72)
+        val title = line("Lesní Údolí", 29, 55, 112, height = 24)
+        val description = line("Jemná espresso směs", 38, 84, 100, height = 13)
+        val origin = line("Původ: Brazílie", 31, 108, 91)
+        val profile = line("Profil praženi: Vyvážený", 28, 132, 106)
+        val label = listOf(brand, title, description, origin, profile)
+
+        assertEquals("Lesní Údolí", BagOcrDraftFields.readUncaptionedName(label, forEnrichment = true)?.value)
+        assertTrue(BagOcrDraftFields.read(label).none { it.field == "roastLevel" })
+    }
+
+    private fun repeatTitleLayout(title: OcrTextBlock) = listOf(
+        line("North Axis Roasting", 30, 24, 109, height = 18),
+        title,
+        line("Origin: Peru", 22, 120, 55),
+        line("Process: Washed", 62, 148, 77),
+    )
+
     private val titleLayout = listOf(
         line("North Axis", 47, 18, 58, height = 16),
         line("ROASTERY", 55, 38, 42),
