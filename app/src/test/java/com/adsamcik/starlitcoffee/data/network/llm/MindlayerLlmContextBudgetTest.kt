@@ -165,30 +165,25 @@ class MindlayerLlmContextBudgetTest {
     fun `text overflow retries once with original OCR and records both actual prompt sizes`() = runTest {
         val records = mutableListOf<LlmPassDiagnostic>()
         val request = textRequest("Original source OCR").copy(knownFieldValues = vocabulary())
-        val client = ContextMindlayer { call ->
-            when (call) {
-                1 -> "Normalized OCR"
-                2 -> throw overflow()
-                else -> "{\"name\": \"Coffee\"}"
-            }
-        }
+        val client = ContextMindlayer { call -> if (call == 1) throw overflow() else "{\"name\": \"Coffee\"}" }
 
         val result = MindlayerLlmInferenceProvider(client, records::add).extractBagFields(request)
 
         assertEquals("Coffee", (result as LlmExtractionResult.Success).fieldCandidates.single().value)
-        assertEquals(3, client.inferCalls)
-        val attempts = records.filter { it.pass == LlmPassDiagnostic.Pass.TEXT }
+        assertEquals(2, client.inferCalls)
+        assertTrue(records.all { it.pass == LlmPassDiagnostic.Pass.TEXT })
+        val attempts = records
         assertEquals(listOf(LlmPassDiagnostic.Status.ERROR, LlmPassDiagnostic.Status.SUCCESS), attempts.map { it.status })
         assertEquals(MindlayerErrorCode.INPUT_EXCEEDS_CONTEXT, attempts.first().errorCode)
-        assertEquals(MindlayerLlmInferenceProvider.buildExtractionPrompt(request, translatedOcr = "Normalized OCR").length,
+        assertEquals(MindlayerLlmInferenceProvider.buildExtractionPrompt(request).length,
             attempts.first().promptCharLen)
         assertEquals(MindlayerLlmInferenceProvider.buildExtractionPrompt(request, compact = true).length,
             attempts.last().promptCharLen)
         assertNull(attempts.last().errorCode)
         assertEquals("Original source OCR", request.rawOcrText)
-        val prompt = MindlayerLlmInferenceProvider.buildExtractionPrompt(request, translatedOcr = "Normalized OCR")
+        val prompt = MindlayerLlmInferenceProvider.buildExtractionPrompt(request)
         assertTrue("\"ocr_text\":\"Original source OCR\"" in prompt)
-        assertTrue("\"ocr_translation\":\"Normalized OCR\"" in prompt)
+        assertFalse("\"ocr_translation\"" in prompt)
     }
 
     @Test
