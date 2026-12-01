@@ -50,6 +50,44 @@ remain public in support packages. Prompts, output, exception text, coffee names
 and image paths remain excluded or redacted. Disabled capture fences delayed
 completions; deletion also retires already approved support-package bytes.
 
+### Recognition troubleshooting
+
+- `Scan step` records carry monotonic elapsed milliseconds and closed outcomes
+  for photo decode, alignment, enhancement, OCR passes and provider attempts,
+  OCR region refinement, barcode and QR boundaries, field extraction, vision
+  cropping, and app-side model attempts. OCR records identify the one-based photo
+  ordinal and original, aligned, or enhanced pass. Counts describe the size of
+  a result. Nested provider and crop timings are part of the outer pass time.
+  Model attempt time includes the app admission gate. Cache and skip records
+  have zero duration and do not imply that inference ran.
+- `Scan field` records follow allowed field IDs from caption candidates through
+  OCR resolution, model parsing and grounding, final selection, draft merging,
+  and review. Parse outcomes distinguish omitted fields, model abstentions,
+  malformed entries, and absent required evidence.
+  At `OCR_PASS`, `NO_CAPTIONED_CANDIDATE` only describes the caption reader.
+  A later OCR resolution can still find a title from layout.
+  For a missing name, read the OCR pass counts, the OCR resolution, the model
+  outcome and any name rejection reason, and the final or draft decision in
+  order. `REVIEW / MANUAL_ENTRY` means a persisted edit filled a blank field.
+  `EDITED`, `ACCEPTED`, `REJECTED`, and `CLEARED` describe review actions.
+  Per-field `SAVED` is emitted for new-bag drafts. Rescans choose inventory
+  changes separately and retain the lifecycle save event. Compare results with
+  annotated test cases to measure extraction accuracy.
+- Join records using the session, generation, and work keys. Correlation is
+  local to the scan. Retained-result replay keeps its lifecycle receipt. The
+  field merge trail covers normal durable result delivery. Use Mindlayer
+  service diagnostics for native engine initialization, backend and inference
+  internals.
+
+The existing `BagLiveScanSaveTest` accepts
+`-e starlit.live.save.tracebox true` alongside its existing `-e starlit.live.save ocr`
+or authorized `mindlayer` mode on a disposable `.scanvalidation` build.
+It appends a `tracebox_scan_diagnostics` record to the same local JSONL receipt
+that carries the scan and save timings. It reads the policy-controlled local
+history, filters to the test scan and approved templates, and reports
+`unavailable`, `query_failed`, `no_matching_events`, or `captured` plus
+`queryLimitReached`. The test leaves capture settings and export unchanged.
+
 The legacy debug scan-history viewer is retained, but the current photo workflow
 does not populate its independent preference ring. AI pass preferences have been
 removed and are purged on startup and through Diagnostics delete-all. New scan

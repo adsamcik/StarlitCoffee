@@ -3,6 +3,8 @@ package com.adsamcik.starlitcoffee.data.work
 import android.content.Context
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanLifecycleDiagnostic
 import com.adsamcik.starlitcoffee.scan.observability.ScanAnalyticsTracker
+import com.adsamcik.starlitcoffee.scan.observability.ScanFieldDiagnostic
+import com.adsamcik.starlitcoffee.scan.observability.ScanPipelineDiagnostics
 import com.adsamcik.starlitcoffee.util.AndroidDirectorySync
 import com.adsamcik.starlitcoffee.util.AndroidFileSync
 import com.adsamcik.starlitcoffee.util.BagFieldConfidence
@@ -477,7 +479,7 @@ internal fun BagScanDraft.closeAsTombstone(
     )
 }
 
-private fun BagPhotoProcessingResult.toDraftFieldValues(): Map<BagDraftField, BagDraftFieldValue> {
+internal fun BagPhotoProcessingResult.toDraftFieldValues(): Map<BagDraftField, BagDraftFieldValue> {
     // Retained results can carry a sanitized prefill beside the original evidence.
     val evidenceByField = BagPhotoScanSupport.sanitizeFieldEvidence(fieldEvidence)
     val prefill = ocrPrefill
@@ -554,7 +556,7 @@ object BagDraftStore {
         generationId: String,
         workId: String? = null,
         nowMillis: Long = System.currentTimeMillis(),
-    ): BagScanDraft? = update(context, sessionId) { draft ->
+    ): BagScanDraft? = update(directory(context), sessionId) { draft ->
         if (!draft.isActive) draft else draft.copy(
             generationId = generationId,
             workId = workId ?: draft.workId,
@@ -569,7 +571,7 @@ object BagDraftStore {
         sessionId: String,
         generationId: String,
         workId: String,
-    ): BagScanDraft? = update(context, sessionId) { draft ->
+    ): BagScanDraft? = update(directory(context), sessionId) { draft ->
         if (!draft.isActive || draft.generationId != generationId) draft else draft.copy(workId = workId)
     }
 
@@ -580,7 +582,7 @@ object BagDraftStore {
         sessionId: String,
         expectedGenerationId: String?,
         nowMillis: Long = System.currentTimeMillis(),
-    ): BagScanDraft? = update(context, sessionId) { draft ->
+    ): BagScanDraft? = update(directory(context), sessionId) { draft ->
         draft.convertRescanToNewBag(expectedGenerationId, UUID.randomUUID().toString(), nowMillis)
     }
 
@@ -594,15 +596,22 @@ object BagDraftStore {
         terminal: Boolean,
         focusedFields: Set<BagDraftField> = emptySet(),
         nowMillis: Long = System.currentTimeMillis(),
-    ): BagScanDraft? = update(context, sessionId) { draft ->
-        draft.applyRecognitionResult(
-            incoming = result,
-            sourceRevision = nowMillis.coerceAtLeast(draft.updatedAtMillis + 1L),
-            generationId = generationId,
-            workId = workId,
-            focusedFields = focusedFields + BagDraftFocusRegistry.fields(sessionId),
-            terminal = terminal,
-        )
+    ): BagScanDraft? {
+        var protectedFields = focusedFields
+        return update(directory(context), sessionId, afterWrite = { before, after ->
+            bagDraftMergeFieldDiagnostics(before, after, result, protectedFields, terminal)
+                .forEach(ScanPipelineDiagnostics::recordField)
+        }) { draft ->
+            protectedFields = focusedFields + BagDraftFocusRegistry.fields(sessionId)
+            draft.applyRecognitionResult(
+                incoming = result,
+                sourceRevision = nowMillis.coerceAtLeast(draft.updatedAtMillis + 1L),
+                generationId = generationId,
+                workId = workId,
+                focusedFields = protectedFields,
+                terminal = terminal,
+            )
+        }
     }
 
     @Synchronized
@@ -612,7 +621,9 @@ object BagDraftStore {
         field: BagDraftField,
         value: String?,
         nowMillis: Long = System.currentTimeMillis(),
-    ): BagScanDraft? = update(context, sessionId) { draft ->
+    ): BagScanDraft? = update(directory(context), sessionId, afterWrite = { before, after ->
+        bagDraftReviewFieldDiagnostic(before, after, field)?.let(ScanPipelineDiagnostics::recordField)
+    }) { draft ->
         draft.applyUserEdit(field, value, nowMillis.coerceAtLeast(draft.updatedAtMillis + 1L))
     }
 
@@ -623,7 +634,10 @@ object BagDraftStore {
         field: BagDraftField,
         nowMillis: Long = System.currentTimeMillis(),
         expectedSuggestionValue: String? = null,
-    ): BagScanDraft? = update(context, sessionId) { draft ->
+    ): BagScanDraft? = update(directory(context), sessionId, afterWrite = { before, after ->
+        bagDraftReviewFieldDiagnostic(before, after, field, acceptedSuggestion = true)
+            ?.let(ScanPipelineDiagnostics::recordField)
+    }) { draft ->
         draft.acceptPendingSuggestion(
             field,
             nowMillis.coerceAtLeast(draft.updatedAtMillis + 1L),
@@ -648,6 +662,7 @@ object BagDraftStore {
         fileSync: FileSync = AndroidFileSync,
         directorySync: DirectorySync = AndroidDirectorySync,
         emit: (ScanLifecycleDiagnostic) -> Unit = ScanAnalyticsTracker::trackLifecycle,
+        emitField: (ScanFieldDiagnostic) -> Unit = ScanPipelineDiagnostics::recordField,
     ): BagScanDraft? {
         val current = read(directory, sessionId)
         if (current == null) {
@@ -664,6 +679,9 @@ object BagDraftStore {
             write(directory, next, fileSync, directorySync)
             changes.value += 1L
             bagDraftPhaseDiagnostic(current, next)?.let { recordBagScanLifecycle(it, emit) }
+            if (next.phase == BagDraftPhase.SAVED) {
+                emitBagDraftFieldDiagnostics { bagDraftSavedFieldDiagnostics(current).forEach(emitField) }
+            }
         }
         clearFocusForClosedPhase(sessionId, phase)
         return next
@@ -696,15 +714,20 @@ object BagDraftStore {
     }
 
     @Synchronized
-    private fun update(
-        context: Context,
+    internal fun update(
+        directory: File,
         sessionId: String,
+        fileSync: FileSync = AndroidFileSync,
+        directorySync: DirectorySync = AndroidDirectorySync,
+        afterWrite: ((BagScanDraft, BagScanDraft) -> Unit)? = null,
         transform: (BagScanDraft) -> BagScanDraft,
     ): BagScanDraft? {
-        val current = read(context, sessionId) ?: return null
+        val current = read(directory, sessionId) ?: return null
         val next = transform(current)
         if (next != current) {
-            write(context, next)
+            write(directory, next, fileSync, directorySync)
+            changes.value += 1L
+            if (afterWrite != null) emitBagDraftFieldDiagnostics { afterWrite(current, next) }
         }
         return next
     }

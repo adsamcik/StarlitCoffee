@@ -19,6 +19,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
 import kotlin.time.Duration.Companion.seconds
 import dev.tracebox.Tracebox
+import com.adsamcik.starlitcoffee.scan.observability.ScanOcrProvider
+import com.adsamcik.starlitcoffee.scan.observability.ScanStep
+import com.adsamcik.starlitcoffee.scan.observability.ScanStepOutcome
+import com.adsamcik.starlitcoffee.scan.observability.ScanStepResult
+import com.adsamcik.starlitcoffee.scan.observability.observeScanStep
 import dev.tracebox.api.LogTemplate
 import dev.tracebox.api.argument
 
@@ -130,13 +135,19 @@ class MindlayerOcrService(
     internal suspend fun recognizePng(pngBytes: ByteArray): RecognizedText? = runCatching {
         // Only this scope's timeout becomes null. Caller cancellation and
         // independently nested timeouts must continue through the fallback chain.
-        val recognized = withTimeoutOrNull(SESSION_TIMEOUT_MS) {
-            val result = mindlayer.ocr {
-                image(pngBytes, "image/png")
-                profile(OcrProfile.GeneralDocument)
-                emitBoundingBoxes()
-            }.awaitResult()
-            buildRecognizedText(result)
+        val recognized = observeScanStep(
+            ScanStep.OCR_ENGINE,
+            provider = ScanOcrProvider.MINDLAYER,
+            describe = { result: RecognizedText? -> result?.ocrStepResult() ?: ScanStepResult(ScanStepOutcome.TIMED_OUT) },
+        ) {
+            withTimeoutOrNull(SESSION_TIMEOUT_MS) {
+                val result = mindlayer.ocr {
+                    image(pngBytes, "image/png")
+                    profile(OcrProfile.GeneralDocument)
+                    emitBoundingBoxes()
+                }.awaitResult()
+                buildRecognizedText(result)
+            }
         }
         currentCoroutineContext().ensureActive()
         if (recognized == null) {

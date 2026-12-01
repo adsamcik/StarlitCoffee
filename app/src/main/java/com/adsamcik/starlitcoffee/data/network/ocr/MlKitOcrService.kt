@@ -1,6 +1,11 @@
 package com.adsamcik.starlitcoffee.data.network.ocr
 
 import android.graphics.Bitmap
+import com.adsamcik.starlitcoffee.scan.observability.ScanOcrProvider
+import com.adsamcik.starlitcoffee.scan.observability.ScanStep
+import com.adsamcik.starlitcoffee.scan.observability.ScanStepOutcome
+import com.adsamcik.starlitcoffee.scan.observability.ScanStepResult
+import com.adsamcik.starlitcoffee.scan.observability.observeScanStep
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
@@ -27,19 +32,23 @@ class MlKitOcrService : OcrService {
     override suspend fun isAvailable(): Boolean = true
 
     override suspend fun recognize(bitmap: Bitmap): RecognizedText? = try {
-        val result = suspendCancellableCoroutine<Text?> { continuation ->
-            recognizer.process(InputImage.fromBitmap(bitmap, 0))
-                .addOnSuccessListener { text ->
-                    if (continuation.isActive) continuation.resume(text)
-                }
-                .addOnFailureListener {
-                    if (continuation.isActive) continuation.resume(null)
-                }
-                .addOnCanceledListener {
-                    if (continuation.isActive) continuation.cancel()
-                }
-        } ?: return null
-        result.toRecognizedText()
+        observeScanStep(
+            ScanStep.OCR_ENGINE, provider = ScanOcrProvider.ML_KIT,
+            describe = { reading: RecognizedText? -> reading?.ocrStepResult() ?: ScanStepResult(ScanStepOutcome.ERROR) },
+        ) {
+            suspendCancellableCoroutine<Text?> { continuation ->
+                recognizer.process(InputImage.fromBitmap(bitmap, 0))
+                    .addOnSuccessListener { text ->
+                        if (continuation.isActive) continuation.resume(text)
+                    }
+                    .addOnFailureListener {
+                        if (continuation.isActive) continuation.resume(null)
+                    }
+                    .addOnCanceledListener {
+                        if (continuation.isActive) continuation.cancel()
+                    }
+            }?.toRecognizedText()
+        }
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {

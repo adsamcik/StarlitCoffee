@@ -10,6 +10,12 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import dev.tracebox.Tracebox
+import com.adsamcik.starlitcoffee.scan.observability.ScanOcrProvider
+import com.adsamcik.starlitcoffee.scan.observability.ScanStep
+import com.adsamcik.starlitcoffee.scan.observability.ScanStepOutcome
+import com.adsamcik.starlitcoffee.scan.observability.ScanStepReason
+import com.adsamcik.starlitcoffee.scan.observability.ScanStepResult
+import com.adsamcik.starlitcoffee.scan.observability.observeScanStep
 import dev.tracebox.api.LogTemplate
 import dev.tracebox.api.argument
 
@@ -101,7 +107,10 @@ class HierarchicalOcrService(
         val problemBlocks = initial.blocks.filter(classifier::isProblem)
         if (problemBlocks.isEmpty()) {
             Tracebox.log.debug(HierarchicalOcrServiceTraceboxTemplates.NO_PROBLEM_REGIONS_DETECTED_SKIPPING_REFINEMENT)
-            return initial
+            return observeScanStep(
+                ScanStep.OCR_REFINEMENT, provider = ScanOcrProvider.MINDLAYER,
+                describe = { _: RecognizedText -> ScanStepResult(ScanStepOutcome.SKIPPED, reason = ScanStepReason.NOT_NEEDED) },
+            ) { initial }
         }
 
         val candidates = problemBlocks.take(maxRefineRegions)
@@ -113,8 +122,11 @@ class HierarchicalOcrService(
         )
 
         val refinedBlocks = mutableListOf<RecognizedTextBlock>()
-        for (block in candidates) {
-            val cropResult = reOcrRegion(bitmap, block) ?: continue
+        for ((index, block) in candidates.withIndex()) {
+            val cropResult = observeScanStep(
+                ScanStep.OCR_REFINEMENT, provider = ScanOcrProvider.MINDLAYER, attempt = index + 1,
+                describe = { result: RecognizedText? -> result.ocrStepResult() },
+            ) { reOcrRegion(bitmap, block) } ?: continue
             refinedBlocks.addAll(cropResult.blocks)
         }
 

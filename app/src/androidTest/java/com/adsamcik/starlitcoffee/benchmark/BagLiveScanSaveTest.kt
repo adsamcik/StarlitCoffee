@@ -25,6 +25,7 @@ import com.adsamcik.starlitcoffee.data.repository.UserPreferencesRepository
 import com.adsamcik.starlitcoffee.data.work.BagDraftField
 import com.adsamcik.starlitcoffee.data.work.BagDraftPhase
 import com.adsamcik.starlitcoffee.data.work.BagDraftStore
+import com.adsamcik.starlitcoffee.domain.scandiagnostics.scanCorrelationKey
 import com.adsamcik.starlitcoffee.test.corpus.BagFieldScorer
 import com.adsamcik.starlitcoffee.ui.screen.BagDraftReviewRoute
 import com.adsamcik.starlitcoffee.ui.theme.StarlitCoffeeTheme
@@ -62,8 +63,10 @@ class BagLiveScanSaveTest {
 
     @Test
     fun moonlitOrchardSavesPhotoAndReviewedFields() {
-        val mode = InstrumentationRegistry.getArguments().getString("starlit.live.save")
+        val arguments = InstrumentationRegistry.getArguments()
+        val mode = arguments.getString("starlit.live.save")
         assumeTrue("Pass -e starlit.live.save mindlayer or ocr", mode in setOf("mindlayer", "ocr"))
+        val captureTracebox = arguments.getString("starlit.live.save.tracebox") == "true"
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as StarlitCoffeeApp
         check(app.packageName.endsWith(".scanvalidation")) { "Live save requires a disposable .scanvalidation app ID" }
 
@@ -79,6 +82,7 @@ class BagLiveScanSaveTest {
         val photos = requireNotNull(ScanPhotoStorage.copyPhotosToCache(app, sourceFiles.map { it.toUri().toString() }))
         val photoCsv = photos.joinToString(",")
         val sessionId = UUID.randomUUID().toString()
+        val traceboxSinceMillis = System.currentTimeMillis()
         val output = CorpusFixture.fixturesDir(app).resolve("live-scan-save-$mode-$sessionId.jsonl")
         val store = ViewModelStore()
         var brew: BrewViewModel? = null
@@ -182,17 +186,29 @@ class BagLiveScanSaveTest {
             assertTrue(permanentPhotos.none(photos::contains))
             assertTrue(photoFiles.all { it.isFile && it.length() > 0L })
         } finally {
-            rule.runOnIdle {
-                brew?.cancelBagPhotoProcessing(sessionId)
-                store.clear()
-                if (originalPreference == RecognitionPreference.ENABLED) {
-                    app.enableMindlayerForCurrentSession()
-                } else {
-                    app.disableMindlayerForCurrentSession()
+            try {
+                if (captureTracebox) {
+                    val receipt = ScanTraceboxReceipt.collect(
+                        sessionKey = checkNotNull(scanCorrelationKey(sessionId)),
+                        sinceMillis = traceboxSinceMillis,
+                    )
+                    output.event("tracebox_scan_diagnostics") {
+                        receipt.forEach { (key, value) -> put(key, value) }
+                    }
                 }
+            } finally {
+                rule.runOnIdle {
+                    brew?.cancelBagPhotoProcessing(sessionId)
+                    store.clear()
+                    if (originalPreference == RecognitionPreference.ENABLED) {
+                        app.enableMindlayerForCurrentSession()
+                    } else {
+                        app.disableMindlayerForCurrentSession()
+                    }
+                }
+                runBlocking { preferences.updateLabelRecognitionPreference(originalPreference) }
+                ScanPhotoStorage.deleteStagedCaptures(app, photoCsv)
             }
-            runBlocking { preferences.updateLabelRecognitionPreference(originalPreference) }
-            ScanPhotoStorage.deleteStagedCaptures(app, photoCsv)
         }
     }
 

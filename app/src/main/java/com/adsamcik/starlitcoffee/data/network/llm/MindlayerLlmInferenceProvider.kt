@@ -26,6 +26,10 @@ import com.adsamcik.starlitcoffee.util.RecognitionCapability
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.LlmDiagnosticsRecorder
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.LlmPassDiagnostic
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanDiagnosticContext
+import com.adsamcik.starlitcoffee.scan.observability.ScanFieldDecision
+import com.adsamcik.starlitcoffee.scan.observability.ScanFieldReason
+import com.adsamcik.starlitcoffee.scan.observability.ModelFieldParseObserver
+import com.adsamcik.starlitcoffee.scan.observability.modelFieldParseObserver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -197,7 +201,7 @@ class MindlayerLlmInferenceProvider(
     ): LlmExtractionResult {
         currentCoroutineContext().ensureActive()
         val result = try {
-            parseResponse(response, fieldsNeeded, requireEvidenceFor)
+            parseResponse(response, fieldsNeeded, requireEvidenceFor, modelFieldParseObserver(pass))
         } catch (error: kotlinx.coroutines.CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -1259,6 +1263,7 @@ class MindlayerLlmInferenceProvider(
             response: String,
             fieldsNeeded: Set<String>,
             requireEvidenceFor: Set<String> = emptySet(),
+            observe: ModelFieldParseObserver? = null,
         ): LlmExtractionResult {
             val cleaned = response.trim()
                 .removePrefix("```json").removePrefix("```")
@@ -1297,14 +1302,18 @@ class MindlayerLlmInferenceProvider(
             var valid = false
             val candidates = fieldMapping.mapNotNull { (jsonKey, fieldName) ->
                 if (fieldsNeeded.isNotEmpty() && fieldName !in fieldsNeeded) return@mapNotNull null
-                val entry = fieldsObj[jsonKey] ?: return@mapNotNull null
+                val entry = fieldsObj[jsonKey] ?: run {
+                    observe?.invoke(fieldName, ScanFieldDecision.MISSING, ScanFieldReason.NO_CANDIDATE)
+                    return@mapNotNull null
+                }
                 val requiresEvidence = fieldName in requireEvidenceFor
                 if (!validFieldEntry(fieldName, entry, requiresEvidence)) {
                     malformed = true
+                    observe?.invoke(fieldName, ScanFieldDecision.REJECTED, ScanFieldReason.MALFORMED_FIELD)
                     return@mapNotNull null
                 }
                 valid = true
-                extractFieldCandidate(fieldName, entry, requireEvidence = requiresEvidence)
+                extractFieldCandidate(fieldName, entry, requireEvidence = requiresEvidence, observe = observe)
             }
             if (malformed && !valid) return invalidFields()
             return LlmExtractionResult.Success(fieldCandidates = candidates)
@@ -1343,36 +1352,43 @@ class MindlayerLlmInferenceProvider(
          */
         private fun extractFieldCandidate(
             fieldName: String,
-            fieldEntry: kotlinx.serialization.json.JsonElement?,
+            fieldEntry: JsonElement,
             requireEvidence: Boolean = false,
+            observe: ModelFieldParseObserver? = null,
         ): BagFieldCandidate? {
-            val (value, status) = when {
-                fieldEntry is JsonObject -> {
-                    val v = fieldEntry["value"]?.let { e ->
-                        if (e is JsonNull) null else e.jsonPrimitive.contentOrNull
-                    }
-                    val s = fieldEntry["status"]?.jsonPrimitive?.contentOrNull ?: "found"
-                    v to s
-                }
-                fieldEntry != null && fieldEntry !is JsonNull -> {
-                    fieldEntry.jsonPrimitive.contentOrNull to "found"
-                }
-                else -> null to "not_visible"
+            fun drop(decision: ScanFieldDecision, reason: ScanFieldReason): BagFieldCandidate? {
+                observe?.invoke(fieldName, decision, reason)
+                return null
             }
-            if (value.isNullOrBlank() || status == "not_visible") return null
-            if (value.trim().lowercase() in SENTINEL_NON_VALUES) return null
+            val payload = if (fieldEntry is JsonObject) fieldEntry["value"] else fieldEntry
+            val value = (payload as? JsonPrimitive)?.contentOrNull
+            val status = when (fieldEntry) {
+                is JsonObject -> fieldEntry["status"]?.jsonPrimitive?.contentOrNull ?: "found"
+                is JsonNull -> "not_visible"
+                else -> "found"
+            }
+            if (value.isNullOrBlank() || status == "not_visible") {
+                val reason = if (status == "not_visible") ScanFieldReason.MODEL_ABSTAINED else ScanFieldReason.NO_CANDIDATE
+                return drop(ScanFieldDecision.MISSING, reason)
+            }
+            if (value.trim().lowercase() in SENTINEL_NON_VALUES) {
+                return drop(ScanFieldDecision.REJECTED, ScanFieldReason.INVALID_OR_AMBIGUOUS)
+            }
             val evidence = if (requireEvidence) {
                 substantiveEvidence(fieldEntry)
             } else {
                 // Optional malformed metadata must not discard otherwise usable fields.
                 runCatching { substantiveEvidence(fieldEntry) }.getOrNull()
             }
-            if (requireEvidence && evidence == null) return null
+            if (requireEvidence && evidence == null) {
+                return drop(ScanFieldDecision.REJECTED, ScanFieldReason.MISSING_REQUIRED_EVIDENCE)
+            }
             val normalized = when (fieldName) {
                 "isDecaf" -> normalizeDecafBoolean(value).orEmpty()
                 else -> normalizeControlledValue(fieldName, value.trim())
             }
-            if (normalized.isBlank()) return null
+            if (normalized.isBlank()) return drop(ScanFieldDecision.REJECTED, ScanFieldReason.INVALID_OR_AMBIGUOUS)
+            observe?.invoke(fieldName, ScanFieldDecision.CANDIDATE, null)
             return BagFieldCandidate(
                 fieldName = fieldName,
                 value = normalized,

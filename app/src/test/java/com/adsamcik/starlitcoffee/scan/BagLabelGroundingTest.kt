@@ -1,5 +1,11 @@
 package com.adsamcik.starlitcoffee.scan
 
+import com.adsamcik.starlitcoffee.data.work.BagDraftField
+import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanDiagnosticContext
+import com.adsamcik.starlitcoffee.scan.observability.ScanFieldCheckpoint
+import com.adsamcik.starlitcoffee.scan.observability.ScanFieldDecision
+import com.adsamcik.starlitcoffee.scan.observability.ScanFieldDiagnostic
+import com.adsamcik.starlitcoffee.scan.observability.ScanFieldReason
 import com.adsamcik.starlitcoffee.util.BagCaptureQuality
 import com.adsamcik.starlitcoffee.util.BagCaptureSide
 import com.adsamcik.starlitcoffee.util.BagFieldCandidate
@@ -8,12 +14,46 @@ import com.adsamcik.starlitcoffee.util.BagFieldEvidence
 import com.adsamcik.starlitcoffee.util.BagFieldSourceType
 import com.adsamcik.starlitcoffee.util.BagPhotoAnalysis
 import com.adsamcik.starlitcoffee.util.BagPhotoRect
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BagLabelGroundingTest {
+    @Test
+    fun `resolution reports when sanitization drops a resolved candidate before review`() = runTest {
+        val weight = BagFieldEvidence("weight", "unreadable", sourceType = BagFieldSourceType.OCR, confidence = BagFieldConfidence.HIGH)
+        val events = mutableListOf<ScanFieldDiagnostic>()
+        withContext(ScanDiagnosticContext(sessionKey = 7)) {
+            recordFieldResolution(ScanFieldCheckpoint.FINAL_RESOLUTION, mapOf("weight" to weight), listOf("weight"),
+                emit = { events += it })
+        }
+        assertTrue(events.all { it.field == BagDraftField.WEIGHT })
+        assertEquals(listOf(ScanFieldDecision.REJECTED, ScanFieldDecision.MISSING), events.map { it.decision })
+        assertEquals(ScanFieldReason.SANITIZATION_REMOVED, events.first().reason)
+    }
+    @Test
+    fun `name diagnostics distinguish a wrong role from text without supporting evidence`() {
+        val printedRoaster = field("roaster", "Portside", "Portside\nPRAŽÍRNA KÁVY")
+            .copy(sourceType = BagFieldSourceType.OCR, previewUri = "front")
+        val grounding = label("Portside\nPRAŽÍRNA KÁVY\nGranite Trail", ocrCandidates = listOf(printedRoaster))
+        val events = mutableListOf<Pair<ScanFieldDecision, ScanFieldReason?>>()
+        val result = grounding.textCandidates(
+            listOf(field("name", "Portside"), field("name", "Missing Label"), field("name", "Granite Trail")),
+        ) { fieldName, source, decision, reason ->
+            assertEquals("name", fieldName)
+            assertEquals(BagFieldSourceType.LLM, source)
+            events += decision to reason
+        }
+        assertEquals("Granite Trail", result.single().value)
+        assertEquals(listOf(
+            ScanFieldDecision.REJECTED to ScanFieldReason.CONFLICTING_ROLE,
+            ScanFieldDecision.REJECTED to ScanFieldReason.UNSUPPORTED_EVIDENCE,
+            ScanFieldDecision.GROUNDED to null,
+        ), events)
+    }
     @Test
     fun `located title keeps its role when Mindlayer combines decoration and roaster text`() {
         val title = BagFieldEvidence("name", "Quiet Trail", sourceType = BagFieldSourceType.OCR,

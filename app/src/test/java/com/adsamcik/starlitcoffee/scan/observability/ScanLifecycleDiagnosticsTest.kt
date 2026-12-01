@@ -1,5 +1,8 @@
 package com.adsamcik.starlitcoffee.scan.observability
 
+import com.adsamcik.starlitcoffee.data.network.ocr.RecognizedText
+import com.adsamcik.starlitcoffee.data.network.ocr.ocrStepResult
+import com.adsamcik.starlitcoffee.data.work.BagDraftField
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanDiagnosticContext
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanDiagnosticFailure
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanDiagnosticMode
@@ -18,6 +21,7 @@ import dev.tracebox.api.PrivacyConfiguration
 import dev.tracebox.api.TraceboxLogger
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.currentCoroutineContext
@@ -32,6 +36,64 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ScanLifecycleDiagnosticsTest {
+
+    @Test
+    fun `timed OCR observations use the scan and photo context without retaining the text`() = runTest {
+        val logger = CapturingLogger()
+        val recorder = TraceboxPipelineDiagnosticsRecorder(logger)
+        val text = RecognizedText("a private label", emptyList())
+        val result = withContext(ScanDiagnosticContext(7, 8, 9) + ScanPhotoScope(2, ScanOcrPass.ALIGNED)) {
+            observeScanStep(
+                ScanStep.OCR_PASS, describe = { reading: RecognizedText -> reading.ocrStepResult() },
+                emit = recorder::record,
+            ) { text }
+        }
+
+        assertSame(text, result)
+        val record = logger.events.single()
+        assertEquals(LogLevel.INFO, record.level)
+        val parameters = record.arguments.map { it.text }
+        assertEquals(listOf("OCR_PASS", "OK"), parameters.take(2))
+        assertTrue(parameters[2].toLong() >= 0)
+        assertEquals(listOf("7", "8", "9", "2", "ALIGNED", "null", "0", "0", "15", "null", "null"), parameters.drop(3))
+        assertTrue(record.arguments.all { it.privacy == Privacy.PUBLIC && !it.transformed })
+        assertTrue(parameters.none { it.contains(text.fullText) })
+    }
+
+    @Test
+    fun `each observed operation emits one terminal result and preserves cancellation and failure`() = runTest {
+        val events = mutableListOf<ScanStepDiagnostic>()
+        val context = ScanDiagnosticContext(7, 8, 9)
+        withContext(context) {
+            val timeout = observeScanStep(
+                ScanStep.OCR_ENGINE, describe = { _: Unit -> ScanStepResult(ScanStepOutcome.TIMED_OUT) }, emit = { events += it },
+            ) {}
+            assertEquals(Unit, timeout)
+            val cancelled = CancellationException("private")
+            val error = IllegalStateException("private")
+            assertSame(cancelled, runCatching {
+                observeScanStep(ScanStep.OCR_PASS, emit = { events += it }) { throw cancelled }
+            }.exceptionOrNull())
+            assertSame(error, runCatching {
+                observeScanStep(ScanStep.ALIGN, emit = { events += it }) { throw error }
+            }.exceptionOrNull())
+        }
+        assertEquals(listOf(ScanStepOutcome.TIMED_OUT, ScanStepOutcome.CANCELLED, ScanStepOutcome.ERROR), events.map { it.result.outcome })
+        assertTrue(events.all { it.context === context })
+    }
+
+    @Test
+    fun `manual name event is a public code and numeric correlation`() {
+        val logger = CapturingLogger()
+        TraceboxPipelineDiagnosticsRecorder(logger).record(
+            ScanFieldDiagnostic(ScanDiagnosticContext(7, 8, 9), ScanFieldCheckpoint.REVIEW,
+                BagDraftField.NAME, ScanFieldDecision.MANUAL_ENTRY, ScanFieldReason.NO_CANDIDATE),
+        )
+        val record = logger.events.single()
+        assertEquals(listOf("NAME", "REVIEW", "MANUAL_ENTRY", "NO_CANDIDATE", "null", "null", "7", "8", "9", "null", "null"),
+            record.arguments.map { it.text })
+        assertTrue(record.arguments.all { it.privacy == Privacy.PUBLIC && !it.transformed })
+    }
 
     @Test
     fun `canonical UUID correlation is stable and case insensitive`() {

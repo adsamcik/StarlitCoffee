@@ -1,5 +1,7 @@
 package com.adsamcik.starlitcoffee.data.network.llm
 
+import com.adsamcik.starlitcoffee.scan.observability.ScanFieldDecision
+import com.adsamcik.starlitcoffee.scan.observability.ScanFieldReason
 import com.adsamcik.starlitcoffee.domain.scanfield.FieldContext
 import com.adsamcik.starlitcoffee.domain.scanfield.FieldSource
 import com.adsamcik.starlitcoffee.util.BagCaptureQuality
@@ -18,6 +20,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MindlayerLlmInferenceProviderTest {
+    @Test
+    fun `parse diagnostics distinguish a malformed name from an omitted or explicitly abstained name`() {
+        fun nameRecord(response: String, requiresEvidence: Boolean = false): Pair<ScanFieldDecision, ScanFieldReason?> {
+            val nameEvents = mutableListOf<Pair<ScanFieldDecision, ScanFieldReason?>>()
+            val result = MindlayerLlmInferenceProvider.parseResponse(
+                response, setOf("name", "origin"), if (requiresEvidence) setOf("name") else emptySet(),
+            ) { field, decision, reason ->
+                if (field == "name") nameEvents += decision to reason
+            }
+            assertTrue(result is LlmExtractionResult.Success)
+            return nameEvents.single()
+        }
+
+        assertEquals(ScanFieldDecision.REJECTED to ScanFieldReason.MALFORMED_FIELD,
+            nameRecord("""{"name":7,"origin":"Peru"}"""))
+        assertEquals(ScanFieldDecision.MISSING to ScanFieldReason.NO_CANDIDATE,
+            nameRecord("""{"origin":"Peru"}"""))
+        assertEquals(ScanFieldDecision.MISSING to ScanFieldReason.MODEL_ABSTAINED,
+            nameRecord("""{"fields":{"name":{"status":"not_visible"},"origin":"Peru"}}"""))
+        assertEquals(ScanFieldDecision.REJECTED to ScanFieldReason.MISSING_REQUIRED_EVIDENCE,
+            nameRecord("""{"fields":{"name":{"value":"Sample Coffee","status":"found"},"origin":"Peru"}}""", true))
+    }
     @Test
     fun `malformed fields do not erase valid siblings or turn an error into abstention`() {
         val reply = """{"fields":{"name":{"value":"Morning Blend","status":"found"},"origin":{"value":[]},

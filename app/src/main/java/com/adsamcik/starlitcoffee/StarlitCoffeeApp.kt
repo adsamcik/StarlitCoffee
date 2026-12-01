@@ -17,11 +17,13 @@ import com.adsamcik.starlitcoffee.data.network.ocr.MlKitOcrService
 import com.adsamcik.starlitcoffee.data.network.ocr.MindlayerOcrService
 import com.adsamcik.starlitcoffee.data.network.ocr.OcrService
 import com.adsamcik.starlitcoffee.data.network.ocr.RecognizedText
+import com.adsamcik.starlitcoffee.data.network.ocr.observeRecognition
 import com.adsamcik.starlitcoffee.data.repository.UserPreferencesRepository
 import com.adsamcik.starlitcoffee.data.work.BagExtractionScheduler
 import com.adsamcik.starlitcoffee.data.work.BagExtractionStartupRecovery
 import com.adsamcik.starlitcoffee.diagnostics.StarlitTracebox
 import com.adsamcik.starlitcoffee.scan.observability.LegacyLlmDiagnosticsStore
+import com.adsamcik.starlitcoffee.scan.observability.ScanOcrProvider
 import com.adsamcik.starlitcoffee.scan.observability.TraceboxLlmDiagnosticsRecorder
 import com.adsamcik.starlitcoffee.util.MindlayerAvailability
 import com.adsamcik.starlitcoffee.util.RecognitionPreference
@@ -319,7 +321,7 @@ class StarlitCoffeeApp : Application() {
                 null
             }
             if (primary == null) {
-                fallback.recognize(bitmap)
+                fallback.observeRecognition(bitmap, ScanOcrProvider.ML_KIT)
             } else {
                 FallbackOcrService(primary, fallback).recognize(bitmap)
             }

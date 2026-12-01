@@ -1,6 +1,12 @@
 package com.adsamcik.starlitcoffee.data.network.ocr
 
 import android.graphics.Bitmap
+import com.adsamcik.starlitcoffee.scan.observability.ScanOcrProvider
+import com.adsamcik.starlitcoffee.scan.observability.ScanStep
+import com.adsamcik.starlitcoffee.scan.observability.ScanStepOutcome
+import com.adsamcik.starlitcoffee.scan.observability.ScanStepReason
+import com.adsamcik.starlitcoffee.scan.observability.ScanStepResult
+import com.adsamcik.starlitcoffee.scan.observability.observeScanStep
 import kotlinx.coroutines.CancellationException
 
 /** Uses [primary] when ready and falls back without exposing providers to UI. */
@@ -16,9 +22,14 @@ class FallbackOcrService(
     override suspend fun isAvailable(): Boolean = safelyAvailable(primary) || safelyAvailable(fallback)
 
     override suspend fun recognize(bitmap: Bitmap): RecognizedText? = runWithFallback(
-        primaryAvailable = primary::isAvailable,
-        primaryCall = { primary.recognize(bitmap) },
-        fallbackCall = { fallback.recognize(bitmap) },
+        primaryAvailable = {
+            observeScanStep(ScanStep.OCR_PROVIDER_READY, provider = ScanOcrProvider.MINDLAYER, describe = { ready: Boolean ->
+                if (ready) ScanStepResult(ScanStepOutcome.OK)
+                else ScanStepResult(ScanStepOutcome.UNAVAILABLE, reason = ScanStepReason.CAPABILITY_UNAVAILABLE)
+            }) { primary.isAvailable() }
+        },
+        primaryCall = { primary.observeRecognition(bitmap, ScanOcrProvider.MINDLAYER) },
+        fallbackCall = { fallback.observeRecognition(bitmap, ScanOcrProvider.ML_KIT) },
     )
 
     private suspend fun safelyAvailable(service: OcrService): Boolean = try {
