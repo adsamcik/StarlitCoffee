@@ -98,7 +98,7 @@ class BagPhotoExtractorAvailabilityTest {
         availabilityCases.forEach { (capability, status) ->
             val provider = UnavailableProvider(capability)
             val outcome = extractor(provider).runRefineEnrichmentOutcomeIfNeeded(
-                allCandidates = listOf(candidate("origin", "Columbia")),
+                allCandidates = listOf(candidate("variety", "Gesha").copy(supportingText = "Varietal: Gesha")),
             )
 
             assertEquals(status, outcome.status)
@@ -112,7 +112,10 @@ class BagPhotoExtractorAvailabilityTest {
         appContext = null,
         llmProvider = provider,
         vocabularyProvider = {
-            CoffeeFilterVocabulary(origins = listOf(CoffeeVocabularyEntry("Colombia")))
+            CoffeeFilterVocabulary(
+                origins = listOf(CoffeeVocabularyEntry("Colombia")),
+                varieties = listOf(CoffeeVocabularyEntry("Geisha", listOf("Gesha"))),
+            )
         },
     )
 

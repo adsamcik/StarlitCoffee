@@ -5,6 +5,7 @@ import com.adsamcik.mindlayer.sdk.InferenceBackend
 import com.adsamcik.mindlayer.sdk.InferenceEvent
 import com.adsamcik.mindlayer.sdk.Mindlayer
 import com.adsamcik.mindlayer.sdk.MindlayerException
+import com.adsamcik.starlitcoffee.data.network.llm.mindlayerInferenceGate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -79,8 +80,8 @@ internal fun errorResultFor(throwable: Throwable): ConnectionTestResult =
  * Debug/settings-screen diagnostic only.
  *
  * Production LLM paths must use the app-scoped provider singleton plus
- * LlmCallGate; this tester intentionally creates a short-lived raw Mindlayer
- * connection so users can verify the service independently from scan state.
+ * LlmCallGate. This tester creates a short-lived connection, with the shared
+ * native lease holding it through cleanup so it cannot overlap a scan request.
  */
 object MindlayerConnectionTester {
 
@@ -130,7 +131,10 @@ object MindlayerConnectionTester {
         }
     }
 
-    suspend fun runTestPrompt(context: Context): ConnectionTestResult {
+    suspend fun runTestPrompt(context: Context): ConnectionTestResult =
+        mindlayerInferenceGate.withLease { runTestPromptOwned(context) }
+
+    private suspend fun runTestPromptOwned(context: Context): ConnectionTestResult {
         val mindlayer = Mindlayer.connect(context.applicationContext)
         return try {
             val connected = withTimeoutOrNull(10_000L) {

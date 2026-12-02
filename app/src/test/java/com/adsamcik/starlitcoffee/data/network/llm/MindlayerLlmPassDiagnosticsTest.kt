@@ -358,22 +358,22 @@ class MindlayerLlmPassDiagnosticsTest {
     fun `caller cancellation never emits a terminal pass outcome`() = runTest {
         val diagnostics = PassDiagnostics()
         val started = CompletableDeferred<Unit>()
-        var cancelled = false
+        val cancelled = CompletableDeferred<Unit>()
         val client = PassMindlayer(onResponse = {
             started.complete(Unit)
             try {
                 awaitCancellation()
             } finally {
-                cancelled = true
+                cancelled.complete(Unit)
             }
         })
         val extraction = async { MindlayerLlmInferenceProvider(client, diagnostics).combineBagFields(combineRequest()) }
 
         started.await()
         extraction.cancelAndJoin()
+        cancelled.await()
 
         assertTrue(extraction.isCancelled)
-        assertTrue(cancelled)
         assertTrue(diagnostics.records.isEmpty())
     }
 

@@ -260,30 +260,31 @@ class MindlayerLlmInferenceProvider(
         infer()
     }
 
-    private suspend fun inferText(prompt: String, system: String, structured: Boolean = true): String {
-        val handle = mindlayer.infer {
-            ephemeralSession {
-                systemPrompt = system
-                maxTokens = MAX_TOKENS
-                backend = InferenceBackend.CPU
-                if (structured) {
-                    jsonOutput {
-                        schema(RESPONSE_SCHEMA)
-                        strategy(JsonOutputStrategy.PromptAndValidate)
-                        validationDepth(JsonValidationDepth.CALLER_VALIDATES)
+    private suspend fun inferText(prompt: String, system: String, structured: Boolean = true): String =
+        mindlayerInferenceGate.withPermit {
+            val handle = mindlayer.infer {
+                ephemeralSession {
+                    systemPrompt = system
+                    maxTokens = MAX_TOKENS
+                    backend = InferenceBackend.CPU
+                    if (structured) {
+                        jsonOutput {
+                            schema(RESPONSE_SCHEMA)
+                            strategy(JsonOutputStrategy.PromptAndValidate)
+                            validationDepth(JsonValidationDepth.CALLER_VALIDATES)
+                        }
                     }
                 }
+                text(prompt)
+                sampling {
+                    temperature = EXTRACTION_TEMPERATURE
+                    topK = EXTRACTION_TOP_K
+                    topP = EXTRACTION_TOP_P
+                }
+                outputText()
             }
-            text(prompt)
-            sampling {
-                temperature = EXTRACTION_TEMPERATURE
-                topK = EXTRACTION_TOP_K
-                topP = EXTRACTION_TOP_P
-            }
-            outputText()
+            (handle as InferenceHandle.Text).awaitText()
         }
-        return (handle as InferenceHandle.Text).awaitText()
-    }
 
     /**
      * Normalize raw (often bilingual) OCR text into clean English for the
@@ -568,37 +569,12 @@ class MindlayerLlmInferenceProvider(
             return@withContext unavailableBeforeInference(LlmPassDiagnostic.Pass.VISION, connectionStartMs, e)
         }
 
-        val bitmap = decodeOrientedDownscaled(request.imageBytes)
-            ?: return@withContext LlmExtractionResult.Unavailable("Could not decode label image for vision pass")
-
         val prompt = buildVisionPrompt(request)
         val startMs = System.currentTimeMillis()
         try {
             val responseText = withTimeout(VISION_TIMEOUT_MS) {
-                val handle = visionInferenceBudget.startInference {
-                    mindlayer.infer {
-                        ephemeralSession {
-                            systemPrompt = VISION_SYSTEM_PROMPT
-                            maxTokens = MAX_TOKENS
-                            backend = InferenceBackend.CPU
-                            jsonOutput {
-                                schema(RESPONSE_SCHEMA)
-                                strategy(VISION_JSON_OUTPUT_STRATEGY)
-                                validationDepth(JsonValidationDepth.CALLER_VALIDATES)
-                            }
-                        }
-                        text(prompt)
-                        image(bitmap)
-                        sampling {
-                            temperature = EXTRACTION_TEMPERATURE
-                            topK = EXTRACTION_TOP_K
-                            topP = EXTRACTION_TOP_P
-                        }
-                        outputText()
-                    }
-                }
-                (handle as InferenceHandle.Text).awaitText()
-            }
+                inferVision(prompt, request.imageBytes)
+            } ?: return@withContext LlmExtractionResult.Unavailable("Could not decode label image for vision pass")
             Tracebox.log.debug(MindlayerLlmInferenceProviderTraceboxTemplates.VISION_INFERENCE_COMPLETE_CHARS, argument(responseText.length))
             parseAndRecordResponse(
                 LlmPassDiagnostic.Pass.VISION, responseText, request.fieldsNeeded, startMs, prompt.length,
@@ -626,10 +602,41 @@ class MindlayerLlmInferenceProvider(
             recordPass(LlmPassDiagnostic.Pass.VISION, LlmPassDiagnostic.Status.ERROR, startMs, prompt.length, failure = e)
             currentCoroutineContext().ensureActive()
             mindlayerFailureResult(e, mindlayer.connectionState.value, "Vision inference failed", retryable = false)
-        } finally {
-            bitmap.recycle()
         }
     }
+
+    private suspend fun inferVision(prompt: String, imageBytes: ByteArray): String? =
+        mindlayerInferenceGate.withPermit {
+            val bitmap = decodeOrientedDownscaled(imageBytes) ?: return@withPermit null
+            try {
+                currentCoroutineContext().ensureActive()
+                val handle = visionInferenceBudget.startInference {
+                    mindlayer.infer {
+                        ephemeralSession {
+                            systemPrompt = VISION_SYSTEM_PROMPT
+                            maxTokens = MAX_TOKENS
+                            backend = InferenceBackend.CPU
+                            jsonOutput {
+                                schema(RESPONSE_SCHEMA)
+                                strategy(VISION_JSON_OUTPUT_STRATEGY)
+                                validationDepth(JsonValidationDepth.CALLER_VALIDATES)
+                            }
+                        }
+                        text(prompt)
+                        image(bitmap)
+                        sampling {
+                            temperature = EXTRACTION_TEMPERATURE
+                            topK = EXTRACTION_TOP_K
+                            topP = EXTRACTION_TOP_P
+                        }
+                        outputText()
+                    }
+                }
+                (handle as InferenceHandle.Text).awaitText()
+            } finally {
+                bitmap.recycle()
+            }
+        }
 
     /**
      * Final text-only reconciliation pass over the prior stages' OUTPUTS.
