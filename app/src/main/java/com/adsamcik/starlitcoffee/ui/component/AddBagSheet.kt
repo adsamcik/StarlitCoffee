@@ -39,7 +39,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.DatePicker
@@ -815,18 +814,8 @@ fun AddBagSheet(
                                 onKeepMine = { changeField("isDecaf", isDecaf?.toString()) },
                                 shape = labelReviewGroupShape(last = true),
                                 needsReview = needsCheck("isDecaf", isDecaf?.toString().orEmpty())) {
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    listOf(null, "false", "true").forEach { choice ->
-                                        val selected = isDecaf == choice?.toBooleanStrictOrNull()
-                                        FilterChip(selected, { changeField("isDecaf", choice) }, enabled = !isSaving,
-                                            modifier = Modifier.testTag("label-review-decaf-${choice ?: "unknown"}"),
-                                            leadingIcon = if (selected) ({ Icon(Icons.Filled.Check, null, Modifier.size(18.dp)) }) else null,
-                                            label = { Text(stringResource(when (choice) {
-                                                "true" -> R.string.label_decaf
-                                                "false" -> R.string.label_review_not_decaf
-                                                else -> R.string.label_review_not_set
-                                            })) })
-                                    }
+                                CoffeeCaffeineChoices(isDecaf, enabled = !isSaving, tagPrefix = "label-review-decaf") {
+                                    changeField("isDecaf", it?.toString())
                                 }
                                 if (isDecaf == true) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     DecafProcess.entries.forEach { process ->

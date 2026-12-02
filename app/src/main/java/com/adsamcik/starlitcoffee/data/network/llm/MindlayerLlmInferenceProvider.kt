@@ -1379,7 +1379,7 @@ class MindlayerLlmInferenceProvider(
                 return drop(ScanFieldDecision.REJECTED, ScanFieldReason.MISSING_REQUIRED_EVIDENCE)
             }
             val normalized = when (fieldName) {
-                "isDecaf" -> normalizeDecafBoolean(value).orEmpty()
+                "isDecaf" -> value.trim().lowercase().toBooleanStrictOrNull()?.toString().orEmpty()
                 else -> normalizeControlledValue(fieldName, value.trim())
             }
             if (normalized.isBlank()) return drop(ScanFieldDecision.REJECTED, ScanFieldReason.INVALID_OR_AMBIGUOUS)
@@ -1395,12 +1395,6 @@ class MindlayerLlmInferenceProvider(
                     else -> BagFieldConfidence.MEDIUM
                 },
             )
-        }
-
-        private fun normalizeDecafBoolean(value: String): String? = when (value.trim().lowercase()) {
-            "true" -> "true"
-            "false" -> "false"
-            else -> null
         }
 
         /**

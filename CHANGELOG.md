@@ -11,8 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Guided tea steeping** — choose a tea preset from Brew, adjust the steep time,
-  and follow the water temperature, timer, and finishing cue for that tea.
+- **Guided tea steeping** — choose Tea in the Brew method picker, adjust the
+  steep time, and follow the water temperature and finishing cue. Tap **Done**
+  after steeping to save the tea type, target temperature, and steep timer
+  duration in **Log → All**.
 
 ### Changed
 
@@ -37,7 +39,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Accessible brewing layouts** — clock labels retain explicit hour/minute
   units, unknown start times remain unknown, and narrow screens and larger text
   keep the primary action and named background-brew controls reachable.
+- **Learn recipes** — each brewer uses the same layout with shorter recipe names
+  and the available quantities beneath them.
+- **Brew calculator** — cup shortcuts display their volumes and stay scrollable
+  when the labels need more room.
 - Updated translations for brewing controls and reviewed brewing guides.
+- Updated the local diagnostics library to Tracebox `0.1.0-alpha.9`.
 
 ### Fixed
 
@@ -47,6 +54,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   imported bag photos.
 - Coffee-label drafts and saved bags preserve unknown caffeine status when the
   label does not establish it. Existing coffee records and brew history are kept.
+- Adding a new coffee pack from Brew now lets you leave the coffee type unset
+  or explicitly choose **Not decaf** or **Decaf**.
+- Coffee-name suggestions preserve corroborated printed spelling and include
+  title numbers supported by the label.
 - Coffee-label scans can use clear printed details even when enhanced recognition
   is unavailable. Scans return to review after a stalled enrichment attempt and
   keep a printed producer separate from the coffee name.
@@ -62,10 +73,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
-- Updated Android build-tool and lint dependencies to address eight security
-  advisories: Bouncy Castle `1.85`, jose4j `0.9.6`, JDOM `2.0.6.1`, Commons Lang
-  `3.18.0` and HttpClient `4.5.14`. These updates apply to the build environment;
-  the published `v1.6.0` APK and release tag are unchanged.
+- Updated Android build-tool and lint dependencies to address known
+  advisories, including Bouncy Castle `1.87`, jose4j `0.9.7`, JDOM `2.0.6.1`,
+  Commons Lang `3.22.0`, and HttpClient `4.5.14`. These updates apply to the
+  build environment.
 - Dependency-file changes on `main` now refresh GitHub's resolved dependency
   inventory automatically, including the isolated Android lint toolchain.
 

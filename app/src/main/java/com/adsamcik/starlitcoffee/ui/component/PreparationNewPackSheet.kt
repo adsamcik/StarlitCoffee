@@ -110,6 +110,7 @@ internal fun PreparationNewPackSheet(
                         coffeeId = null
                         name = ""
                         roaster = ""
+                        isDecaf = null
                         unknownBarcode = true
                         reviewing = true
                     }
@@ -171,7 +172,13 @@ internal fun PreparationNewPackSheet(
                             )
                         }
                     }
-                    TextButton(onClick = { coffeeId = null }, enabled = !addState.isSaving) {
+                    TextButton(
+                        onClick = {
+                            coffeeId = null
+                            isDecaf = null
+                        },
+                        enabled = !addState.isSaving,
+                    ) {
                         Text(stringResource(R.string.prep_new_pack_different_coffee))
                     }
                 } else {
@@ -193,7 +200,12 @@ internal fun PreparationNewPackSheet(
                         enabled = !addState.isSaving,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    PackSwitch(stringResource(R.string.label_decaf), isDecaf == true, !addState.isSaving) { isDecaf = it }
+                    Column {
+                        Text(stringResource(R.string.label_coffee_type), style = MaterialTheme.typography.labelLarge)
+                        CoffeeCaffeineChoices(isDecaf, enabled = !addState.isSaving, tagPrefix = "prep-new-pack-decaf") {
+                            isDecaf = it
+                        }
+                    }
                 }
                 Text(
                     stringResource(R.string.prep_new_pack_separate),

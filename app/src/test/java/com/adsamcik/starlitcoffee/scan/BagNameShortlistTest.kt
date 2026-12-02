@@ -23,7 +23,7 @@ class BagNameShortlistTest {
         val subtitle = line("Espresso", 137, 182, 106, 19)
         val detail = line("NET WEIGHT: 250 g", 100, 252, 168, 12)
         val otherColumn = line("Side Story", 350, 171, 90, 18)
-        val options = BagOcrDraftFields.nameShortlist(listOf(heading, subtitle, detail, otherColumn))
+        val options = readNameShortlist(listOf(heading, subtitle, detail, otherColumn))
         assertEquals("Cedar Ridge Espresso", options.first().value)
         assertEquals("Cedar Ridge\nEspresso", options.first().source.text)
         assertTrue(options.none { it.value.contains("Cedar Ridge Side Story") })
@@ -61,22 +61,22 @@ class BagNameShortlistTest {
         val front = listOf(brand, title, line("Espresso", 137, 182, 106, 19))
         val back = listOf(line("PINE BEACON COFFEE", 94, 470, 240, 14))
         val anotherPass = listOf(line("Pine Beacon Coffee", 90, 463, 234, 17))
-        val onePass = BagOcrDraftFields.corroboratedBrandKeys(listOf(back))
-        assertTrue(BagOcrDraftFields.nameShortlist(front, onePass).any { it.value == brand.text })
+        val onePass = corroboratedBrandKeys(listOf(back))
+        assertTrue(readNameShortlist(front, onePass).any { it.value == brand.text })
 
-        val confirmed = BagOcrDraftFields.corroboratedBrandKeys(listOf(back, anotherPass))
-        val options = BagOcrDraftFields.nameShortlist(front, confirmed)
+        val confirmed = corroboratedBrandKeys(listOf(back, anotherPass))
+        val options = readNameShortlist(front, confirmed)
         assertFalse(options.any { it.value == brand.text })
         assertEquals("Cedar Ridge Espresso", options.first().value)
         val sharedWord = front.map { if (it == brand) it.copy(text = "Beacon") else it }
-        assertTrue(BagOcrDraftFields.nameShortlist(sharedWord, confirmed).any { it.value == "Beacon" })
+        assertTrue(readNameShortlist(sharedWord, confirmed).any { it.value == "Beacon" })
         val splitBrand = front - brand + listOf(line("Pine", 90, 48, 80, 55), line("Beacon", 179, 48, 106, 55))
-        assertFalse(BagOcrDraftFields.nameShortlist(splitBrand, confirmed).any { it.value in setOf("Pine", "Beacon") })
+        assertFalse(readNameShortlist(splitBrand, confirmed).any { it.value in setOf("Pine", "Beacon") })
     }
 
     @Test
     fun `blank labels and roaster text cannot supply an eligible title`() {
-        assertTrue(BagOcrDraftFields.nameShortlist(emptyList()).isEmpty())
+        assertTrue(readNameShortlist(emptyList()).isEmpty())
         val evidence = BagFieldCandidate(
             "name", "Pine Beacon Coffee", sourceType = BagFieldSourceType.OCR,
             supportingText = "Pine Beacon Coffee", previewUri = "front",
@@ -120,6 +120,14 @@ class BagNameShortlistTest {
     }
 
     @Test
+    fun `equivalent numbered titles prefer an original crop over an unlocated reading`() {
+        val front = option("River Stone No.4", "front", 0).evidence
+        val back = option("River Stone No. 4", "back", 0).evidence
+        assertEquals(back, selectEnrichmentTitle(listOf(front.copy(previewRect = null), back)))
+        assertEquals(front, selectEnrichmentTitle(listOf(front, back)))
+    }
+
+    @Test
     fun `a centered number completes the title but package identifiers do not become names`() {
         val upper = line("River Stone", 100, 140, 180, 34)
         val number = line("No.4", 155, 175, 70, 28)
@@ -127,12 +135,12 @@ class BagNameShortlistTest {
             line("LOT No. 9", 100, 230, 120, 25), line("NET WEIGHT: 250 g", 100, 260, 168, 12),
             line("Šarže č. 14", 100, 289, 120, 25), line("Lote n° 7", 100, 324, 120, 25),
         )
-        val split = BagOcrDraftFields.nameShortlist(listOf(upper, number) + details)
+        val split = readNameShortlist(listOf(upper, number) + details)
         assertEquals(listOf("River Stone No.4", "River Stone"), split.map { it.value })
         assertEquals("River Stone\nNo.4", split.first().source.text)
-        val single = BagOcrDraftFields.nameShortlist(listOf(upper.copy(text = "RIVER STONE No. 4")) + details)
+        val single = readNameShortlist(listOf(upper.copy(text = "RIVER STONE No. 4")) + details)
         assertEquals(listOf("RIVER STONE No. 4"), single.map { it.value })
-        val separate = BagOcrDraftFields.nameShortlist(listOf(upper, number.copy(leftPx = 355)) + details)
+        val separate = readNameShortlist(listOf(upper, number.copy(leftPx = 355)) + details)
         assertEquals(listOf("River Stone"), separate.map { it.value })
     }
 

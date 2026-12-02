@@ -112,9 +112,8 @@ internal class BagLabelGrounding(
                 val first = CoffeeMetadataNormalizer.normalizeSearch(heading)
                 val next = CoffeeMetadataNormalizer.normalizeSearch(value)
                 val field = captionRole(heading)
-                if (field != null && (field != "roaster" || first !in brandMarkers) &&
-                    captionRole(value.trimEnd(':', '：')) == null && !isProductDescription(value)
-                ) add(RoleReading(field, value, pair))
+                val isStandaloneBrand = field == "roaster" && first in brandMarkers
+                if (field != null && !isStandaloneBrand && isCaptionValue(value)) add(RoleReading(field, value, pair))
                 if (next in brandMarkers && field == null && !isProductDescription(heading)) {
                     add(RoleReading("roaster", pair.text, pair))
                 }
@@ -158,24 +157,8 @@ internal class BagLabelGrounding(
         observe: GroundingObserver?,
         nameShortlist: Map<String, BagFieldCandidate> = emptyMap(),
     ): List<BagFieldCandidate> {
-        val selected = if (nameShortlist.isEmpty()) candidates else candidates.mapNotNull { candidate ->
-            if (candidate.fieldName != "name") return@mapNotNull candidate
-            val evidence = nameShortlist[candidate.value]
-            if (evidence == null) {
-                observe?.reportDecision(candidate, null, ScanFieldReason.INVALID_SHORTLIST_ID)
-                return@mapNotNull null
-            }
-            candidate.copy(
-                value = evidence.value,
-                rawValue = evidence.value,
-                supportingText = evidence.supportingText,
-                previewUri = evidence.previewUri,
-                previewRect = evidence.previewRect,
-                side = evidence.side,
-                confidenceHint = candidate.confidenceHint.takeUnless { it == BagFieldConfidence.HIGH } ?: BagFieldConfidence.MEDIUM,
-            )
-        }
         val shortlistedName = nameShortlist.isNotEmpty()
+        val selected = if (shortlistedName) candidates.mapNotNull { resolveShortlist(it, nameShortlist, observe) } else candidates
         val proposedNames = selected.filter { it.fieldName == "name" }
         val proposedRoasters = selected.filter { it.fieldName == "roaster" }
         val shared = proposedNames.map { words(it.value) }.toSet() intersect proposedRoasters.map { words(it.value) }.toSet()
@@ -207,17 +190,42 @@ internal class BagLabelGrounding(
         }
     }
 
-    private fun groundOther(candidate: BagFieldCandidate): BagFieldCandidate? {
-        val field = candidate.fieldName
-        val value = candidate.value
-        if (field in decafReclassificationFields && CoffeeMetadataNormalizer.containsDecafMarker(value)) return null
+    private fun resolveShortlist(
+        candidate: BagFieldCandidate,
+        shortlist: Map<String, BagFieldCandidate>,
+        observe: GroundingObserver?,
+    ): BagFieldCandidate? {
+        if (candidate.fieldName != "name") return candidate
+        val evidence = shortlist[candidate.value]
+        if (evidence == null) {
+            observe?.reportDecision(candidate, null, ScanFieldReason.INVALID_SHORTLIST_ID)
+            return null
+        }
+        return candidate.copy(
+            value = evidence.value,
+            rawValue = evidence.value,
+            supportingText = evidence.supportingText,
+            previewUri = evidence.previewUri,
+            previewRect = evidence.previewRect,
+            side = evidence.side,
+            confidenceHint = candidate.confidenceHint.takeUnless { it == BagFieldConfidence.HIGH } ?: BagFieldConfidence.MEDIUM,
+        )
+    }
+
+    private fun hasIncompatibleFieldMeaning(field: String, value: String): Boolean {
+        if (field in decafReclassificationFields && CoffeeMetadataNormalizer.containsDecafMarker(value)) return true
         if (field in controlledRoleFields && CoffeeMetadataNormalizer.classifyControlledValue(value).let {
                 it.isNotEmpty() && field !in it
             }
-        ) return null
-        if (field in geographyOrCultivar && (isProductDescription(value) ||
-                value.split(',', ';', '/').all { exactKey("origin", it) != null })
-        ) return null
+        ) return true
+        return field in geographyOrCultivar && (isProductDescription(value) ||
+            value.split(',', ';', '/').all { exactKey("origin", it) != null })
+    }
+
+    private fun groundOther(candidate: BagFieldCandidate): BagFieldCandidate? {
+        val field = candidate.fieldName
+        val value = candidate.value
+        if (hasIncompatibleFieldMeaning(field, value)) return null
         val matches = roles.filter { it.field == field && matchesValue(candidate, it.value) }
         if (matches.isNotEmpty()) return matches.first().reading.support(candidate)
         if (roles.any { it.field == field } || conflictsWithRole(candidate)) return null
@@ -344,13 +352,14 @@ internal class BagLabelGrounding(
                     .any { printed -> BagPrintedMass.equivalent(printed, suggestion) }
             }
         ) return null
-        if (ocrCandidates.any { printed ->
-                printed.fieldName == "weight" && printed.sourceType == BagFieldSourceType.OCR &&
-                    printed.previewUri == evidence.reading.photo.uri && !printed.supportingText.isNullOrBlank() &&
-                    BagPrintedMass.read(printed.value).any { BagPrintedMass.equivalent(it, evidence.preferred) }
-            }
-        ) return null
+        if (ocrCandidates.any { evidence.alreadySupportedBy(it) }) return null
         return evidence.reading.support(candidate.copy(value = evidence.preferred.value, rawValue = evidence.preferred.value))
+    }
+
+    private fun MassEvidence.alreadySupportedBy(candidate: BagFieldCandidate): Boolean {
+        if (candidate.fieldName != "weight" || candidate.sourceType != BagFieldSourceType.OCR) return false
+        if (candidate.previewUri != reading.photo.uri || candidate.supportingText.isNullOrBlank()) return false
+        return BagPrintedMass.read(candidate.value).any { BagPrintedMass.equivalent(it, preferred) }
     }
 
     private fun List<BagPrintedMass.Reading>.asMassEvidence(reading: Reading): MassEvidence? =
@@ -374,25 +383,27 @@ internal class BagLabelGrounding(
         }
         val own = roles.firstOrNull { it.field == candidate.fieldName &&
             (words(it.value) == value || candidate.fieldName == "roaster" && words(it.value).containsWords(value)) }
-        val sourcePhoto = located?.previewUri?.let(photosByUri::get)
-        val quote = located?.supportingText
-        val location = if (sourcePhoto != null && !quote.isNullOrBlank() && words(quote) == value) {
-            Reading(quote, sourcePhoto)
-        } else {
-            null
-        }
+        val location = identityLocation(located, value)
         val source = own?.reading ?: run {
             if (needsRole || conflictsWithRole(candidate)) return reject(ScanFieldReason.CONFLICTING_ROLE)
-            val isNonIdentity = captionRole(candidate.value) != null ||
-                identityNonNames.any { exactKey(it, candidate.value) != null } || isProductDescription(candidate.value)
-            val ambiguousSticker = value in ambiguousStickerLines || candidate.fieldName == "name" && isUnresolvedCoffeeBrand(value)
-            if (isNonIdentity || ambiguousSticker) return reject(ScanFieldReason.INVALID_OR_AMBIGUOUS)
+            if (isAmbiguousUncaptionedIdentity(candidate, value)) return reject(ScanFieldReason.INVALID_OR_AMBIGUOUS)
             // A flattened pair is not evidence of a complete product title.
             val eligible = if (candidate.fieldName == "roaster") readings + pairedReadings else readings
             location ?: eligible.firstOrNull { it.words == value } ?: return reject(ScanFieldReason.UNSUPPORTED_EVIDENCE)
         }
         return (location ?: source).supportIdentity(candidate) ?: reject(ScanFieldReason.DUPLICATE_EVIDENCE)
     }
+
+    private fun identityLocation(located: BagFieldCandidate?, value: String): Reading? {
+        val photo = located?.previewUri?.let(photosByUri::get) ?: return null
+        val quote = located.supportingText?.takeIf { it.isNotBlank() && words(it) == value } ?: return null
+        return Reading(quote, photo)
+    }
+
+    private fun isAmbiguousUncaptionedIdentity(candidate: BagFieldCandidate, value: String): Boolean =
+        captionRole(candidate.value) != null || identityNonNames.any { exactKey(it, candidate.value) != null } ||
+            isProductDescription(candidate.value) || value in ambiguousStickerLines ||
+            candidate.fieldName == "name" && isUnresolvedCoffeeBrand(value)
 
     private fun Reading.supportIdentity(candidate: BagFieldCandidate): BagFieldCandidate? {
         val alreadyRead = candidate.fieldName == "name" && ocrCandidates.any {
@@ -618,6 +629,9 @@ internal class BagLabelGrounding(
             else -> if (CoffeeMetadataNormalizer.normalizeSearch(text) in businessLocationLabels) businessLocationRole
             else BagOcrDraftFields.evidenceCaption(text)
         }
+
+        private fun isCaptionValue(value: String): Boolean =
+            captionRole(value.trimEnd(':', '：')) == null && !isProductDescription(value)
 
         private fun exactKey(field: String, value: String): String? =
             CoffeeMetadataNormalizer.exactCanonicalKey(field, value.trim(), Locale.ENGLISH)

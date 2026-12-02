@@ -111,6 +111,25 @@ class PreparationSystemReviewTest {
         assertEquals("SEALED", fresh.status); assertEquals(3, fresh.packNumber)
         assertEquals(180f, brew.coffeeBags.value.single { it.id == firstId }.weightG)
     }
+    @Test fun newManualPackDistinguishesUnsetFromAnExplicitCaffeineStatus() {
+        render()
+        rule.onNodeWithTag("prep_coffee_selector").performClick()
+        rule.onNodeWithTag("prep_add_pack").performScrollTo().performClick()
+        rule.onNodeWithText(context.getString(R.string.action_add_bag_manual)).performScrollTo().performClick()
+        rule.onNodeWithTag("prep_new_pack_name").performTextReplacement("New beans")
+        val unset = rule.onNodeWithTag("prep-new-pack-decaf-unknown")
+        val decaf = rule.onNodeWithTag("prep-new-pack-decaf-true")
+        val regular = rule.onNodeWithTag("prep-new-pack-decaf-false")
+        unset.performScrollTo().assertIsSelected()
+        regular.assertIsNotSelected()
+        decaf.performScrollTo().performClick().assertIsSelected()
+        unset.performScrollTo().performClick().assertIsSelected()
+        regular.performScrollTo().performClick().assertIsSelected()
+        rule.onNodeWithTag("prep_new_pack_weight").performScrollTo().performTextReplacement("250")
+        rule.onNodeWithTag("prep_new_pack_commit").performScrollTo().performClick()
+        rule.waitUntil(10_000) { brew.coffeeBags.value.any { it.name == "New beans" } }
+        assertEquals(false, brew.coffeeBags.value.single { it.name == "New beans" }.decafStatus)
+    }
     @Test fun scanToChooseRequiresExplicitPhysicalPackAndDoesNotOpenIt() {
         render(scanned = "123456789012")
         rule.onNodeWithTag("barcode_brew_pack_$secondId").assertIsDisplayed().performClick()

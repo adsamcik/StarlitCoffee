@@ -105,7 +105,7 @@ class BagOcrDraftFieldsTest {
     @Test
     fun `finds a prominent standalone title between the roaster and the facts`() {
         val title = line("Moonlit Orchard", 30, 53, 90, height = 20)
-        val name = BagOcrDraftFields.readUncaptionedName((titleLayout + title).reversed())
+        val name = BagOcrTitles.readUncaptionedName((titleLayout + title).reversed())
 
         assertEquals(BagOcrDraftFields.Reading("name", "Moonlit Orchard", title), name)
     }
@@ -116,11 +116,11 @@ class BagOcrDraftFieldsTest {
         val competing = line("Quiet Valley", 37, 74, 76, height = 18)
         val explicitName = line("Coffee name: Orchard Lot", 18, 120, 102)
 
-        assertNull(BagOcrDraftFields.readUncaptionedName(titleLayout + listOf(title, competing)))
-        assertNull(BagOcrDraftFields.readUncaptionedName(titleLayout + title.copy(heightPx = 10)))
-        assertNull(BagOcrDraftFields.readUncaptionedName(titleLayout + listOf(title, explicitName)))
-        assertNull(BagOcrDraftFields.readUncaptionedName(titleLayout.drop(2) + title))
-        assertNull(BagOcrDraftFields.readUncaptionedName(titleLayout.take(2) + title))
+        assertNull(BagOcrTitles.readUncaptionedName(titleLayout + listOf(title, competing)))
+        assertNull(BagOcrTitles.readUncaptionedName(titleLayout + title.copy(heightPx = 10)))
+        assertNull(BagOcrTitles.readUncaptionedName(titleLayout + listOf(title, explicitName)))
+        assertNull(BagOcrTitles.readUncaptionedName(titleLayout.drop(2) + title))
+        assertNull(BagOcrTitles.readUncaptionedName(titleLayout.take(2) + title))
     }
 
     @Test
@@ -128,7 +128,7 @@ class BagOcrDraftFieldsTest {
         val title = line("Granite Trail", 28, 53, 95, height = 20)
         for (marker in listOf("KAFFEERÖSTEREI", "Kaffeeroesterei", "Pražírna kávy", "Torréfacteur", "ROA STER S")) {
             val label = titleLayout.toMutableList().apply { this[1] = this[1].copy(text = marker) }
-            val name = BagOcrDraftFields.readUncaptionedName(label + title)
+            val name = BagOcrTitles.readUncaptionedName(label + title)
 
             assertEquals(marker, BagOcrDraftFields.Reading("name", title.text, title), name)
         }
@@ -143,8 +143,8 @@ class BagOcrDraftFieldsTest {
         val origin = line("Origin: Peru", 62, 99, 65)
         val lines = listOf(brand, roastery, title, tagline, origin)
 
-        assertEquals(title, BagOcrDraftFields.readUncaptionedName(lines)?.source)
-        assertNull(BagOcrDraftFields.readUncaptionedName(lines - title + title.copy(leftPx = 130)))
+        assertEquals(title, BagOcrTitles.readUncaptionedName(lines)?.source)
+        assertNull(BagOcrTitles.readUncaptionedName(lines - title + title.copy(leftPx = 130)))
     }
 
     @Test
@@ -155,10 +155,10 @@ class BagOcrDraftFieldsTest {
         val weight = line("250 g", 87, 115, 29)
         val lines = titleLayout.take(2) + listOf(generic, title, roast, weight)
 
-        assertEquals(title, BagOcrDraftFields.readUncaptionedName(lines)?.source)
-        assertNull(BagOcrDraftFields.readUncaptionedName(lines - weight))
-        assertNull(BagOcrDraftFields.readUncaptionedName(lines - title))
-        assertNull(BagOcrDraftFields.readUncaptionedName(emptyList()))
+        assertEquals(title, BagOcrTitles.readUncaptionedName(lines)?.source)
+        assertNull(BagOcrTitles.readUncaptionedName(lines - weight))
+        assertNull(BagOcrTitles.readUncaptionedName(lines - title))
+        assertNull(BagOcrTitles.readUncaptionedName(emptyList()))
     }
 
     @Test
@@ -170,15 +170,15 @@ class BagOcrDraftFieldsTest {
             line("Datum pražení: 3.3.2026", 53, 70, 86), line("Hmotnost: 250 g", 54, 86, 61),
         )
 
-        assertEquals(BagOcrDraftFields.Reading("name", "Hill Garden", title), BagOcrDraftFields.readUncaptionedName(lines))
-        assertNull(BagOcrDraftFields.readUncaptionedName(lines - decaf))
-        assertNull(BagOcrDraftFields.readUncaptionedName(lines - title))
+        assertEquals(BagOcrDraftFields.Reading("name", "Hill Garden", title), BagOcrTitles.readUncaptionedName(lines))
+        assertNull(BagOcrTitles.readUncaptionedName(lines - decaf))
+        assertNull(BagOcrTitles.readUncaptionedName(lines - title))
 
         val brandOnly = listOf(
             title.copy(text = "Acme Coffee"), decaf, line("Colombia", 52, 48, 33),
             line("Light Roast", 53, 70, 54), line("250 g", 54, 86, 26),
         )
-        assertNull(BagOcrDraftFields.readUncaptionedName(brandOnly))
+        assertNull(BagOcrTitles.readUncaptionedName(brandOnly))
     }
 
     @Test
@@ -188,9 +188,9 @@ class BagOcrDraftFieldsTest {
         val weight = line("200 g", 43, 99, 25)
         val lines = listOf(title, repeat, line("Peru", 40, 64, 26), line("FILTR", 44, 80, 24), weight)
 
-        assertEquals(BagOcrDraftFields.Reading("name", title.text, title), BagOcrDraftFields.readUncaptionedName(lines))
-        assertNull(BagOcrDraftFields.readUncaptionedName(lines - repeat))
-        assertNull(BagOcrDraftFields.readUncaptionedName(lines - weight))
+        assertEquals(BagOcrDraftFields.Reading("name", title.text, title), BagOcrTitles.readUncaptionedName(lines))
+        assertNull(BagOcrTitles.readUncaptionedName(lines - repeat))
+        assertNull(BagOcrTitles.readUncaptionedName(lines - weight))
     }
 
     @Test
@@ -198,20 +198,20 @@ class BagOcrDraftFieldsTest {
         val title = line("Sea Gate Coffee", 28, 40, 100, height = 20)
         val edition = line("Limited edition", 39, 63, 84, height = 15)
         val label = listOf(title, edition)
-        assertEquals(title, BagOcrDraftFields.readUncaptionedName(label, forEnrichment = true)?.source)
-        assertNull(BagOcrDraftFields.readUncaptionedName(label))
-        assertNull(BagOcrDraftFields.readUncaptionedName(listOf(title), forEnrichment = true))
-        assertNull(BagOcrDraftFields.readUncaptionedName(listOf(title, edition.copy(topPx = 120)), forEnrichment = true))
+        assertEquals(title, BagOcrTitles.readUncaptionedName(label, forEnrichment = true)?.source)
+        assertNull(BagOcrTitles.readUncaptionedName(label))
+        assertNull(BagOcrTitles.readUncaptionedName(listOf(title), forEnrichment = true))
+        assertNull(BagOcrTitles.readUncaptionedName(listOf(title, edition.copy(topPx = 120)), forEnrichment = true))
     }
 
     @Test
     fun `separates a brand subtitle and distinct product with nearby facts`() {
         val title = line("Birch Grove", 35, 53, 85, height = 22)
         val label = titleLayout.toMutableList().apply { this[1] = this[1].copy(text = "COFFEE") } + title
-        assertEquals(title, BagOcrDraftFields.readUncaptionedName(label, forEnrichment = true)?.source)
-        assertNull(BagOcrDraftFields.readUncaptionedName(label - title, forEnrichment = true))
+        assertEquals(title, BagOcrTitles.readUncaptionedName(label, forEnrichment = true)?.source)
+        assertNull(BagOcrTitles.readUncaptionedName(label - title, forEnrichment = true))
         val competing = title.copy(text = "Other Title", topPx = 76, heightPx = 16)
-        assertNull(BagOcrDraftFields.readUncaptionedName(label + competing, forEnrichment = true))
+        assertNull(BagOcrTitles.readUncaptionedName(label + competing, forEnrichment = true))
     }
 
     @Test
@@ -259,11 +259,11 @@ class BagOcrDraftFieldsTest {
         val process = line("Process: Washed", 38, 132, 97)
         val label = listOf(brand, marker, title, subtitle, origin, process)
 
-        assertEquals(title, BagOcrDraftFields.readUncaptionedName(label, forEnrichment = true)?.source)
-        assertNull(BagOcrDraftFields.readUncaptionedName(label - marker - brand, forEnrichment = true))
-        assertNull(BagOcrDraftFields.readUncaptionedName(label - marker - brand + marker.copy(text = "COFFEE"), forEnrichment = true))
+        assertEquals(title, BagOcrTitles.readUncaptionedName(label, forEnrichment = true)?.source)
+        assertNull(BagOcrTitles.readUncaptionedName(label - marker - brand, forEnrichment = true))
+        assertNull(BagOcrTitles.readUncaptionedName(label - marker - brand + marker.copy(text = "COFFEE"), forEnrichment = true))
         val distant = label - origin - process + listOf(origin.copy(topPx = 520), process.copy(topPx = 540))
-        assertNull(BagOcrDraftFields.readUncaptionedName(distant, forEnrichment = true))
+        assertNull(BagOcrTitles.readUncaptionedName(distant, forEnrichment = true))
     }
 
     @Test
@@ -275,22 +275,22 @@ class BagOcrDraftFieldsTest {
             line("Store in a cool dry place", 20, 98, 128),
         )
 
-        assertEquals(title, BagOcrDraftFields.readRepeatedProductName(listOf(front, back))?.source)
-        assertEquals("Žlutý Pruh", BagOcrDraftFields.readRepeatedProductName(listOf(front, back))?.value)
-        assertNull(BagOcrDraftFields.readRepeatedProductName(listOf(front, front.reversed())))
+        assertEquals(title, BagOcrTitles.readRepeatedProductName(listOf(front, back))?.source)
+        assertEquals("Žlutý Pruh", BagOcrTitles.readRepeatedProductName(listOf(front, back))?.value)
+        assertNull(BagOcrTitles.readRepeatedProductName(listOf(front, front.reversed())))
         val unaccented = back.map { it.copy(text = "ZLUTY PRUH") }
-        assertNull(BagOcrDraftFields.readRepeatedProductName(listOf(front, unaccented)))
+        assertNull(BagOcrTitles.readRepeatedProductName(listOf(front, unaccented)))
     }
 
     @Test
     fun `a repeated brand, product description or value inside the retail panel cannot become a title`() {
         val front = repeatTitleLayout(line("Single Serve Ground Coffee", 22, 94, 122, height = 19))
         val back = front.map { it.copy(topPx = it.topPx + 10) }
-        assertNull(BagOcrDraftFields.readRepeatedProductName(listOf(front, back)))
+        assertNull(BagOcrTitles.readRepeatedProductName(listOf(front, back)))
 
         val note = line("Wild Berries", 30, 129, 83, height = 20)
         val panel = front + note + line("NET WT: 125 g", 25, 167, 80)
-        assertNull(BagOcrDraftFields.readRepeatedProductName(listOf(panel, listOf(note.copy(topPx = 79)))))
+        assertNull(BagOcrTitles.readRepeatedProductName(listOf(panel, listOf(note.copy(topPx = 79)))))
     }
 
     @Test
@@ -299,11 +299,11 @@ class BagOcrDraftFieldsTest {
         val front = repeatTitleLayout(logo.copy(topPx = 95, heightPx = 27)).drop(1)
         for (marker in listOf("ROASTERS", "COFFEE")) {
             val label = listOf(logo, line(marker, 49, 56, 61)) + front
-            assertNull(BagOcrDraftFields.readRepeatedProductName(listOf(label, listOf(logo.copy(topPx = 70)))))
+            assertNull(BagOcrTitles.readRepeatedProductName(listOf(label, listOf(logo.copy(topPx = 70)))))
         }
         val spacedLogo = logo.copy(topPx = 10, heightPx = 10)
         val spacedLabel = listOf(spacedLogo, line("ROASTERS", 49, 39, 61)) + front
-        assertNull(BagOcrDraftFields.readRepeatedProductName(listOf(spacedLabel, listOf(logo.copy(topPx = 70)))))
+        assertNull(BagOcrTitles.readRepeatedProductName(listOf(spacedLabel, listOf(logo.copy(topPx = 70)))))
     }
 
     @Test
@@ -311,7 +311,7 @@ class BagOcrDraftFieldsTest {
         val farm = line("River Slow", 28, 95, 92, height = 18)
         val front = repeatTitleLayout(farm) + line("Farm", 30, 78, 35)
         assertEquals("River Slow", BagOcrDraftFields.read(front).single { it.field == "farm" }.value)
-        assertNull(BagOcrDraftFields.readRepeatedProductName(listOf(front, listOf(farm.copy(topPx = 57)))))
+        assertNull(BagOcrTitles.readRepeatedProductName(listOf(front, listOf(farm.copy(topPx = 57)))))
     }
 
     @Test
@@ -320,7 +320,7 @@ class BagOcrDraftFieldsTest {
         val second = line("Evening Current", 24, 105, 97, height = 17)
         val front = repeatTitleLayout(first) + second
         val back = listOf(first.copy(topPx = 45), second.copy(topPx = 65))
-        assertNull(BagOcrDraftFields.readRepeatedProductName(listOf(front, back)))
+        assertNull(BagOcrTitles.readRepeatedProductName(listOf(front, back)))
     }
 
     @Test
@@ -333,14 +333,14 @@ class BagOcrDraftFieldsTest {
         val process = line("Process: Washed", 62, 149, 86)
         val label = listOf(brand, upper, lower, badge, origin, process)
 
-        val read = BagOcrDraftFields.readUncaptionedName(label, forEnrichment = true)
+        val read = BagOcrTitles.readUncaptionedName(label, forEnrichment = true)
         assertEquals("Long Meadow Reserve", read?.value)
         assertEquals("Long Meadow\nReserve", read?.source?.text)
-        assertNull(BagOcrDraftFields.readUncaptionedName(label - brand, forEnrichment = true))
+        assertNull(BagOcrTitles.readUncaptionedName(label - brand, forEnrichment = true))
         val sideways = label - lower + lower.copy(leftPx = 110)
-        assertNull(BagOcrDraftFields.readUncaptionedName(sideways, forEnrichment = true))
+        assertNull(BagOcrTitles.readUncaptionedName(sideways, forEnrichment = true))
         val tagline = label - lower + lower.copy(text = "LIMITED EDITION")
-        val tagged = BagOcrDraftFields.readUncaptionedName(tagline, forEnrichment = true)
+        val tagged = BagOcrTitles.readUncaptionedName(tagline, forEnrichment = true)
         assertTrue(tagged == null || tagged.value == "Long Meadow")
     }
 
@@ -353,7 +353,7 @@ class BagOcrDraftFieldsTest {
         val profile = line("Profil praženi: Vyvážený", 28, 132, 106)
         val label = listOf(brand, title, description, origin, profile)
 
-        assertEquals("Lesní Údolí", BagOcrDraftFields.readUncaptionedName(label, forEnrichment = true)?.value)
+        assertEquals("Lesní Údolí", BagOcrTitles.readUncaptionedName(label, forEnrichment = true)?.value)
         assertTrue(BagOcrDraftFields.read(label).none { it.field == "roastLevel" })
     }
 
@@ -363,6 +363,41 @@ class BagOcrDraftFieldsTest {
         line("Origin: Peru", 22, 120, 55),
         line("Process: Washed", 62, 148, 77),
     )
+
+    @Test
+    fun `early title reading includes a located printed title number`() {
+        val title = line("River Stone", 35, 51, 85, height = 22)
+        val number = line("No.4", 68, 74, 19)
+        val label = (titleLayout + title + number).reversed()
+
+        for (enrichment in listOf(false, true)) {
+            val reading = BagOcrTitles.readUncaptionedName(label, forEnrichment = enrichment)
+            assertEquals("River Stone No.4", reading?.value)
+            assertEquals("River Stone\nNo.4", reading?.source?.text)
+            assertEquals(number.topPx + number.heightPx, reading?.source?.let { it.topPx + it.heightPx })
+        }
+
+        val unrelatedNumber = number.copy(text = "BATCH No.4", leftPx = 123)
+        val otherColumn = number.copy(leftPx = 135)
+        assertEquals("River Stone", BagOcrTitles.readUncaptionedName(titleLayout + title + unrelatedNumber)?.value)
+        assertEquals("River Stone", BagOcrTitles.readUncaptionedName(titleLayout + title + otherColumn)?.value)
+    }
+
+    @Test
+    fun `transformed title role keeps its matched original text and crop together`() {
+        val original = line("Svítání", 35, 51, 85, height = 22)
+        val transformed = titleLayout + original.copy(text = "Svitani")
+
+        assertNull(BagOcrTitles.readUncaptionedName(listOf(original), forEnrichment = true))
+        val reading = BagOcrTitles.readCorroboratedTitle(listOf(original), listOf(transformed))
+        assertEquals(BagOcrDraftFields.Reading("name", "Svítání", original), reading)
+
+        val punctuated = original.copy(text = "Sví-tání")
+        val unrelated = original.copy(text = "Zátiší")
+        assertNull(BagOcrTitles.readCorroboratedTitle(listOf(punctuated), listOf(transformed)))
+        assertNull(BagOcrTitles.readCorroboratedTitle(listOf(unrelated), listOf(transformed)))
+        assertNull(BagOcrTitles.readCorroboratedTitle(emptyList(), listOf(transformed, titleLayout + original)))
+    }
 
     private val titleLayout = listOf(
         line("North Axis", 47, 18, 58, height = 16),
