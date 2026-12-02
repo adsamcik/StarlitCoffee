@@ -67,10 +67,24 @@ data class LlmPassDiagnostic(
     }
 }
 
+enum class ModelFieldParseOutcome {
+    CANDIDATE,
+    NO_CANDIDATE,
+    MODEL_ABSTAINED,
+    MALFORMED_FIELD,
+    INVALID_OR_AMBIGUOUS,
+    MISSING_REQUIRED_EVIDENCE,
+}
+
+/** Reports a parser-owned field key and outcome without the extracted value or its evidence. */
+typealias ModelFieldParseObserver = (fieldName: String, outcome: ModelFieldParseOutcome) -> Unit
+
 /**
  * Sink the LLM provider records each pass into. Kept Context-free so the
  * provider stays unit-testable; the app wires the policy-controlled Tracebox sink.
  */
 fun interface LlmDiagnosticsRecorder {
     fun record(diagnostic: LlmPassDiagnostic)
+
+    fun modelFieldObserver(pass: LlmPassDiagnostic.Pass, context: ScanDiagnosticContext): ModelFieldParseObserver? = null
 }

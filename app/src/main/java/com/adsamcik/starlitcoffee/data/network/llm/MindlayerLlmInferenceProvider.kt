@@ -25,11 +25,9 @@ import com.adsamcik.starlitcoffee.util.KnownFieldValues
 import com.adsamcik.starlitcoffee.util.RecognitionCapability
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.LlmDiagnosticsRecorder
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.LlmPassDiagnostic
+import com.adsamcik.starlitcoffee.domain.scandiagnostics.ModelFieldParseObserver
+import com.adsamcik.starlitcoffee.domain.scandiagnostics.ModelFieldParseOutcome
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanDiagnosticContext
-import com.adsamcik.starlitcoffee.scan.observability.ScanFieldDecision
-import com.adsamcik.starlitcoffee.scan.observability.ScanFieldReason
-import com.adsamcik.starlitcoffee.scan.observability.ModelFieldParseObserver
-import com.adsamcik.starlitcoffee.scan.observability.modelFieldParseObserver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -200,7 +198,9 @@ class MindlayerLlmInferenceProvider(
     ): LlmExtractionResult {
         currentCoroutineContext().ensureActive()
         val result = try {
-            parseResponse(response, fieldsNeeded, requireEvidenceFor, modelFieldParseObserver(pass))
+            val context = currentCoroutineContext()[ScanDiagnosticContext]
+            val observe = context?.let { diagnosticsRecorder?.modelFieldObserver(pass, it) }
+            parseResponse(response, fieldsNeeded, requireEvidenceFor, observe)
         } catch (error: kotlinx.coroutines.CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -1298,13 +1298,13 @@ class MindlayerLlmInferenceProvider(
             val candidates = fieldMapping.mapNotNull { (jsonKey, fieldName) ->
                 if (fieldsNeeded.isNotEmpty() && fieldName !in fieldsNeeded) return@mapNotNull null
                 val entry = fieldsObj[jsonKey] ?: run {
-                    observe?.invoke(fieldName, ScanFieldDecision.MISSING, ScanFieldReason.NO_CANDIDATE)
+                    observe?.invoke(fieldName, ModelFieldParseOutcome.NO_CANDIDATE)
                     return@mapNotNull null
                 }
                 val requiresEvidence = fieldName in requireEvidenceFor
                 if (!validFieldEntry(fieldName, entry, requiresEvidence)) {
                     malformed = true
-                    observe?.invoke(fieldName, ScanFieldDecision.REJECTED, ScanFieldReason.MALFORMED_FIELD)
+                    observe?.invoke(fieldName, ModelFieldParseOutcome.MALFORMED_FIELD)
                     return@mapNotNull null
                 }
                 valid = true
@@ -1351,8 +1351,8 @@ class MindlayerLlmInferenceProvider(
             requireEvidence: Boolean = false,
             observe: ModelFieldParseObserver? = null,
         ): BagFieldCandidate? {
-            fun drop(decision: ScanFieldDecision, reason: ScanFieldReason): BagFieldCandidate? {
-                observe?.invoke(fieldName, decision, reason)
+            fun drop(outcome: ModelFieldParseOutcome): BagFieldCandidate? {
+                observe?.invoke(fieldName, outcome)
                 return null
             }
             val payload = if (fieldEntry is JsonObject) fieldEntry["value"] else fieldEntry
@@ -1363,11 +1363,11 @@ class MindlayerLlmInferenceProvider(
                 else -> "found"
             }
             if (value.isNullOrBlank() || status == "not_visible") {
-                val reason = if (status == "not_visible") ScanFieldReason.MODEL_ABSTAINED else ScanFieldReason.NO_CANDIDATE
-                return drop(ScanFieldDecision.MISSING, reason)
+                val outcome = if (status == "not_visible") ModelFieldParseOutcome.MODEL_ABSTAINED else ModelFieldParseOutcome.NO_CANDIDATE
+                return drop(outcome)
             }
             if (value.trim().lowercase() in SENTINEL_NON_VALUES) {
-                return drop(ScanFieldDecision.REJECTED, ScanFieldReason.INVALID_OR_AMBIGUOUS)
+                return drop(ModelFieldParseOutcome.INVALID_OR_AMBIGUOUS)
             }
             val evidence = if (requireEvidence) {
                 substantiveEvidence(fieldEntry)
@@ -1376,14 +1376,14 @@ class MindlayerLlmInferenceProvider(
                 runCatching { substantiveEvidence(fieldEntry) }.getOrNull()
             }
             if (requireEvidence && evidence == null) {
-                return drop(ScanFieldDecision.REJECTED, ScanFieldReason.MISSING_REQUIRED_EVIDENCE)
+                return drop(ModelFieldParseOutcome.MISSING_REQUIRED_EVIDENCE)
             }
             val normalized = when (fieldName) {
                 "isDecaf" -> value.trim().lowercase().toBooleanStrictOrNull()?.toString().orEmpty()
                 else -> normalizeControlledValue(fieldName, value.trim())
             }
-            if (normalized.isBlank()) return drop(ScanFieldDecision.REJECTED, ScanFieldReason.INVALID_OR_AMBIGUOUS)
-            observe?.invoke(fieldName, ScanFieldDecision.CANDIDATE, null)
+            if (normalized.isBlank()) return drop(ModelFieldParseOutcome.INVALID_OR_AMBIGUOUS)
+            observe?.invoke(fieldName, ModelFieldParseOutcome.CANDIDATE)
             return BagFieldCandidate(
                 fieldName = fieldName,
                 value = normalized,

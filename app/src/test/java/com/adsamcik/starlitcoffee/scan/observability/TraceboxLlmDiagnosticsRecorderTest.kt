@@ -1,6 +1,8 @@
 package com.adsamcik.starlitcoffee.scan.observability
 
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.LlmPassDiagnostic
+import com.adsamcik.starlitcoffee.domain.scandiagnostics.ModelFieldParseOutcome
+import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanDiagnosticContext
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanDiagnosticMode
 import dev.tracebox.api.LogArgument
 import dev.tracebox.api.LogCategory
@@ -11,6 +13,7 @@ import dev.tracebox.api.Privacy
 import dev.tracebox.api.PrivacyConfiguration
 import dev.tracebox.api.TraceboxLogger
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -126,6 +129,43 @@ class TraceboxLlmDiagnosticsRecorderTest {
             assertEquals("MODEL_FAILED", event.arguments[7].text)
             assertEquals(LogLevel.WARN, event.level)
             assertEquals(14, event.arguments.size)
+            assertTrue(event.arguments.all { it.privacy == Privacy.PUBLIC && !it.transformed })
+        }
+    }
+
+    @Test
+    fun `parse outcomes retain allowlisted field events across model passes`() {
+        val logger = CapturingLogger()
+        val recorder = TraceboxLlmDiagnosticsRecorder(logger)
+        val context = ScanDiagnosticContext(sessionKey = 101L, generationKey = 202L, workKey = 303L)
+        val outcomes = mapOf(
+            ModelFieldParseOutcome.CANDIDATE to listOf("CANDIDATE", "null"),
+            ModelFieldParseOutcome.NO_CANDIDATE to listOf("MISSING", "NO_CANDIDATE"),
+            ModelFieldParseOutcome.MODEL_ABSTAINED to listOf("MISSING", "MODEL_ABSTAINED"),
+            ModelFieldParseOutcome.MALFORMED_FIELD to listOf("REJECTED", "MALFORMED_FIELD"),
+            ModelFieldParseOutcome.INVALID_OR_AMBIGUOUS to listOf("REJECTED", "INVALID_OR_AMBIGUOUS"),
+            ModelFieldParseOutcome.MISSING_REQUIRED_EVIDENCE to listOf("REJECTED", "MISSING_REQUIRED_EVIDENCE"),
+        )
+        val passes = LlmPassDiagnostic.Pass.entries.filterNot { it == LlmPassDiagnostic.Pass.TRANSLATE }
+        passes.forEach { pass ->
+            val observe = checkNotNull(recorder.modelFieldObserver(pass, context))
+            observe("arbitrary field text", ModelFieldParseOutcome.CANDIDATE)
+            outcomes.keys.forEach { outcome -> observe("name", outcome) }
+        }
+
+        assertNull(recorder.modelFieldObserver(LlmPassDiagnostic.Pass.TRANSLATE, context))
+        val expected = passes.flatMap { pass ->
+            outcomes.values.map { outcome ->
+                listOf("NAME", "${pass.name}_PARSE") + outcome + listOf("LLM", "null", "101", "202", "303", "null", "null")
+            }
+        }
+        assertEquals(expected, logger.events.map { event -> event.arguments.map { it.text } })
+        logger.events.forEach { event ->
+            assertEquals(LogLevel.INFO, event.level)
+            assertEquals(
+                "Scan field={} at={} decision={} reason={} source={} count={} session={} gen={} work={} photo={} pass={}",
+                event.template,
+            )
             assertTrue(event.arguments.all { it.privacy == Privacy.PUBLIC && !it.transformed })
         }
     }

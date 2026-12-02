@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CoffeeIdentityCorrectionTest {
@@ -28,12 +27,12 @@ class CoffeeIdentityCorrectionTest {
         val sibling = repository.getBagByIdOnce(siblingId)
         val originalIdentity = requireNotNull(repository.getCoffee(coffeeId))
 
-        val corrected = first.copy(name = "Correct coffee", roaster = null, isDecaf = true)
+        val corrected = first.copy(name = "Correct coffee", roaster = null, isDecaf = true, decafStatusKnown = true)
         repository.updateBag(corrected)
 
         assertEquals(corrected, repository.getBagByIdOnce(firstId))
         assertEquals(sibling, repository.getBagByIdOnce(siblingId))
-        assertEquals(originalIdentity.copy(name = corrected.name, roaster = null, isDecaf = true),
+        assertEquals(originalIdentity.copy(name = corrected.name, roaster = null, isDecaf = true, decafStatusKnown = true),
             repository.findCoffeeIdentitiesByBarcode("123456789012").single())
         val newId = repository.insertBag(CoffeeBagEntity(name = "Ignored", coffeeId = coffeeId, weightG = 500f))
         val newPack = requireNotNull(repository.getBagByIdOnce(newId))
@@ -41,7 +40,7 @@ class CoffeeIdentityCorrectionTest {
         assertEquals(3, newPack.packNumber)
         assertEquals(corrected.name, newPack.name)
         assertNull(newPack.roaster)
-        assertTrue(newPack.isDecaf)
+        assertEquals(true, newPack.decafStatus)
     }
 
     @Test
@@ -51,17 +50,17 @@ class CoffeeIdentityCorrectionTest {
         val coffeeId = requireNotNull(first.coffeeId)
         val siblingId = repository.insertBag(CoffeeBagEntity(name = "Ignored", coffeeId = coffeeId, weightG = 250f))
         val sibling = requireNotNull(repository.getBagByIdOnce(siblingId))
-        repository.updateBag(first.copy(name = "Correct name", isDecaf = true))
+        repository.updateBag(first.copy(name = "Correct name", isDecaf = true, decafStatusKnown = true))
 
         repository.updateBag(sibling.copy(weightG = 200f, status = "OPEN", roastDate = 300L))
         assertEquals("Correct name", repository.getCoffee(coffeeId)?.name)
-        assertTrue(requireNotNull(repository.getCoffee(coffeeId)).isDecaf)
+        assertEquals(true, requireNotNull(repository.getCoffee(coffeeId)).decafStatus)
 
         repository.updateBag(requireNotNull(repository.getBagByIdOnce(siblingId)).copy(roaster = "Correct roaster"))
         val identity = requireNotNull(repository.getCoffee(coffeeId))
         assertEquals("Correct name", identity.name)
         assertEquals("Correct roaster", identity.roaster)
-        assertTrue(identity.isDecaf)
+        assertEquals(true, identity.decafStatus)
     }
 
     private class FakeCoffeeIdentityDao : CoffeeIdentityDao {
