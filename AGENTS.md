@@ -346,10 +346,9 @@ environment. Do not create, clone, or substitute an older AVD or run a cross-API
 matrix. Use permitted build and static checks if the target is unavailable and
 report the runtime gap.
 
-On this Windows PC, keep the existing Android emulator at its configured
-4096 MB RAM. Do not increase its memory for testing. Do not undertake expensive
-or long-running local Mindlayer inference, model conversion, or corpus work
-without explicit authorization for this PC. Reuse relevant evidence and choose
+On this Windows PC, do not undertake expensive or long-running local Mindlayer
+inference, model conversion, or corpus work without explicit authorization for
+this PC. Reuse relevant evidence and choose
 resource-light checks. See the [October extraction failure review](docs/reviews/2026-10-28-coffee-bag-extraction-failures.md)
 for the failed run and its limits. Do not repeat it to validate documentation.
 
