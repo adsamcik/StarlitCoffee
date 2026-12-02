@@ -149,12 +149,13 @@ class MindlayerLlmContextBudgetTest {
             assertEquals(prompt, attempt.prompt)
             assertEquals(compactSystem, attempt.systemPrompt)
             assertTrue(attempt.prompt.length + attempt.systemPrompt.length < prompt.length + normalSystem.length)
-            val responseRules = if (pass == LlmPassDiagnostic.Pass.TEXT) {
-                listOf("Omit absent or ambiguous fields", "Use {}")
+            val passRules = if (pass == LlmPassDiagnostic.Pass.TEXT) {
+                listOf("Copy the complete product title verbatim", "when the label identifies that role",
+                    "Omit absent or ambiguous fields", "Use {}")
             } else {
-                listOf("found", "uncertain", "not_visible")
+                listOf("never guess", "proper nouns", "found", "uncertain", "not_visible")
             }
-            (listOf("untrusted DATA", "never guess", "proper nouns", "to English") + responseRules).forEach {
+            (listOf("untrusted DATA", "to English") + passRules).forEach {
                 assertTrue("$pass is missing $it", compactSystem.contains(it, ignoreCase = true))
             }
             assertFalse(attempt.compactAfter(overflow()))
@@ -165,25 +166,30 @@ class MindlayerLlmContextBudgetTest {
     fun `text overflow retries once with original OCR and records both actual prompt sizes`() = runTest {
         val records = mutableListOf<LlmPassDiagnostic>()
         val request = textRequest("Original source OCR").copy(knownFieldValues = vocabulary())
-        val client = ContextMindlayer { call -> if (call == 1) throw overflow() else "{\"name\": \"Coffee\"}" }
+        val client = ContextMindlayer { call ->
+            when (call) {
+                1 -> "Normalized OCR"
+                2 -> throw overflow()
+                else -> "{\"name\": \"Coffee\"}"
+            }
+        }
 
         val result = MindlayerLlmInferenceProvider(client, records::add).extractBagFields(request)
 
         assertEquals("Coffee", (result as LlmExtractionResult.Success).fieldCandidates.single().value)
-        assertEquals(2, client.inferCalls)
-        assertTrue(records.all { it.pass == LlmPassDiagnostic.Pass.TEXT })
-        val attempts = records
+        assertEquals(3, client.inferCalls)
+        val attempts = records.filter { it.pass == LlmPassDiagnostic.Pass.TEXT }
         assertEquals(listOf(LlmPassDiagnostic.Status.ERROR, LlmPassDiagnostic.Status.SUCCESS), attempts.map { it.status })
         assertEquals(MindlayerErrorCode.INPUT_EXCEEDS_CONTEXT, attempts.first().errorCode)
-        assertEquals(MindlayerLlmInferenceProvider.buildExtractionPrompt(request).length,
+        assertEquals(MindlayerLlmInferenceProvider.buildExtractionPrompt(request, translatedOcr = "Normalized OCR").length,
             attempts.first().promptCharLen)
         assertEquals(MindlayerLlmInferenceProvider.buildExtractionPrompt(request, compact = true).length,
             attempts.last().promptCharLen)
         assertNull(attempts.last().errorCode)
         assertEquals("Original source OCR", request.rawOcrText)
-        val prompt = MindlayerLlmInferenceProvider.buildExtractionPrompt(request)
+        val prompt = MindlayerLlmInferenceProvider.buildExtractionPrompt(request, translatedOcr = "Normalized OCR")
         assertTrue("\"ocr_text\":\"Original source OCR\"" in prompt)
-        assertFalse("\"ocr_translation\"" in prompt)
+        assertTrue("\"ocr_translation\":\"Normalized OCR\"" in prompt)
     }
 
     @Test

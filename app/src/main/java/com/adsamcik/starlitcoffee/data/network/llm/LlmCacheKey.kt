@@ -27,7 +27,7 @@ internal object LlmCacheKey {
      * requests with the same image but different [SCHEMA_VERSION] will
      * compute to different cache keys.
      */
-    const val SCHEMA_VERSION = "v4-direct-label-extraction"
+    const val SCHEMA_VERSION = "v5-translation-first"
 
     fun compute(
         imageBytes: ByteArray,

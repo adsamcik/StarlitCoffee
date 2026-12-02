@@ -41,15 +41,17 @@ import kotlin.time.Duration
 /** Covers the provider's validation/recording boundary without Android bitmap fixtures. */
 class MindlayerLlmPassDiagnosticsTest {
     @Test
-    fun `text pass records malformed generated text as error after one request`() = runTest {
+    fun `text pass records malformed generated text as error after translation`() = runTest {
         val diagnostics = PassDiagnostics()
-        val client = PassMindlayer(onResponse = { "not JSON" })
+        val client = PassMindlayer(onResponse = { call -> if (call == 1) "coffee label" else "not JSON" })
 
         val result = MindlayerLlmInferenceProvider(client, diagnostics).extractBagFields(textRequest())
 
         assertTrue(result is LlmExtractionResult.Failed)
-        assertInvalidResponse(diagnostics.records.single(), Pass.TEXT, "not JSON")
-        assertEquals(1, client.inferCalls)
+        assertEquals(listOf(Pass.TRANSLATE, Pass.TEXT), diagnostics.records.map { it.pass })
+        assertEquals(Status.SUCCESS, diagnostics.records.first().status)
+        assertInvalidResponse(diagnostics.records.last(), Pass.TEXT, "not JSON")
+        assertEquals(2, client.inferCalls)
     }
 
     @Test
@@ -172,36 +174,34 @@ class MindlayerLlmPassDiagnosticsTest {
     }
 
     @Test
-    fun `first text request can return no evidence without another inference`() = runTest {
+    fun `blank translation counts emitted characters and still permits text extraction`() = runTest {
         val diagnostics = PassDiagnostics()
-        val client = PassMindlayer(onResponse = { "{}" })
+        val client = PassMindlayer(onResponse = { call -> if (call == 1) "   " else "{\"name\": \"Coffee\"}" })
 
         val result = MindlayerLlmInferenceProvider(client, diagnostics).extractBagFields(textRequest())
 
-        assertTrue((result as LlmExtractionResult.Success).fieldCandidates.isEmpty())
-        val record = diagnostics.records.single()
-        assertEquals(Pass.TEXT, record.pass)
-        assertEquals(Status.NO_RESULT, record.status)
-        assertEquals(2, record.outputCharLen)
-        assertEquals(1, client.inferCalls)
+        assertEquals("Coffee", (result as LlmExtractionResult.Success).fieldCandidates.single().value)
+        val translation = diagnostics.records.first()
+        assertEquals(Pass.TRANSLATE, translation.pass)
+        assertEquals(Status.NO_RESULT, translation.status)
+        assertEquals(3, translation.outputCharLen)
+        assertEquals(Status.SUCCESS, diagnostics.records.last().status)
     }
 
     @Test
-    fun `cold chat runtime can initialize on the extraction request`() = runTest {
+    fun `cold chat runtime can initialize and use the same context for translation and extraction`() = runTest {
         val diagnostics = PassDiagnostics()
         val client = PassMindlayer(
             onReadiness = { passReadiness(ModelReadinessItem.STATE_IN_PROGRESS) },
-            onResponse = { "{\"name\":\"Coffee\"}" },
+            onResponse = { if (it == 1) "Coffee label" else "{\"name\":\"Coffee\"}" },
         )
 
         val result = MindlayerLlmInferenceProvider(client, diagnostics).extractBagFields(textRequest())
 
         assertTrue(result is LlmExtractionResult.Success)
-        assertEquals(1, client.inferCalls)
-        val record = diagnostics.records.single()
-        assertEquals(Pass.TEXT, record.pass)
-        assertEquals(Status.SUCCESS, record.status)
-        assertEquals(4096, record.maxTokens)
+        assertEquals(2, client.inferCalls)
+        assertEquals(listOf(Pass.TRANSLATE, Pass.TEXT), diagnostics.records.map { it.pass })
+        assertTrue(diagnostics.records.all { it.status == Status.SUCCESS && it.maxTokens == 4096 })
     }
 
     @Test
@@ -340,7 +340,9 @@ class MindlayerLlmPassDiagnosticsTest {
         }
         for ((pass, extract) in listOf(Pass.TEXT to extractText, Pass.COMBINE to combine, Pass.REFINE to refine)) {
             val diagnostics = PassDiagnostics()
-            val client = PassMindlayer(onResponse = { withTimeout(1) { awaitCancellation() } })
+            val client = PassMindlayer(onResponse = { call ->
+                if (pass == Pass.TEXT && call == 1) "Coffee label" else withTimeout(1) { awaitCancellation() }
+            })
 
             val result = extract(MindlayerLlmInferenceProvider(client, diagnostics)) as LlmExtractionResult.Failed
             assertTrue(result.timedOut)

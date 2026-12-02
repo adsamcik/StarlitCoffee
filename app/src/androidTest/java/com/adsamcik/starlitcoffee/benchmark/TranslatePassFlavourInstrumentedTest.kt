@@ -14,14 +14,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * On-device validation for flavour-note translation during text extraction.
- * Feeds synthetic OCR with previously untranslated fruit terms (Czech `meruňka`, Italian `mirtillo`, French `prune`) — straight into the real
+ * On-device validation for the translate-first pass' flavour-note handling
+ * (the `TRANSLATE_SYSTEM_PROMPT` hardening). Feeds SYNTHETIC source-language OCR
+ * text — with the exact fruit tokens that were leaking through untranslated
+ * (Czech `meruňka`, Italian `mirtillo`, French `prune`) — straight into the real
  * [MindlayerLlmInferenceProvider.extractBagFields], bypassing OCR / PaddleOCR.
  * It asserts the extracted `tastingNotes` come out in English, not the source
  * language.
  *
  * This is the surgical alternative to the full corpus benchmark: the flavour
- * bug lives entirely in the text extraction pass, so a real image + OCR capture
+ * bug lives entirely in the text/translate pass, so a real image + OCR capture
  * is unnecessary. It needs a reachable, approved Mindlayer service with a Gemma
  * model loaded; when that is absent the test [assumeTrue]-skips cleanly (so it is
  * inert on unprovisioned CI, like the other on-device benchmark tests).
@@ -124,7 +126,7 @@ class TranslatePassFlavourInstrumentedTest {
             }
         }
 
-        assertTrue("Text extraction flavour check failures:\n${failures.joinToString("\n")}", failures.isEmpty())
+        assertTrue("Translate-pass flavour check failures:\n${failures.joinToString("\n")}", failures.isEmpty())
         // Redundant guard so the intent is explicit even if the message above is skimmed.
         assertFalse("Some flavour notes were not translated to English", failures.any { it.contains("leaked") })
     }

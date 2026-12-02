@@ -251,8 +251,7 @@ class TranslateMultilingualEvalTest {
 
     /**
      * Use -e translate.eval.singlePassProbes cs-1,it-2,de-5 (or a different explicit comma-separated
-     * set) to compare the production text path with the unresolved-fields-only adapter.
-     * Both use the same original OCR. Only production can retry with a compact prompt.
+     * set) to compare the current text lane and the direct adapter with identical frozen OCR.
      */
     private suspend fun compareSingleGemmaPass(context: Context, seed: TranslateEvalSeed, selection: String) {
         val requestedIds = selection.split(',').map(String::trim).filter(String::isNotEmpty).toSet()
