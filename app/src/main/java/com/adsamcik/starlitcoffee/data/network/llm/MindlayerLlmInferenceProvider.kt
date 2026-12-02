@@ -23,14 +23,13 @@ import com.adsamcik.mindlayer.shared.MindlayerErrorCode
 import com.adsamcik.mindlayer.ModelReadinessItem
 import com.adsamcik.starlitcoffee.util.KnownFieldValues
 import com.adsamcik.starlitcoffee.util.RecognitionCapability
+import com.adsamcik.starlitcoffee.domain.scandiagnostics.InferenceMilestoneObserver
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.LlmDiagnosticsRecorder
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.LlmPassDiagnostic
+import com.adsamcik.starlitcoffee.domain.scandiagnostics.ModelFieldParseObserver
+import com.adsamcik.starlitcoffee.domain.scandiagnostics.ModelFieldParseOutcome
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanDiagnosticContext
-import com.adsamcik.starlitcoffee.scan.observability.ScanFieldDecision
-import com.adsamcik.starlitcoffee.scan.observability.ScanFieldReason
-import com.adsamcik.starlitcoffee.scan.observability.ScanInferenceMilestone
-import com.adsamcik.starlitcoffee.scan.observability.ModelFieldParseObserver
-import com.adsamcik.starlitcoffee.scan.observability.modelFieldParseObserver
+import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanInferenceMilestone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -72,6 +71,16 @@ private fun MindlayerException.isRetryableForScan(): Boolean = codeName in setOf
     "SERVICE_UNAVAILABLE",
     "SERVICE_DIED",
 )
+
+private suspend fun <T> withInferencePermit(
+    recorder: LlmDiagnosticsRecorder?,
+    pass: LlmPassDiagnostic.Pass,
+    block: suspend (InferenceMilestoneObserver?) -> T,
+): T {
+    val context = currentCoroutineContext()[ScanDiagnosticContext]
+    val observe = context?.let { recorder?.inferenceMilestoneObserver(pass, it) }
+    return mindlayerInferenceGate.withPermit(observe) { block(observe) }
+}
 
 internal class VisionInferenceBudget(
     private val consumed: AtomicBoolean = AtomicBoolean(false),
@@ -201,7 +210,9 @@ class MindlayerLlmInferenceProvider(
     ): LlmExtractionResult {
         currentCoroutineContext().ensureActive()
         val result = try {
-            parseResponse(response, fieldsNeeded, requireEvidenceFor, modelFieldParseObserver(pass))
+            val context = currentCoroutineContext()[ScanDiagnosticContext]
+            val observe = context?.let { diagnosticsRecorder?.modelFieldObserver(pass, it) }
+            parseResponse(response, fieldsNeeded, requireEvidenceFor, observe)
         } catch (error: kotlinx.coroutines.CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -267,8 +278,8 @@ class MindlayerLlmInferenceProvider(
         system: String,
         structured: Boolean = true,
     ): String =
-        mindlayerInferenceGate.withPermit(pass) { timing ->
-            timing?.record(ScanInferenceMilestone.SDK_STARTED)
+        withInferencePermit(diagnosticsRecorder, pass) { observe ->
+            observe?.invoke(ScanInferenceMilestone.SDK_STARTED)
             val handle = mindlayer.infer {
                 ephemeralSession {
                     systemPrompt = system
@@ -290,9 +301,9 @@ class MindlayerLlmInferenceProvider(
                 }
                 outputText()
             }
-            timing?.record(ScanInferenceMilestone.HANDLE_READY)
+            observe?.invoke(ScanInferenceMilestone.HANDLE_READY)
             (handle as InferenceHandle.Text).awaitText().also {
-                timing?.record(ScanInferenceMilestone.RESPONSE_READY)
+                observe?.invoke(ScanInferenceMilestone.RESPONSE_READY)
             }
         }
 
@@ -616,12 +627,12 @@ class MindlayerLlmInferenceProvider(
     }
 
     private suspend fun inferVision(prompt: String, imageBytes: ByteArray): String? =
-        mindlayerInferenceGate.withPermit(LlmPassDiagnostic.Pass.VISION) { timing ->
-            val bitmap = decodeOrientedDownscaled(imageBytes) ?: return@withPermit null
+        withInferencePermit(diagnosticsRecorder, LlmPassDiagnostic.Pass.VISION) { observe ->
+            val bitmap = decodeOrientedDownscaled(imageBytes) ?: return@withInferencePermit null
             try {
                 currentCoroutineContext().ensureActive()
                 val handle = visionInferenceBudget.startInference {
-                    timing?.record(ScanInferenceMilestone.SDK_STARTED)
+                    observe?.invoke(ScanInferenceMilestone.SDK_STARTED)
                     mindlayer.infer {
                         ephemeralSession {
                             systemPrompt = VISION_SYSTEM_PROMPT
@@ -643,9 +654,9 @@ class MindlayerLlmInferenceProvider(
                         outputText()
                     }
                 }
-                timing?.record(ScanInferenceMilestone.HANDLE_READY)
+                observe?.invoke(ScanInferenceMilestone.HANDLE_READY)
                 (handle as InferenceHandle.Text).awaitText().also {
-                    timing?.record(ScanInferenceMilestone.RESPONSE_READY)
+                    observe?.invoke(ScanInferenceMilestone.RESPONSE_READY)
                 }
             } finally {
                 bitmap.recycle()
@@ -1312,13 +1323,13 @@ class MindlayerLlmInferenceProvider(
             val candidates = fieldMapping.mapNotNull { (jsonKey, fieldName) ->
                 if (fieldsNeeded.isNotEmpty() && fieldName !in fieldsNeeded) return@mapNotNull null
                 val entry = fieldsObj[jsonKey] ?: run {
-                    observe?.invoke(fieldName, ScanFieldDecision.MISSING, ScanFieldReason.NO_CANDIDATE)
+                    observe?.invoke(fieldName, ModelFieldParseOutcome.NO_CANDIDATE)
                     return@mapNotNull null
                 }
                 val requiresEvidence = fieldName in requireEvidenceFor
                 if (!validFieldEntry(fieldName, entry, requiresEvidence)) {
                     malformed = true
-                    observe?.invoke(fieldName, ScanFieldDecision.REJECTED, ScanFieldReason.MALFORMED_FIELD)
+                    observe?.invoke(fieldName, ModelFieldParseOutcome.MALFORMED_FIELD)
                     return@mapNotNull null
                 }
                 valid = true
@@ -1365,8 +1376,8 @@ class MindlayerLlmInferenceProvider(
             requireEvidence: Boolean = false,
             observe: ModelFieldParseObserver? = null,
         ): BagFieldCandidate? {
-            fun drop(decision: ScanFieldDecision, reason: ScanFieldReason): BagFieldCandidate? {
-                observe?.invoke(fieldName, decision, reason)
+            fun drop(outcome: ModelFieldParseOutcome): BagFieldCandidate? {
+                observe?.invoke(fieldName, outcome)
                 return null
             }
             val payload = if (fieldEntry is JsonObject) fieldEntry["value"] else fieldEntry
@@ -1377,11 +1388,11 @@ class MindlayerLlmInferenceProvider(
                 else -> "found"
             }
             if (value.isNullOrBlank() || status == "not_visible") {
-                val reason = if (status == "not_visible") ScanFieldReason.MODEL_ABSTAINED else ScanFieldReason.NO_CANDIDATE
-                return drop(ScanFieldDecision.MISSING, reason)
+                val outcome = if (status == "not_visible") ModelFieldParseOutcome.MODEL_ABSTAINED else ModelFieldParseOutcome.NO_CANDIDATE
+                return drop(outcome)
             }
             if (value.trim().lowercase() in SENTINEL_NON_VALUES) {
-                return drop(ScanFieldDecision.REJECTED, ScanFieldReason.INVALID_OR_AMBIGUOUS)
+                return drop(ModelFieldParseOutcome.INVALID_OR_AMBIGUOUS)
             }
             val evidence = if (requireEvidence) {
                 substantiveEvidence(fieldEntry)
@@ -1390,14 +1401,14 @@ class MindlayerLlmInferenceProvider(
                 runCatching { substantiveEvidence(fieldEntry) }.getOrNull()
             }
             if (requireEvidence && evidence == null) {
-                return drop(ScanFieldDecision.REJECTED, ScanFieldReason.MISSING_REQUIRED_EVIDENCE)
+                return drop(ModelFieldParseOutcome.MISSING_REQUIRED_EVIDENCE)
             }
             val normalized = when (fieldName) {
-                "isDecaf" -> normalizeDecafBoolean(value).orEmpty()
+                "isDecaf" -> value.trim().lowercase().toBooleanStrictOrNull()?.toString().orEmpty()
                 else -> normalizeControlledValue(fieldName, value.trim())
             }
-            if (normalized.isBlank()) return drop(ScanFieldDecision.REJECTED, ScanFieldReason.INVALID_OR_AMBIGUOUS)
-            observe?.invoke(fieldName, ScanFieldDecision.CANDIDATE, null)
+            if (normalized.isBlank()) return drop(ModelFieldParseOutcome.INVALID_OR_AMBIGUOUS)
+            observe?.invoke(fieldName, ModelFieldParseOutcome.CANDIDATE)
             return BagFieldCandidate(
                 fieldName = fieldName,
                 value = normalized,
@@ -1409,12 +1420,6 @@ class MindlayerLlmInferenceProvider(
                     else -> BagFieldConfidence.MEDIUM
                 },
             )
-        }
-
-        private fun normalizeDecafBoolean(value: String): String? = when (value.trim().lowercase()) {
-            "true" -> "true"
-            "false" -> "false"
-            else -> null
         }
 
         /**

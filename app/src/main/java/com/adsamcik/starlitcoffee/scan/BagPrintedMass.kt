@@ -42,30 +42,35 @@ internal object BagPrintedMass {
         val trimmed = text.trim()
         val source = trimmed.replace(mistakenBar, "|")
         val matches = mass.findAll(source).toList()
-        if (matches.size !in 1..2 || source != trimmed && matches.size != 2 ||
-            !source.take(matches.first().range.first).matches(delimiter) ||
-            !source.drop(matches.last().range.last + 1).matches(ending)
-        ) return emptyList()
-        if (matches.size == 2 && !source.substring(matches[0].range.last + 1, matches[1].range.first).matches(delimiter)) {
-            return emptyList()
-        }
-        val misreadOunce = matches.any { it.groupValues[2].equals("0z", ignoreCase = true) }
+        if (source != trimmed && matches.size != 2 || !coversMassExpression(source, matches)) return emptyList()
+        val misreadOunce = matches.any { it.hasMisreadOunce() }
         if (misreadOunce && matches.size != 2) return emptyList()
-        val readings = matches.map { match ->
-            val token = match.value
-            val normalized = if (match.groupValues[2].equals("0z", ignoreCase = true)) match.groupValues[1] + " oz" else token
-            val grams = WeightParser.parseToGrams(normalized)?.takeIf { it.isFinite() && it > 0f } ?: return emptyList()
-            Reading(token, grams, metric.containsMatchIn(token))
-        }
+        val readings = matches.map { readToken(it) ?: return emptyList() }
         if (readings.size == 2) {
             val (first, second) = readings
             if (first.metric == second.metric || !equivalent(first, second)) return emptyList()
         }
         // The metric value is printed as-is. The uncertain ounce glyph can
         // corroborate it but is never itself returned as a weight.
-        if (misreadOunce) return readings.filter { it.metric }
-        return readings
+        return if (misreadOunce) readings.filter { it.metric } else readings
     }
+
+    private fun coversMassExpression(source: String, matches: List<MatchResult>): Boolean {
+        if (matches.size !in 1..2) return false
+        val first = matches.first().range
+        val last = matches.last().range
+        if (!source.take(first.first).matches(delimiter) || !source.drop(last.last + 1).matches(ending)) return false
+        return matches.size == 1 || source.substring(first.last + 1, last.first).matches(delimiter)
+    }
+
+    private fun readToken(match: MatchResult): Reading? {
+        val token = match.value
+        val normalized = if (match.hasMisreadOunce()) match.groupValues[1] + " oz" else token
+        val grams = WeightParser.parseToGrams(normalized)?.takeIf { it.isFinite() && it > 0f } ?: return null
+        return Reading(token, grams, metric.containsMatchIn(token))
+    }
+
+    private fun MatchResult.hasMisreadOunce(): Boolean = groupValues[2].equals("0z", ignoreCase = true)
 
     /** Accept the first token only after the whole remainder parses as a mass expression. */
     fun afterCaption(text: String, isCaption: (String) -> Boolean): List<Reading> {

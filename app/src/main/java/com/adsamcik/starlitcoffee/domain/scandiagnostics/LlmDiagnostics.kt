@@ -67,10 +67,33 @@ data class LlmPassDiagnostic(
     }
 }
 
+enum class ModelFieldParseOutcome {
+    CANDIDATE,
+    NO_CANDIDATE,
+    MODEL_ABSTAINED,
+    MALFORMED_FIELD,
+    INVALID_OR_AMBIGUOUS,
+    MISSING_REQUIRED_EVIDENCE,
+}
+
+/** Reports a parser-owned field key and outcome without the extracted value or its evidence. */
+typealias ModelFieldParseObserver = (fieldName: String, outcome: ModelFieldParseOutcome) -> Unit
+
+enum class ScanInferenceMilestone {
+    SUBMITTED, SLOT_ACQUIRED, SDK_STARTED, HANDLE_READY, RESPONSE_READY, CALLER_CANCELLED, TEARDOWN_FINISHED,
+}
+
+/** Reports progress for one attempt without any model input or output. */
+typealias InferenceMilestoneObserver = (ScanInferenceMilestone) -> Unit
+
 /**
  * Sink the LLM provider records each pass into. Kept Context-free so the
  * provider stays unit-testable; the app wires the policy-controlled Tracebox sink.
  */
 fun interface LlmDiagnosticsRecorder {
     fun record(diagnostic: LlmPassDiagnostic)
+
+    fun modelFieldObserver(pass: LlmPassDiagnostic.Pass, context: ScanDiagnosticContext): ModelFieldParseObserver? = null
+
+    fun inferenceMilestoneObserver(pass: LlmPassDiagnostic.Pass, context: ScanDiagnosticContext): InferenceMilestoneObserver? = null
 }

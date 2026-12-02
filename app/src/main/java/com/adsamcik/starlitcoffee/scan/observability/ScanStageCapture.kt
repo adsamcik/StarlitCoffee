@@ -2,6 +2,7 @@ package com.adsamcik.starlitcoffee.scan.observability
 
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.LlmPassDiagnostic
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanDiagnosticContext
+import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanInferenceMilestone
 import kotlinx.serialization.Serializable
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.TimeSource

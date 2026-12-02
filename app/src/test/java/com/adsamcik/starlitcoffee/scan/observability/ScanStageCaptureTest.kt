@@ -2,6 +2,7 @@ package com.adsamcik.starlitcoffee.scan.observability
 
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.LlmPassDiagnostic
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanDiagnosticContext
+import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanInferenceMilestone
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
@@ -16,9 +17,10 @@ class ScanStageCaptureTest {
         ScanStageCapture.open(11).use { capture ->
             withContext(otherContext) { observeScanStep(ScanStep.MODEL_VISION) {} }
             withContext(context) {
-                val request = ScanInferenceTiming(context, LlmPassDiagnostic.Pass.TRANSLATE)
-                request.record(ScanInferenceMilestone.SUBMITTED)
-                TraceboxLlmDiagnosticsRecorder().record(LlmPassDiagnostic(
+                val recorder = TraceboxLlmDiagnosticsRecorder()
+                val observe = recorder.inferenceMilestoneObserver(LlmPassDiagnostic.Pass.TRANSLATE, context)
+                observe(ScanInferenceMilestone.SUBMITTED)
+                recorder.record(LlmPassDiagnostic(
                     timestampMs = 0, pass = LlmPassDiagnostic.Pass.TRANSLATE, status = LlmPassDiagnostic.Status.TIMEOUT,
                     elapsedMs = 15_002, maxTokens = 4096, promptCharLen = 800, outputCharLen = 0,
                     sessionKey = 11, generationKey = 12, workKey = 13,
@@ -54,15 +56,17 @@ class ScanStageCaptureTest {
     @Test
     fun `snapshot marks acquired requests whose cleanup has not finished`() {
         ScanStageCapture.open(41).use { capture ->
-            val timing = ScanInferenceTiming(ScanDiagnosticContext(sessionKey = 41), LlmPassDiagnostic.Pass.VISION)
-            timing.record(ScanInferenceMilestone.SUBMITTED)
+            val observe = TraceboxLlmDiagnosticsRecorder().inferenceMilestoneObserver(
+                LlmPassDiagnostic.Pass.VISION, ScanDiagnosticContext(sessionKey = 41),
+            )
+            observe(ScanInferenceMilestone.SUBMITTED)
             assertTrue(capture.snapshot().pendingRequests.isEmpty())
-            timing.record(ScanInferenceMilestone.SLOT_ACQUIRED)
+            observe(ScanInferenceMilestone.SLOT_ACQUIRED)
             val request = capture.snapshot().events.last().request
             assertEquals(listOf(request), capture.snapshot().pendingRequests)
-            timing.record(ScanInferenceMilestone.CALLER_CANCELLED)
+            observe(ScanInferenceMilestone.CALLER_CANCELLED)
             assertEquals(listOf(request), capture.snapshot().pendingRequests)
-            timing.record(ScanInferenceMilestone.TEARDOWN_FINISHED)
+            observe(ScanInferenceMilestone.TEARDOWN_FINISHED)
             assertTrue(capture.snapshot().pendingRequests.isEmpty())
         }
     }

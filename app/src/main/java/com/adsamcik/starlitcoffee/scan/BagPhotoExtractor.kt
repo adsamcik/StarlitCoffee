@@ -886,12 +886,12 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
     ): BagFieldCandidate? {
         val readings = photos.mapNotNull { photo ->
             val original = photo.passes.firstOrNull { it.label == "original" }
-            val direct = original?.let { BagOcrDraftFields.readUncaptionedName(it.lines, forEnrichment) }
-            val title = direct ?: if (forEnrichment) readCorroboratedTitle(photo.passes, original) else null
-            title ?: return@mapNotNull null
-            val originalLine = direct?.source ?: original?.lines?.singleOrNull {
-                CoffeeMetadataNormalizer.normalizeSearch(it.text) == CoffeeMetadataNormalizer.normalizeSearch(title.source.text)
-            }
+            val direct = original?.let { BagOcrTitles.readUncaptionedName(it.lines, forEnrichment) }
+            val corroborated = if (forEnrichment && direct == null) {
+                BagOcrTitles.readCorroboratedTitle(original?.lines.orEmpty(), photo.passes.filter { it !== original }.map { it.lines })
+            } else null
+            val title = direct ?: corroborated ?: return@mapNotNull null
+            val originalLine = direct?.source ?: original?.lines?.firstOrNull { it === title.source }
             BagFieldCandidate(
                 fieldName = title.field,
                 value = title.value,
@@ -905,14 +905,14 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         }
         if (readings.isEmpty() && !forEnrichment) return readRepeatedOcrName(photos)
         if (forEnrichment) return selectEnrichmentTitle(readings)
-        return readings.distinctBy { it.value.lowercase(Locale.ROOT) }.singleOrNull()
+        return readings.distinctBy { shortlistTitleKey(it.value) }.singleOrNull()
     }
 
     private fun readRepeatedOcrName(photos: List<ProcessedBagPhoto>): BagFieldCandidate? {
         val originals = photos.mapNotNull { photo ->
             photo.passes.firstOrNull { it.label == "original" }?.let { it.lines to photo }
         }
-        val reading = BagOcrDraftFields.readRepeatedProductName(originals.map { it.first }) ?: return null
+        val reading = BagOcrTitles.readRepeatedProductName(originals.map { it.first }) ?: return null
         val photo = originals.first { (lines, _) -> lines.any { it === reading.source } }.second
         return BagFieldCandidate(
             fieldName = reading.field,
@@ -924,18 +924,6 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             previewUri = photo.uri,
             previewRect = sourcePhotoEvidenceRect("original", reading.source),
         )
-    }
-
-    private fun readCorroboratedTitle(passes: List<ScanPass>, original: ScanPass?): BagOcrDraftFields.Reading? {
-        val alternatives = passes.filter { it !== original }.mapNotNull {
-            BagOcrDraftFields.readUncaptionedName(it.lines, forEnrichment = true)
-        }
-        val groups = alternatives.groupBy { CoffeeMetadataNormalizer.normalizeSearch(it.value) }
-        val (value, matching) = groups.entries.singleOrNull() ?: return null
-        val first = matching.first()
-        val originalLine = original?.lines?.singleOrNull { CoffeeMetadataNormalizer.normalizeSearch(it.text) == value }
-        if (originalLine != null) return first.copy(source = originalLine)
-        return first.takeIf { matching.size >= 2 }
     }
 
     private fun readLocatedNetWeights(photos: List<ProcessedBagPhoto>): List<BagFieldCandidate> =
@@ -1151,12 +1139,12 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         photos: List<ProcessedBagPhoto>,
         grounding: BagLabelGrounding,
     ): List<ScanNameOption> {
-        val corroboratedBrands = BagOcrDraftFields.corroboratedBrandKeys(photos.flatMap { photo ->
+        val corroboratedBrands = corroboratedBrandKeys(photos.flatMap { photo ->
             photo.passes.map { it.lines }
         })
         val readings = photos.flatMap { photo ->
             photo.passes.flatMapIndexed { passIndex, pass ->
-                BagOcrDraftFields.nameShortlist(pass.lines, corroboratedBrands).mapIndexedNotNull { rank, reading ->
+                readNameShortlist(pass.lines, corroboratedBrands).mapIndexedNotNull { rank, reading ->
                     val rect = reading.source.normalizedBounds(paddingFraction = 0f) ?: return@mapIndexedNotNull null
                     val evidence = BagFieldCandidate(
                         "name", reading.value, sourceType = BagFieldSourceType.OCR,
@@ -1172,7 +1160,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         val exactLinesByPhoto = photos.associate { photo ->
             val literalLines = photo.passes.asSequence().flatMap { it.lines.asSequence() }
                 .filter { it.normalizedBounds(paddingFraction = 0f) != null }
-                .map { BagOcrDraftFields.shortlistTitleKey(it.text) }.toSet()
+                .map { shortlistTitleKey(it.text) }.toSet()
             photo.uri to literalLines
         }
         return rankNameOptions(readings, exactLinesByPhoto)

@@ -93,11 +93,10 @@ current-stage Guidance card after instruction and safety copy. Both use a
 full-width 4:3 viewport with `ContentScale.Fit`. Text, amounts, timers,
 temperature, and warnings remain Compose content, never bitmap content.
 
-The production tracker currently records 114 accepted exact-stage assets and 0
-open assets. The independent pixel audit dated 2026-08-21 separately approves
-103 and rejects 11 against their packaged SHA-256 values: all nine KBGV Select
-batch frames, Switch Official stage 2, and screw-phin stage 2. The complete
-native-resolution, light/dark phone-scale, mechanics, and alt-text ledger is
+The production tracker records 114 accepted exact-stage assets. The independent
+pixel audit renewed on 2026-10-25 approves all 114 against their packaged SHA-256
+values. The complete native-resolution, light/dark phone-scale, mechanics, and
+alt-text ledger is
 [`p1-exact-independent-visual-review-2026-08-21.json`](p1-exact-independent-visual-review-2026-08-21.json).
 Tracker acceptance does not override those verdicts; rejected or changed bytes
 remain fail-closed in the runtime release gate.

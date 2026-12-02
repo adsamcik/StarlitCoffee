@@ -1,7 +1,6 @@
 package com.adsamcik.starlitcoffee.scan.observability
 
 import com.adsamcik.starlitcoffee.data.work.BagDraftField
-import com.adsamcik.starlitcoffee.domain.scandiagnostics.LlmPassDiagnostic
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanDiagnosticContext
 import com.adsamcik.starlitcoffee.util.BagFieldSourceType
 import dev.tracebox.Tracebox
@@ -66,26 +65,6 @@ internal enum class ScanFieldReason {
     DUPLICATE_EVIDENCE, LAYOUT_TITLE, REPAIRED_JOINED_TITLE, FAILED_GROUNDING, REVIEW_REQUIRED, EXISTING_VALUE,
     SANITIZATION_REMOVED, SANITIZATION_CHANGED,
     MODEL_ABSTAINED, MALFORMED_FIELD, MISSING_REQUIRED_EVIDENCE, NO_PARSED_CANDIDATE, INVALID_SHORTLIST_ID,
-}
-
-internal typealias ModelFieldParseObserver = (String, ScanFieldDecision, ScanFieldReason?) -> Unit
-
-internal suspend fun modelFieldParseObserver(pass: LlmPassDiagnostic.Pass): ModelFieldParseObserver? {
-    val context = currentCoroutineContext()[ScanDiagnosticContext] ?: return null
-    val checkpoint = when (pass) {
-        LlmPassDiagnostic.Pass.TEXT -> ScanFieldCheckpoint.TEXT_PARSE
-        LlmPassDiagnostic.Pass.VISION -> ScanFieldCheckpoint.VISION_PARSE
-        LlmPassDiagnostic.Pass.COMBINE -> ScanFieldCheckpoint.COMBINE_PARSE
-        LlmPassDiagnostic.Pass.REFINE -> ScanFieldCheckpoint.REFINE_PARSE
-        LlmPassDiagnostic.Pass.TRANSLATE -> return null
-    }
-    return { name, decision, reason ->
-        BagDraftField.fromWireName(name)?.let { field ->
-            ScanPipelineDiagnostics.recordField(
-                ScanFieldDiagnostic(context, checkpoint, field, decision, reason, BagFieldSourceType.LLM),
-            )
-        }
-    }
 }
 
 internal data class ScanFieldDiagnostic(
