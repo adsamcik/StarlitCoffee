@@ -10,6 +10,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 interface LlmCallGate {
     suspend fun <T> withPermit(block: suspend () -> T): T
@@ -37,7 +38,11 @@ internal class MindlayerInferenceGate(private val scope: CoroutineScope) : LlmCa
         // Keep diagnostic context. The process scope owns the blocking SDK work
         // so the caller can return at its deadline while the permit stays held.
         val request = scope.async(caller.minusKey(Job).minusKey(ContinuationInterceptor)) {
-            withLease(block)
+            withLease {
+                // A queued request can acquire the lease before its timed-out caller resumes and cancels it.
+                caller.ensureActive()
+                block()
+            }
         }
         return try {
             request.await()
@@ -49,6 +54,22 @@ internal class MindlayerInferenceGate(private val scope: CoroutineScope) : LlmCa
     suspend fun <T> withLease(block: suspend () -> T): T = mutex.withLock {
         currentCoroutineContext().ensureActive()
         block()
+    }
+
+    /** Limits the wait to acquire the lease. Once admitted, [block] holds the lease until it exits. */
+    suspend fun <T> withLeaseWithin(timeoutMs: Long, block: suspend () -> T): T? {
+        var acquired = false
+        return try {
+            val admitted = withTimeoutOrNull(timeoutMs) {
+                mutex.lock()
+                acquired = true
+            }
+            if (admitted == null) return null
+            currentCoroutineContext().ensureActive()
+            block()
+        } finally {
+            if (acquired) mutex.unlock()
+        }
     }
 }
 

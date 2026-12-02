@@ -1,11 +1,14 @@
 package com.adsamcik.starlitcoffee.data.network.llm
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -80,31 +83,61 @@ class LlmCallGateTest {
     }
 
     @Test
-    fun `request that times out waiting for the permit never starts inference`() = runTest {
+    fun `timed out request cannot start before caller propagates cancellation`() = runTest {
         val gate = MindlayerInferenceGate(backgroundScope)
-        val finishActive = CompletableDeferred<Unit>()
-        val active = async { gate.withLease { finishActive.await() } }
-        var expiredStarted = false
-        val expired = async {
-            withTimeoutOrNull(30_000) {
-                gate.withPermit {
-                    expiredStarted = true
-                    "expired result"
+        val events = mutableListOf<String>()
+        val timeoutMs = 30_000L
+        // Schedule the lease release first. At this tick, release queues the native waiter,
+        // then the timeout cancels its actual caller before the caller's finally can run.
+        val active = async(start = CoroutineStart.UNDISPATCHED) {
+            gate.withLease {
+                delay(timeoutMs)
+                events += "lease released"
+            }
+        }
+        val expired = async(start = CoroutineStart.UNDISPATCHED) {
+            withTimeoutOrNull(timeoutMs) {
+                val timedCaller = currentCoroutineContext().job
+                try {
+                    gate.withPermit {
+                        events += "inference started with caller active=${timedCaller.isActive}"
+                        "expired result"
+                    }
+                } finally {
+                    events += "caller cleanup"
                 }
             }
         }
-        try {
-            runCurrent()
-            advanceTimeBy(30_000)
-            runCurrent()
-            assertTrue(expired.isCompleted)
-            assertNull(expired.await())
-            finishActive.complete(Unit)
-            active.await()
-            gate.withPermit { assertFalse(expiredStarted) }
-        } finally {
-            finishActive.complete(Unit)
+
+        runCurrent()
+        advanceTimeBy(timeoutMs)
+        runCurrent()
+        active.await()
+        assertNull(expired.await())
+        assertEquals(listOf("lease released", "caller cleanup"), events)
+        assertEquals("next result", gate.withPermit { "next result" })
+    }
+
+    @Test
+    fun `admission timeout releases its place and leaves later execution unbounded by it`() = runTest {
+        val gate = MindlayerInferenceGate(backgroundScope)
+        val timeoutMs = 10L
+        val active = async(start = CoroutineStart.UNDISPATCHED) { gate.withLease { delay(timeoutMs) } }
+        var expiredStarted = false
+        val expired = async(start = CoroutineStart.UNDISPATCHED) {
+            gate.withLeaseWithin(timeoutMs) {
+                expiredStarted = true
+                "expired result"
+            }
         }
+
+        assertNull(expired.await())
+        assertFalse(expiredStarted)
+        active.await()
+        assertEquals("next result", gate.withLeaseWithin(timeoutMs) {
+            delay(timeoutMs * 2)
+            "next result"
+        })
     }
 
     private suspend fun enterGate(block: suspend () -> Unit) {

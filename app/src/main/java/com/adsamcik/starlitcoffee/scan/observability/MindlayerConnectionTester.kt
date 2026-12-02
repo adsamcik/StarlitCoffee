@@ -5,6 +5,7 @@ import com.adsamcik.mindlayer.sdk.InferenceBackend
 import com.adsamcik.mindlayer.sdk.InferenceEvent
 import com.adsamcik.mindlayer.sdk.Mindlayer
 import com.adsamcik.mindlayer.sdk.MindlayerException
+import com.adsamcik.starlitcoffee.R
 import com.adsamcik.starlitcoffee.data.network.llm.mindlayerInferenceGate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
@@ -84,21 +85,17 @@ internal fun errorResultFor(throwable: Throwable): ConnectionTestResult =
  * native lease holding it through cleanup so it cannot overlap a scan request.
  */
 object MindlayerConnectionTester {
+    private const val CONNECTION_TIMEOUT_MS = 10_000L
 
     suspend fun testConnection(context: Context): ConnectionTestResult {
         val mindlayer = Mindlayer.connect(context.applicationContext)
         return try {
-            val connected = withTimeoutOrNull(10_000L) {
+            val connected = withTimeoutOrNull(CONNECTION_TIMEOUT_MS) {
                 mindlayer.awaitConnected(kotlin.time.Duration.INFINITE)
                 true
             }
             if (connected != true) {
-                return ConnectionTestResult(
-                    status = ConnectionStatus.DISCONNECTED,
-                    engineInfo = null,
-                    testResult = null,
-                    errorMessage = "Connection timed out after 10s",
-                )
+                return connectionTimeoutResult()
             }
 
             val engineInfo = try {
@@ -132,22 +129,30 @@ object MindlayerConnectionTester {
     }
 
     suspend fun runTestPrompt(context: Context): ConnectionTestResult =
-        mindlayerInferenceGate.withLease { runTestPromptOwned(context) }
+        mindlayerInferenceGate.withLeaseWithin(CONNECTION_TIMEOUT_MS) { runTestPromptOwned(context) }
+            ?: ConnectionTestResult(
+                status = ConnectionStatus.ERROR,
+                engineInfo = null,
+                testResult = null,
+                errorMessage = "NATIVE_LEASE_TIMEOUT · ${context.getString(R.string.action_try_label_again)}",
+            )
+
+    private fun connectionTimeoutResult() = ConnectionTestResult(
+        status = ConnectionStatus.DISCONNECTED,
+        engineInfo = null,
+        testResult = null,
+        errorMessage = "Connection timed out after 10s",
+    )
 
     private suspend fun runTestPromptOwned(context: Context): ConnectionTestResult {
         val mindlayer = Mindlayer.connect(context.applicationContext)
         return try {
-            val connected = withTimeoutOrNull(10_000L) {
+            val connected = withTimeoutOrNull(CONNECTION_TIMEOUT_MS) {
                 mindlayer.awaitConnected(kotlin.time.Duration.INFINITE)
                 true
             }
             if (connected != true) {
-                return ConnectionTestResult(
-                    status = ConnectionStatus.DISCONNECTED,
-                    engineInfo = null,
-                    testResult = null,
-                    errorMessage = "Connection timed out after 10s",
-                )
+                return connectionTimeoutResult()
             }
 
             val engineInfo = try {
