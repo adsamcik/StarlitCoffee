@@ -66,6 +66,14 @@ internal object BagOcrDraftFields {
         .mapTo(mutableSetOf(), CoffeeMetadataNormalizer::normalizeSearch)
     private val titleContextFields = setOf("origin", "processType", "roastLevel", "weight", "roastDate", "expiryDate", "tastingNotes")
     private val titleWhitespace = Regex("""\s+""")
+    private const val TITLE_NUMBER_PATTERN = """(?:no\.|n[°º]|№|č\.)\s*\d{1,3}"""
+    private val titleNumber = Regex(TITLE_NUMBER_PATTERN, RegexOption.IGNORE_CASE)
+    private val titleNumberSuffix = Regex("""\s+$TITLE_NUMBER_PATTERN$""", RegexOption.IGNORE_CASE)
+    private val packageNumberHeadings = setOf(
+        "lot", "batch", "roast batch", "production batch", "serial", "order", "item", "barcode",
+        "sarze", "cislo sarze", "lote", "numero de lote", "numero du lot", "charge", "chargennummer",
+        "partita", "partie", "numer partii", "партия",
+    )
     private const val TITLE_PROMINENCE = 1.4f
     private const val TITLE_MAX_GAP_IN_LINE_HEIGHTS = 5
 
@@ -140,7 +148,8 @@ internal object BagOcrDraftFields {
         return titles.flatMap { upper ->
             val lower = upper.nextTitleLine(located)
             val pair = lower?.takeIf {
-                it !in splitBrand && (isShortTitleLine(it, located, brandText) || isBrewStyleContinuation(it.text))
+                it !in splitBrand && (isShortTitleLine(it, located, brandText) || isBrewStyleContinuation(it.text) ||
+                    isNumberedTitleContinuation(upper, it))
             }?.let {
                 reading("name", "${upper.text.trim()} ${it.text.trim()}", upper.join(it))
             }
@@ -174,10 +183,28 @@ internal object BagOcrDraftFields {
     private fun isShortTitleLine(line: OcrTextBlock, lines: List<OcrTextBlock>, brandText: Set<String>): Boolean {
         val text = line.text.trim()
         val key = CoffeeMetadataNormalizer.normalizeSearch(text)
+        val number = titleNumberSuffix.find(text)
+        val base = number?.let { text.take(it.range.first) } ?: text
         return text.length <= MAX_TITLE_OPTION_CHARS && text.split(titleWhitespace).size <= MAX_TITLE_OPTION_WORDS &&
-            isPossibleTitle(text) && !isPackageSubtitle(text) && text.none { it in ".,;!?/@" } &&
-            text.count(Char::isDigit) <= 2 && key !in brandText &&
+            isPossibleTitle(base) && !isPackageSubtitle(base) && base.none { it in ".,;!?/@" } &&
+            base.count(Char::isDigit) <= 2 && key !in brandText &&
+            (number == null || isNumberedTitleBase(base) && CoffeeMetadataNormalizer.normalizeSearch(base) !in brandText) &&
             contextField(line) == null && readLine(line, lines) == null
+    }
+
+    private fun isNumberedTitleContinuation(upper: OcrTextBlock, lower: OcrTextBlock): Boolean {
+        val title = upper.text.trim()
+        return isNumberedTitleBase(title) && !hasTitleNumber(title) && titleNumber.matches(lower.text.trim())
+    }
+
+    private fun isNumberedTitleBase(value: String): Boolean =
+        !value.any(Char::isDigit) && CoffeeMetadataNormalizer.normalizeSearch(value) !in packageNumberHeadings
+
+    fun hasTitleNumber(value: String): Boolean = titleNumberSuffix.containsMatchIn(value)
+
+    /** Match spacing around a printed title number without changing either reading. */
+    fun shortlistTitleKey(value: String): String = printedTitleKey(value).replace(titleNumberSuffix) {
+        " " + it.value.replace(titleWhitespace, "")
     }
 
     private fun OcrTextBlock.nextTitleLine(lines: List<OcrTextBlock>): OcrTextBlock? =

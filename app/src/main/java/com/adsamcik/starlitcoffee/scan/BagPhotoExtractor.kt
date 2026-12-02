@@ -904,6 +904,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             )
         }
         if (readings.isEmpty() && !forEnrichment) return readRepeatedOcrName(photos)
+        if (forEnrichment) return selectEnrichmentTitle(readings)
         return readings.distinctBy { it.value.lowercase(Locale.ROOT) }.singleOrNull()
     }
 
@@ -1171,7 +1172,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         val exactLinesByPhoto = photos.associate { photo ->
             val literalLines = photo.passes.asSequence().flatMap { it.lines.asSequence() }
                 .filter { it.normalizedBounds(paddingFraction = 0f) != null }
-                .map { BagOcrDraftFields.printedTitleKey(it.text) }.toSet()
+                .map { BagOcrDraftFields.shortlistTitleKey(it.text) }.toSet()
             photo.uri to literalLines
         }
         return rankNameOptions(readings, exactLinesByPhoto)
@@ -1378,7 +1379,9 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         grounding.printedWeight?.takeUnless { allCandidates.any { it.fieldName == "weight" } }?.let(allCandidates::add)
         reporter.report(ScanStage.LLM_EXTRACT)
         val shortlist = if (llmProvider.isAvailable() && allCandidates.none { it.fieldName == "name" }) {
-            buildNameShortlist(processedPhotos, grounding).also { recordNameShortlist(it) }
+            observeScanStep(ScanStep.NAME_SHORTLIST_BUILD, describe = { options: List<ScanNameOption> ->
+                ScanStepResult(if (options.isEmpty()) ScanStepOutcome.EMPTY else ScanStepOutcome.OK)
+            }) { buildNameShortlist(processedPhotos, grounding) }.also { recordNameShortlist(it) }
         } else {
             emptyList()
         }

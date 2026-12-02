@@ -4,8 +4,24 @@ import com.adsamcik.starlitcoffee.data.network.llm.LlmNameOption
 import com.adsamcik.starlitcoffee.util.BagCaptureSide
 import com.adsamcik.starlitcoffee.util.BagFieldCandidate
 import com.adsamcik.starlitcoffee.util.BagPhotoRect
+import java.text.Normalizer
 
 private const val MAX_MODEL_NAME_OPTIONS = 5
+private val latinDiacritics = Regex("""(\p{sc=Latin})\p{Mn}+""")
+
+/** Use the original front spelling when both panels identify the same title with different accents. */
+internal fun selectEnrichmentTitle(readings: List<BagFieldCandidate>): BagFieldCandidate? {
+    val distinct = readings.distinctBy { BagOcrDraftFields.printedTitleKey(it.value) }
+    distinct.singleOrNull()?.let { return it }
+    val front = distinct.singleOrNull { it.side == BagCaptureSide.FRONT && it.previewRect != null } ?: return null
+    val back = readings.filter { it.side == BagCaptureSide.BACK && it.previewRect != null }
+    if (back.isEmpty()) return null
+    fun withoutDiacritics(reading: BagFieldCandidate): String =
+        Normalizer.normalize(BagOcrDraftFields.printedTitleKey(reading.value), Normalizer.Form.NFD)
+            .replace(latinDiacritics, "$1")
+    val key = withoutDiacritics(front)
+    return front.takeIf { distinct.all { withoutDiacritics(it) == key } }
+}
 
 internal data class NameOptionReading(
     val evidence: BagFieldCandidate,
@@ -22,13 +38,15 @@ internal fun rankNameOptions(
     readings: List<NameOptionReading>,
     exactLinesByPhoto: Map<String, Set<String>>,
 ): List<ScanNameOption> {
-    val ordered = readings.groupBy { BagOcrDraftFields.printedTitleKey(it.evidence.value) }
+    val ordered = readings.groupBy { BagOcrDraftFields.shortlistTitleKey(it.evidence.value) }
         .map { (exactKey, matches) ->
             // The strongest spelling evidence comes from another photo.
             // Reprocessing the same photo does not add another view.
             val photos = matches.mapNotNullTo(mutableSetOf()) { it.evidence.previewUri }
             exactLinesByPhoto.forEach { (uri, lines) -> if (exactKey in lines) photos.add(uri) }
+            val numbered = BagOcrDraftFields.hasTitleNumber(matches.first().evidence.value)
             val best = matches.minWith(compareBy<NameOptionReading> { it.evidence.previewRect == null }
+                .thenBy { numbered && it.evidence.supportingText?.contains('\n') == true }
                 .thenBy { it.evidence.side != BagCaptureSide.FRONT }.thenBy { it.passIndex }.thenBy { it.rank })
             RankedNameReading(best, photos.size.coerceAtLeast(1), matches.size)
         }.sortedWith(compareByDescending<RankedNameReading> { it.photos }

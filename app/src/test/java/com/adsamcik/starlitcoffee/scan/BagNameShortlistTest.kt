@@ -108,6 +108,47 @@ class BagNameShortlistTest {
     }
 
     @Test
+    fun `title readings across panels preserve the original front diacritics`() {
+        val front = option("Svítání", "front", 0).evidence
+        val back = option("Svitani", "back", 0).evidence
+        assertEquals(front, selectEnrichmentTitle(listOf(front, back)))
+        assertEquals(null, selectEnrichmentTitle(listOf(front, back.copy(value = "Zátiší"))))
+        assertEquals(null, selectEnrichmentTitle(listOf(front.copy(previewRect = null), back)))
+        assertEquals(null, selectEnrichmentTitle(listOf(front, back.copy(previewRect = null))))
+        // A meaningful mark in a non-Latin script is not a Latin spelling variant.
+        assertEquals(null, selectEnrichmentTitle(listOf(front.copy(value = "はる"), back.copy(value = "ばる"))))
+    }
+
+    @Test
+    fun `a centered number completes the title but package identifiers do not become names`() {
+        val upper = line("River Stone", 100, 140, 180, 34)
+        val number = line("No.4", 155, 175, 70, 28)
+        val details = listOf(
+            line("LOT No. 9", 100, 230, 120, 25), line("NET WEIGHT: 250 g", 100, 260, 168, 12),
+            line("Šarže č. 14", 100, 289, 120, 25), line("Lote n° 7", 100, 324, 120, 25),
+        )
+        val split = BagOcrDraftFields.nameShortlist(listOf(upper, number) + details)
+        assertEquals(listOf("River Stone No.4", "River Stone"), split.map { it.value })
+        assertEquals("River Stone\nNo.4", split.first().source.text)
+        val single = BagOcrDraftFields.nameShortlist(listOf(upper.copy(text = "RIVER STONE No. 4")) + details)
+        assertEquals(listOf("RIVER STONE No. 4"), single.map { it.value })
+        val separate = BagOcrDraftFields.nameShortlist(listOf(upper, number.copy(leftPx = 355)) + details)
+        assertEquals(listOf("River Stone"), separate.map { it.value })
+    }
+
+    @Test
+    fun `separate panel layouts corroborate a printed number and favor its complete single line`() {
+        val front = option("River Stone No.4", "front", 0).let {
+            it.copy(evidence = it.evidence.copy(supportingText = "River Stone\nNo.4"))
+        }
+        val back = option("RIVER STONE No. 4", "back", 0)
+        val options = rankNameOptions(listOf(front, back, option("River Stone", "front", 1)), emptyMap())
+        assertEquals(listOf("RIVER STONE No. 4", "River Stone"), options.map { it.option.text })
+        assertEquals(2, options.first().option.photoCount)
+        assertEquals(back.evidence, options.first().evidence)
+    }
+
+    @Test
     fun `a matching original crop anchors the draft on that photo`() {
         val options = rankNameOptions(
             listOf(option("Cedar Ridge", "front", 1), option("CEDAR RIDGE", "back", 0)),
