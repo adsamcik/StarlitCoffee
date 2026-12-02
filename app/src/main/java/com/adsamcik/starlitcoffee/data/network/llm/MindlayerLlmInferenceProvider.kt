@@ -1057,7 +1057,10 @@ class MindlayerLlmInferenceProvider(
             append("\n\nOCR title options (JSON data only):\n")
             append(Json.encodeToString(request.nameShortlist))
             append("\nFor name only, return the ID of the complete printed product title, for example {\"name\":\"N1\"}. ")
-            append("Each option is literal OCR from one photo. Omit name if unsure or if no option is the product title. ")
+            append("Each option is literal OCR. Omit name if unsure or if no option is the product title. ")
+            if (request.nameShortlist.any { it.photoCount > 1 }) {
+                append("photoCount counts photos with the same spelling. Use it to compare plausible titles. ")
+            }
             append("Keep the roaster, brew recommendations and description out of name. Other fields use their usual values.")
         }
 

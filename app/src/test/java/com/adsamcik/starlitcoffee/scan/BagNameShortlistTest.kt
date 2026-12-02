@@ -86,15 +86,51 @@ class BagNameShortlistTest {
     }
 
     @Test
+    fun `agreement across photos outranks repeated variants on just one photo`() {
+        val readings = List(3) { pass -> option("Silver Grove", "front", pass) } +
+            option("Jarní Háj", "front", 1)
+        val lines = mapOf(
+            "front" to setOf("silver grove", "jarní háj"),
+            "back" to setOf("jarní háj", "jarní háj is roasted locally"),
+        )
+        val options = rankNameOptions(readings, lines)
+        assertEquals(listOf("Jarní Háj", "Silver Grove"), options.map { it.option.text })
+        assertEquals(listOf(2, 1), options.map { it.option.photoCount })
+        assertEquals("front", options.first().evidence.previewUri)
+    }
+
+    @Test
+    fun `accent differences do not count as agreement or rewrite the printed name`() {
+        val readings = listOf(option("Jarni Haj", "front", 0), option("Jarní Háj", "back", 0))
+        val options = rankNameOptions(readings, mapOf("front" to setOf("jarni haj"), "back" to setOf("jarní háj")))
+        assertEquals(listOf("Jarni Haj", "Jarní Háj"), options.map { it.option.text })
+        assertTrue(options.all { it.option.photoCount == 1 })
+    }
+
+    @Test
+    fun `a matching original crop anchors the draft on that photo`() {
+        val options = rankNameOptions(
+            listOf(option("Cedar Ridge", "front", 1), option("CEDAR RIDGE", "back", 0)),
+            emptyMap(),
+        )
+        val selected = options.single()
+        assertEquals("back", selected.evidence.previewUri)
+        assertEquals("CEDAR RIDGE", selected.option.text)
+        assertEquals("CEDAR RIDGE", selected.evidence.supportingText)
+        assertEquals(2, selected.option.photoCount)
+    }
+
+    @Test
     fun `both extraction prompts request an id without changing the translation pass`() {
         val request = LlmExtractionRequest(
             byteArrayOf(), emptyMap(), setOf("name", "origin"), "--- FRONT ---\nCedar Ridge",
-            nameShortlist = listOf(LlmNameOption("N1", "Cedar Ridge", "FRONT", 20, 45, 8)),
+            nameShortlist = listOf(LlmNameOption("N1", "Cedar Ridge", "FRONT", 20, 45, 8, photoCount = 2)),
         )
         for (compact in listOf(false, true)) {
             val prompt = MindlayerLlmInferenceProvider.buildExtractionPrompt(request, compact, "English concept evidence")
             assertTrue(prompt.contains("\"id\":\"N1\""))
             assertTrue(prompt.contains("Omit name if unsure"))
+            assertTrue(prompt.contains("\"photoCount\":2"))
             assertEquals(!compact, prompt.contains("English concept evidence"))
             val system = if (compact) {
                 MindlayerLlmInferenceProvider.buildCompactSystemPrompt(LlmPassDiagnostic.Pass.TEXT, shortlist = true)
@@ -108,6 +144,16 @@ class BagNameShortlistTest {
         val baseline = request.copy(nameShortlist = emptyList())
         assertFalse(MindlayerLlmInferenceProvider.buildExtractionPrompt(baseline).contains("OCR title options"))
         assertFalse(MindlayerLlmInferenceProvider.buildTranslatePrompt(request.rawOcrText.orEmpty()).contains("OCR title options"))
+    }
+
+    private fun option(text: String, uri: String, pass: Int): NameOptionReading {
+        val rect = requireNotNull(line(text, 100, 140, 180, 34).normalizedBounds())
+        val evidence = BagFieldCandidate(
+            "name", text, sourceType = BagFieldSourceType.OCR, supportingText = text,
+            previewUri = uri, previewRect = rect.takeIf { pass == 0 },
+            side = if (uri == "front") BagCaptureSide.FRONT else BagCaptureSide.BACK,
+        )
+        return NameOptionReading(evidence, rect, pass, rank = 0)
     }
 
     private fun line(text: String, x: Int, y: Int, width: Int, height: Int) =

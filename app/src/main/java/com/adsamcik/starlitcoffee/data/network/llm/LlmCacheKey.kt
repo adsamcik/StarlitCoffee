@@ -27,7 +27,7 @@ internal object LlmCacheKey {
      * requests with the same image but different [SCHEMA_VERSION] will
      * compute to different cache keys.
      */
-    const val SCHEMA_VERSION = "v6-name-shortlist"
+    const val SCHEMA_VERSION = "v7-name-photo-corroboration"
 
     fun compute(
         imageBytes: ByteArray,

@@ -75,4 +75,6 @@ data class LlmNameOption(
     val left: Int,
     val top: Int,
     val height: Int,
+    /** Number of photos where the same literal text was read. */
+    val photoCount: Int = 1,
 )

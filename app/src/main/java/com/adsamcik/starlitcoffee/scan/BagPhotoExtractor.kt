@@ -170,7 +170,6 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
     private var currentKnownValues: KnownFieldValues = KnownFieldValues.EMPTY
 
     private companion object {
-        private const val MAX_MODEL_NAME_OPTIONS = 5
         private const val MAX_BAG_PHOTO_DECODE_LONG_EDGE_PX = 2048
         // Queueing and inference share the timeout. A timed-out request falls
         // back to the OCR draft without repeating the same inference.
@@ -1168,35 +1167,30 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
                 }
             }
         }
-        val ordered = readings.groupBy { BagOcrDraftFields.printedTitleKey(it.evidence.value) }
-            .values.map { matches ->
-                val best = matches.minWith(compareBy<NameOptionReading> { it.evidence.side != BagCaptureSide.FRONT }
-                    .thenBy { it.passIndex }.thenBy { it.rank })
-                best to matches.size
-            }.sortedWith(compareBy<Pair<NameOptionReading, Int>> { it.first.evidence.side == BagCaptureSide.BACK }
-                .thenByDescending { it.second }.thenBy { it.first.rank }.thenBy { it.first.passIndex })
-            .take(MAX_MODEL_NAME_OPTIONS)
-        return ordered.mapIndexed { index, (reading, _) ->
-            val evidence = reading.evidence
-            val rect = reading.rect
-            ScanNameOption(
-                LlmNameOption(
-                    "N${index + 1}", evidence.value, evidence.side?.name.orEmpty(),
-                    (rect.leftFraction * 100).toInt(), (rect.topFraction * 100).toInt(),
-                    ((rect.bottomFraction - rect.topFraction) * 100).toInt(),
-                ),
-                evidence,
-            )
+        if (readings.isEmpty()) return emptyList()
+        val exactLinesByPhoto = photos.associate { photo ->
+            val literalLines = photo.passes.asSequence().flatMap { it.lines.asSequence() }
+                .filter { it.normalizedBounds(paddingFraction = 0f) != null }
+                .map { BagOcrDraftFields.printedTitleKey(it.text) }.toSet()
+            photo.uri to literalLines
         }
+        return rankNameOptions(readings, exactLinesByPhoto)
     }
 
-    private suspend fun recordNameShortlist(count: Int) {
+    private suspend fun recordNameShortlist(shortlist: List<ScanNameOption>) {
         val context = currentCoroutineContext()[ScanDiagnosticContext] ?: return
-        val decision = if (count > 0) ScanFieldDecision.CANDIDATE else ScanFieldDecision.MISSING
+        val decision = if (shortlist.isNotEmpty()) ScanFieldDecision.CANDIDATE else ScanFieldDecision.MISSING
         ScanPipelineDiagnostics.recordField(
             ScanFieldDiagnostic(context, ScanFieldCheckpoint.NAME_SHORTLIST, BagDraftField.NAME, decision,
-                source = BagFieldSourceType.OCR, count = count),
+                source = BagFieldSourceType.OCR, count = shortlist.size),
         )
+        val corroborated = shortlist.count { it.option.photoCount > 1 }
+        if (corroborated > 0) {
+            ScanPipelineDiagnostics.recordField(
+                ScanFieldDiagnostic(context, ScanFieldCheckpoint.NAME_SHORTLIST_CORROBORATION, BagDraftField.NAME,
+                    ScanFieldDecision.CANDIDATE, source = BagFieldSourceType.OCR, count = corroborated),
+            )
+        }
     }
 
     private suspend fun tryLlmEnrichment(
@@ -1384,7 +1378,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         grounding.printedWeight?.takeUnless { allCandidates.any { it.fieldName == "weight" } }?.let(allCandidates::add)
         reporter.report(ScanStage.LLM_EXTRACT)
         val shortlist = if (llmProvider.isAvailable() && allCandidates.none { it.fieldName == "name" }) {
-            buildNameShortlist(processedPhotos, grounding).also { recordNameShortlist(it.size) }
+            buildNameShortlist(processedPhotos, grounding).also { recordNameShortlist(it) }
         } else {
             emptyList()
         }
@@ -1883,15 +1877,6 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             .addOnSuccessListener { codes -> cont.resume(codes) }
             .addOnFailureListener { cont.resume(null) }
     }
-
-    private data class NameOptionReading(
-        val evidence: BagFieldCandidate,
-        val rect: BagPhotoRect,
-        val passIndex: Int,
-        val rank: Int,
-    )
-
-    private data class ScanNameOption(val option: LlmNameOption, val evidence: BagFieldCandidate)
 
     private data class ProcessedBagPhoto(
         val uri: String,
