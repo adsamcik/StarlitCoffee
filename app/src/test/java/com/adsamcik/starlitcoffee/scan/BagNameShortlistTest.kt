@@ -1,0 +1,119 @@
+package com.adsamcik.starlitcoffee.scan
+
+import com.adsamcik.starlitcoffee.data.network.llm.LlmExtractionRequest
+import com.adsamcik.starlitcoffee.data.network.llm.LlmNameOption
+import com.adsamcik.starlitcoffee.data.network.llm.MindlayerLlmInferenceProvider
+import com.adsamcik.starlitcoffee.domain.scandiagnostics.LlmPassDiagnostic
+import com.adsamcik.starlitcoffee.util.BagCaptureQuality
+import com.adsamcik.starlitcoffee.util.BagCaptureSide
+import com.adsamcik.starlitcoffee.util.BagFieldCandidate
+import com.adsamcik.starlitcoffee.util.BagFieldConfidence
+import com.adsamcik.starlitcoffee.util.BagFieldSourceType
+import com.adsamcik.starlitcoffee.util.BagPhotoAnalysis
+import com.adsamcik.starlitcoffee.util.OcrFieldExtractor.OcrTextBlock
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BagNameShortlistTest {
+    @Test
+    fun `a centered display line can continue a title without joining a neighboring column`() {
+        val heading = line("Cedar Ridge", 100, 140, 180, 34)
+        val subtitle = line("Espresso", 137, 182, 106, 19)
+        val detail = line("NET WEIGHT: 250 g", 100, 252, 168, 12)
+        val otherColumn = line("Side Story", 350, 171, 90, 18)
+        val options = BagOcrDraftFields.nameShortlist(listOf(heading, subtitle, detail, otherColumn))
+        assertEquals("Cedar Ridge Espresso", options.first().value)
+        assertEquals("Cedar Ridge\nEspresso", options.first().source.text)
+        assertTrue(options.none { it.value.contains("Cedar Ridge Side Story") })
+        assertTrue(options.none { it.value == "Espresso" })
+    }
+
+    @Test
+    fun `a selected option grounds the exact same-photo text without trusting the model quote`() {
+        val grounding = label("Cedar Ridge\nEspresso\nNET WEIGHT: 250 g")
+        val evidence = BagFieldCandidate(
+            "name", "Cedar Ridge Espresso", sourceType = BagFieldSourceType.OCR,
+            supportingText = "Cedar Ridge\nEspresso", previewUri = "front",
+            side = BagCaptureSide.FRONT, previewRect = line("Cedar Ridge", 100, 140, 180, 34).normalizedBounds(),
+        )
+        val pick = BagFieldCandidate(
+            "name", "N1", sourceType = BagFieldSourceType.LLM,
+            confidenceHint = BagFieldConfidence.HIGH, supportingText = "wrong quote", previewUri = "wrong photo",
+        )
+        assertTrue(grounding.acceptsShortlistEvidence(evidence))
+        val selected = grounding.textCandidates(listOf(pick), mapOf("N1" to evidence)).single()
+        assertEquals(evidence.value, selected.value)
+        assertEquals(evidence.supportingText, selected.supportingText)
+        assertEquals(evidence.previewRect, selected.previewRect)
+        assertEquals("front", selected.previewUri)
+        assertEquals(BagFieldConfidence.MEDIUM, selected.confidenceHint)
+        assertTrue(grounding.textCandidates(listOf(pick.copy(value = "N9")), mapOf("N1" to evidence)).isEmpty())
+        assertTrue(grounding.textCandidates(listOf(pick.copy(value = evidence.value)), mapOf("N1" to evidence)).isEmpty())
+        assertTrue(grounding.textCandidates(listOf(pick.copy(value = evidence.value))).isEmpty())
+    }
+
+    @Test
+    fun `a corroborated brand is excluded even when the front has lost its brand marker`() {
+        val brand = line("Pine Beacon", 90, 48, 195, 55)
+        val title = line("Cedar Ridge", 100, 140, 180, 34)
+        val front = listOf(brand, title, line("Espresso", 137, 182, 106, 19))
+        val back = listOf(line("PINE BEACON COFFEE", 94, 470, 240, 14))
+        val anotherPass = listOf(line("Pine Beacon Coffee", 90, 463, 234, 17))
+        val onePass = BagOcrDraftFields.corroboratedBrandKeys(listOf(back))
+        assertTrue(BagOcrDraftFields.nameShortlist(front, onePass).any { it.value == brand.text })
+
+        val confirmed = BagOcrDraftFields.corroboratedBrandKeys(listOf(back, anotherPass))
+        val options = BagOcrDraftFields.nameShortlist(front, confirmed)
+        assertFalse(options.any { it.value == brand.text })
+        assertEquals("Cedar Ridge Espresso", options.first().value)
+        val sharedWord = front.map { if (it == brand) it.copy(text = "Beacon") else it }
+        assertTrue(BagOcrDraftFields.nameShortlist(sharedWord, confirmed).any { it.value == "Beacon" })
+        val splitBrand = front - brand + listOf(line("Pine", 90, 48, 80, 55), line("Beacon", 179, 48, 106, 55))
+        assertFalse(BagOcrDraftFields.nameShortlist(splitBrand, confirmed).any { it.value in setOf("Pine", "Beacon") })
+    }
+
+    @Test
+    fun `blank labels and roaster text cannot supply an eligible title`() {
+        assertTrue(BagOcrDraftFields.nameShortlist(emptyList()).isEmpty())
+        val evidence = BagFieldCandidate(
+            "name", "Pine Beacon Coffee", sourceType = BagFieldSourceType.OCR,
+            supportingText = "Pine Beacon Coffee", previewUri = "front",
+        )
+        val grounding = label("ROASTED BY: Pine Beacon Coffee")
+        assertFalse(grounding.acceptsShortlistEvidence(evidence))
+    }
+
+    @Test
+    fun `both extraction prompts request an id without changing the translation pass`() {
+        val request = LlmExtractionRequest(
+            byteArrayOf(), emptyMap(), setOf("name", "origin"), "--- FRONT ---\nCedar Ridge",
+            nameShortlist = listOf(LlmNameOption("N1", "Cedar Ridge", "FRONT", 20, 45, 8)),
+        )
+        for (compact in listOf(false, true)) {
+            val prompt = MindlayerLlmInferenceProvider.buildExtractionPrompt(request, compact, "English concept evidence")
+            assertTrue(prompt.contains("\"id\":\"N1\""))
+            assertTrue(prompt.contains("Omit name if unsure"))
+            assertEquals(!compact, prompt.contains("English concept evidence"))
+            val system = if (compact) {
+                MindlayerLlmInferenceProvider.buildCompactSystemPrompt(LlmPassDiagnostic.Pass.TEXT, shortlist = true)
+            } else {
+                MindlayerLlmInferenceProvider.buildSystemPrompt(extended = true, shortlist = true)
+            }
+            assertTrue(system.contains("return only the supplied OCR option ID"))
+            assertFalse(system.contains("Copy the complete product title verbatim"))
+            assertFalse(system.contains("Copy only the complete product title into name"))
+        }
+        val baseline = request.copy(nameShortlist = emptyList())
+        assertFalse(MindlayerLlmInferenceProvider.buildExtractionPrompt(baseline).contains("OCR title options"))
+        assertFalse(MindlayerLlmInferenceProvider.buildTranslatePrompt(request.rawOcrText.orEmpty()).contains("OCR title options"))
+    }
+
+    private fun line(text: String, x: Int, y: Int, width: Int, height: Int) =
+        OcrTextBlock(text, height, y, x, width, 500, 700)
+
+    private fun label(text: String): BagLabelGrounding = BagLabelGrounding(
+        listOf(BagPhotoAnalysis("front", BagCaptureSide.FRONT, BagCaptureQuality(30f, 0f, 0f, 0f, 1, true), text)),
+    )
+}

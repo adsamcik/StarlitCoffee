@@ -127,6 +127,75 @@ internal object BagOcrDraftFields {
             ?: if (roasterReadings.isEmpty()) readEditionTitle(lines) else null
     }
 
+    /** Title alternatives for Mindlayer to review. Each pair is from one OCR pass and one column. */
+    fun nameShortlist(lines: List<OcrTextBlock>, corroboratedBrands: Set<String> = emptySet()): List<Reading> {
+        val located = lines.filter { it.hasLocation() }.sortedBy { it.centerY }
+        if (located.isEmpty()) return emptyList()
+        val medianHeight = located.map { it.heightPx }.sorted()[located.size / 2]
+        val brandText = brandCueKeys(located) + corroboratedBrands
+        val splitBrand = splitBrandLines(located, corroboratedBrands)
+        val titles = located.filter { line ->
+            line.heightPx >= medianHeight && line !in splitBrand && isShortTitleLine(line, located, brandText)
+        }.sortedByDescending { it.heightPx }
+        return titles.flatMap { upper ->
+            val lower = upper.nextTitleLine(located)
+            val pair = lower?.takeIf {
+                it !in splitBrand && (isShortTitleLine(it, located, brandText) || isBrewStyleContinuation(it.text))
+            }?.let {
+                reading("name", "${upper.text.trim()} ${it.text.trim()}", upper.join(it))
+            }
+            listOfNotNull(pair, reading("name", upper.text.trim(), upper))
+        }.distinctBy { printedTitleKey(it.value) }.take(MAX_SHORTLIST_PER_PASS)
+    }
+
+    fun corroboratedBrandKeys(passes: List<List<OcrTextBlock>>): Set<String> =
+        passes.flatMap(::brandCueKeys).groupingBy { it }.eachCount().filterValues { it >= 2 }.keys
+
+    private fun brandCueKeys(lines: List<OcrTextBlock>): Set<String> {
+        val located = lines.filter { it.hasLocation() }.sortedBy { it.centerY }
+        return located.flatMap { brandCueText(it, located).orEmpty() }.toSet()
+    }
+
+    private fun splitBrandLines(lines: List<OcrTextBlock>, brands: Set<String>): Set<OcrTextBlock> {
+        if (brands.isEmpty()) return emptySet()
+        return buildSet {
+            for (left in lines) {
+                val right = lines.filter { it.leftPx - left.right in 0..left.heightPx && left.sharesRow(it) }
+                    .minByOrNull { it.leftPx } ?: continue
+                val combined = CoffeeMetadataNormalizer.normalizeSearch(left.text + " " + right.text)
+                if (combined in brands) {
+                    add(left)
+                    add(right)
+                }
+            }
+        }
+    }
+
+    private fun isShortTitleLine(line: OcrTextBlock, lines: List<OcrTextBlock>, brandText: Set<String>): Boolean {
+        val text = line.text.trim()
+        val key = CoffeeMetadataNormalizer.normalizeSearch(text)
+        return text.length <= MAX_TITLE_OPTION_CHARS && text.split(titleWhitespace).size <= MAX_TITLE_OPTION_WORDS &&
+            isPossibleTitle(text) && !isPackageSubtitle(text) && text.none { it in ".,;!?/@" } &&
+            text.count(Char::isDigit) <= 2 && key !in brandText &&
+            contextField(line) == null && readLine(line, lines) == null
+    }
+
+    private fun OcrTextBlock.nextTitleLine(lines: List<OcrTextBlock>): OcrTextBlock? =
+        lines.firstOrNull { it.centerY > centerY && it.overlapsColumn(this, 0) }?.takeIf {
+            centeredWith(it) && it.centerY - centerY <= heightPx * 1.5f &&
+                it.heightPx >= heightPx * 0.4f && it.heightPx <= heightPx * 1.1f
+        }
+
+    private fun isBrewStyleContinuation(text: String): Boolean =
+        CoffeeMetadataNormalizer.exactCanonicalKey("roastLevel", text, Locale.ENGLISH) in brewStyleKeys
+
+    private val brewStyleKeys = listOf("Filter", "Espresso", "Omniroast").mapNotNull {
+        CoffeeMetadataNormalizer.exactCanonicalKey("roastLevel", it, Locale.ENGLISH)
+    }.toSet()
+    private const val MAX_SHORTLIST_PER_PASS = 6
+    private const val MAX_TITLE_OPTION_CHARS = 55
+    private const val MAX_TITLE_OPTION_WORDS = 6
+
     /**
      * Repeated wording can recover a title with no caption. An original photo must also
      * put it between a separate brand cue and printed package details.
@@ -216,7 +285,7 @@ internal object BagOcrDraftFields {
             BagLabelGrounding.isProductDescription(value)
     }
 
-    private fun printedTitleKey(value: String): String =
+    fun printedTitleKey(value: String): String =
         Normalizer.normalize(value, Normalizer.Form.NFC).trim().lowercase(Locale.ROOT).replace(titleWhitespace, " ")
 
     private fun readTitleAboveProductSubtitle(lines: List<OcrTextBlock>): Reading? {

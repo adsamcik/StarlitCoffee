@@ -51,6 +51,7 @@ internal class BagLabelGrounding(
         }
     }
     private val readings = lines.flatten()
+    private val photosByUri = photos.associateBy { it.uri }
     private val printedDates = ocrCandidates.filter {
         it.fieldName in dateFields && it.sourceType == BagFieldSourceType.OCR && !it.supportingText.isNullOrBlank()
     }
@@ -134,8 +135,16 @@ internal class BagLabelGrounding(
         }
     }
 
-    fun textCandidates(candidates: List<BagFieldCandidate>, observe: GroundingObserver? = null): List<BagFieldCandidate> =
-        groundCandidates(candidates, visionPhoto = null, observe = observe)
+    fun textCandidates(
+        candidates: List<BagFieldCandidate>,
+        nameShortlist: Map<String, BagFieldCandidate> = emptyMap(),
+        observe: GroundingObserver? = null,
+    ): List<BagFieldCandidate> = groundCandidates(candidates, visionPhoto = null, observe = observe, nameShortlist = nameShortlist)
+
+    fun acceptsShortlistEvidence(evidence: BagFieldCandidate): Boolean =
+        evidence.sourceType == BagFieldSourceType.OCR && printedProductName == null &&
+            !isProductDescription(evidence.value) &&
+            groundIdentity(evidence, needsRole = false, located = evidence) != null
 
     fun visionCandidates(
         candidates: List<BagFieldCandidate>,
@@ -147,12 +156,31 @@ internal class BagLabelGrounding(
         candidates: List<BagFieldCandidate>,
         visionPhoto: String?,
         observe: GroundingObserver?,
+        nameShortlist: Map<String, BagFieldCandidate> = emptyMap(),
     ): List<BagFieldCandidate> {
-        val proposedNames = candidates.filter { it.fieldName == "name" }
-        val proposedRoasters = candidates.filter { it.fieldName == "roaster" }
+        val selected = if (nameShortlist.isEmpty()) candidates else candidates.mapNotNull { candidate ->
+            if (candidate.fieldName != "name") return@mapNotNull candidate
+            val evidence = nameShortlist[candidate.value]
+            if (evidence == null) {
+                observe?.reportDecision(candidate, null, ScanFieldReason.INVALID_SHORTLIST_ID)
+                return@mapNotNull null
+            }
+            candidate.copy(
+                value = evidence.value,
+                rawValue = evidence.value,
+                supportingText = evidence.supportingText,
+                previewUri = evidence.previewUri,
+                previewRect = evidence.previewRect,
+                side = evidence.side,
+                confidenceHint = candidate.confidenceHint.takeUnless { it == BagFieldConfidence.HIGH } ?: BagFieldConfidence.MEDIUM,
+            )
+        }
+        val shortlistedName = nameShortlist.isNotEmpty()
+        val proposedNames = selected.filter { it.fieldName == "name" }
+        val proposedRoasters = selected.filter { it.fieldName == "roaster" }
         val shared = proposedNames.map { words(it.value) }.toSet() intersect proposedRoasters.map { words(it.value) }.toSet()
         val swappedName = proposedNames.any { conflictsWithRole(it) }
-        return candidates.mapNotNull { candidate ->
+        return selected.mapNotNull { candidate ->
             var rejection = ScanFieldReason.FAILED_GROUNDING
             fun reject(reason: ScanFieldReason): BagFieldCandidate? {
                 rejection = reason
@@ -162,6 +190,7 @@ internal class BagLabelGrounding(
                 "name" -> when {
                     printedProductName != null -> reject(ScanFieldReason.PRINTED_VALUE_PREFERRED)
                     isProductDescription(candidate.value) -> reject(ScanFieldReason.PRODUCT_DESCRIPTION)
+                    shortlistedName -> groundIdentity(candidate, words(candidate.value) in shared, ::reject, located = candidate)
                     else -> groundIdentity(candidate, words(candidate.value) in shared, ::reject)
                         ?: recoverJoinedName(candidate, proposedRoasters)
                 }
@@ -336,6 +365,7 @@ internal class BagLabelGrounding(
         candidate: BagFieldCandidate,
         needsRole: Boolean,
         reject: (ScanFieldReason) -> BagFieldCandidate? = { null },
+        located: BagFieldCandidate? = null,
     ): BagFieldCandidate? {
         val value = words(candidate.value)
         val normalized = CoffeeMetadataNormalizer.normalizeSearch(candidate.value)
@@ -344,6 +374,13 @@ internal class BagLabelGrounding(
         }
         val own = roles.firstOrNull { it.field == candidate.fieldName &&
             (words(it.value) == value || candidate.fieldName == "roaster" && words(it.value).containsWords(value)) }
+        val sourcePhoto = located?.previewUri?.let(photosByUri::get)
+        val quote = located?.supportingText
+        val location = if (sourcePhoto != null && !quote.isNullOrBlank() && words(quote) == value) {
+            Reading(quote, sourcePhoto)
+        } else {
+            null
+        }
         val source = own?.reading ?: run {
             if (needsRole || conflictsWithRole(candidate)) return reject(ScanFieldReason.CONFLICTING_ROLE)
             val isNonIdentity = captionRole(candidate.value) != null ||
@@ -352,9 +389,9 @@ internal class BagLabelGrounding(
             if (isNonIdentity || ambiguousSticker) return reject(ScanFieldReason.INVALID_OR_AMBIGUOUS)
             // A flattened pair is not evidence of a complete product title.
             val eligible = if (candidate.fieldName == "roaster") readings + pairedReadings else readings
-            eligible.firstOrNull { it.words == value } ?: return reject(ScanFieldReason.UNSUPPORTED_EVIDENCE)
+            location ?: eligible.firstOrNull { it.words == value } ?: return reject(ScanFieldReason.UNSUPPORTED_EVIDENCE)
         }
-        return source.supportIdentity(candidate) ?: reject(ScanFieldReason.DUPLICATE_EVIDENCE)
+        return (location ?: source).supportIdentity(candidate) ?: reject(ScanFieldReason.DUPLICATE_EVIDENCE)
     }
 
     private fun Reading.supportIdentity(candidate: BagFieldCandidate): BagFieldCandidate? {

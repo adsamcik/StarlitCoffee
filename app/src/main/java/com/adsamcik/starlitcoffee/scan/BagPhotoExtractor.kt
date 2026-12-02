@@ -16,6 +16,7 @@ import com.adsamcik.starlitcoffee.data.network.SafeQrLinkMetadataExplorer
 import com.adsamcik.starlitcoffee.data.network.llm.LlmCacheKey
 import com.adsamcik.starlitcoffee.data.network.llm.LlmCombineRequest
 import com.adsamcik.starlitcoffee.data.network.llm.LlmExtractionRequest
+import com.adsamcik.starlitcoffee.data.network.llm.LlmNameOption
 import com.adsamcik.starlitcoffee.data.network.llm.LlmExtractionResult
 import com.adsamcik.starlitcoffee.data.network.llm.LlmInferenceProvider
 import com.adsamcik.starlitcoffee.data.network.llm.LlmRefineRequest
@@ -25,11 +26,15 @@ import com.adsamcik.starlitcoffee.data.network.llm.StubLlmInferenceProvider
 import com.adsamcik.starlitcoffee.data.network.ocr.OcrService
 import com.adsamcik.starlitcoffee.data.network.ocr.RecognizedText
 import com.adsamcik.starlitcoffee.data.network.ocr.ocrStepResult
+import com.adsamcik.starlitcoffee.data.work.BagDraftField
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanDiagnosticContext
 import com.adsamcik.starlitcoffee.scan.observability.ScanFieldCheckpoint
+import com.adsamcik.starlitcoffee.scan.observability.ScanFieldDecision
+import com.adsamcik.starlitcoffee.scan.observability.ScanFieldDiagnostic
 import com.adsamcik.starlitcoffee.scan.observability.ScanFieldReason
 import com.adsamcik.starlitcoffee.scan.observability.ScanOcrPass
 import com.adsamcik.starlitcoffee.scan.observability.ScanPhotoScope
+import com.adsamcik.starlitcoffee.scan.observability.ScanPipelineDiagnostics
 import com.adsamcik.starlitcoffee.scan.observability.ScanStep
 import com.adsamcik.starlitcoffee.scan.observability.ScanStepOutcome
 import com.adsamcik.starlitcoffee.scan.observability.ScanStepReason
@@ -165,6 +170,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
     private var currentKnownValues: KnownFieldValues = KnownFieldValues.EMPTY
 
     private companion object {
+        private const val MAX_MODEL_NAME_OPTIONS = 5
         private const val MAX_BAG_PHOTO_DECODE_LONG_EDGE_PX = 2048
         // Queueing and inference share the timeout. A timed-out request falls
         // back to the OCR draft without repeating the same inference.
@@ -1141,12 +1147,65 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         return Bitmap.createBitmap(bitmap, left, top, width, height)
     }
 
+    private fun buildNameShortlist(
+        photos: List<ProcessedBagPhoto>,
+        grounding: BagLabelGrounding,
+    ): List<ScanNameOption> {
+        val corroboratedBrands = BagOcrDraftFields.corroboratedBrandKeys(photos.flatMap { photo ->
+            photo.passes.map { it.lines }
+        })
+        val readings = photos.flatMap { photo ->
+            photo.passes.flatMapIndexed { passIndex, pass ->
+                BagOcrDraftFields.nameShortlist(pass.lines, corroboratedBrands).mapIndexedNotNull { rank, reading ->
+                    val rect = reading.source.normalizedBounds(paddingFraction = 0f) ?: return@mapIndexedNotNull null
+                    val evidence = BagFieldCandidate(
+                        "name", reading.value, sourceType = BagFieldSourceType.OCR,
+                        supportingText = reading.source.text, previewUri = photo.uri,
+                        previewRect = rect.takeIf { pass.label == "original" },
+                        side = photo.side,
+                    )
+                    NameOptionReading(evidence, rect, passIndex, rank).takeIf { grounding.acceptsShortlistEvidence(evidence) }
+                }
+            }
+        }
+        val ordered = readings.groupBy { BagOcrDraftFields.printedTitleKey(it.evidence.value) }
+            .values.map { matches ->
+                val best = matches.minWith(compareBy<NameOptionReading> { it.evidence.side != BagCaptureSide.FRONT }
+                    .thenBy { it.passIndex }.thenBy { it.rank })
+                best to matches.size
+            }.sortedWith(compareBy<Pair<NameOptionReading, Int>> { it.first.evidence.side == BagCaptureSide.BACK }
+                .thenByDescending { it.second }.thenBy { it.first.rank }.thenBy { it.first.passIndex })
+            .take(MAX_MODEL_NAME_OPTIONS)
+        return ordered.mapIndexed { index, (reading, _) ->
+            val evidence = reading.evidence
+            val rect = reading.rect
+            ScanNameOption(
+                LlmNameOption(
+                    "N${index + 1}", evidence.value, evidence.side?.name.orEmpty(),
+                    (rect.leftFraction * 100).toInt(), (rect.topFraction * 100).toInt(),
+                    ((rect.bottomFraction - rect.topFraction) * 100).toInt(),
+                ),
+                evidence,
+            )
+        }
+    }
+
+    private suspend fun recordNameShortlist(count: Int) {
+        val context = currentCoroutineContext()[ScanDiagnosticContext] ?: return
+        val decision = if (count > 0) ScanFieldDecision.CANDIDATE else ScanFieldDecision.MISSING
+        ScanPipelineDiagnostics.recordField(
+            ScanFieldDiagnostic(context, ScanFieldCheckpoint.NAME_SHORTLIST, BagDraftField.NAME, decision,
+                source = BagFieldSourceType.OCR, count = count),
+        )
+    }
+
     private suspend fun tryLlmEnrichment(
         photoUriList: List<String>,
         processedPhotos: List<ProcessedBagPhoto>,
         allCandidates: List<BagFieldCandidate>,
         combinedOcrText: String,
         knownFieldValues: KnownFieldValues,
+        nameShortlist: List<LlmNameOption>,
     ): LlmEnrichmentOutcome {
         if (!llmProvider.isAvailable()) {
             return unavailableModelStep(ScanStep.MODEL_TEXT)
@@ -1173,6 +1232,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             fieldsNeeded = fieldsNeeded,
             rawOcrText = combinedOcrText.takeIf { it.isNotBlank() },
             knownFieldValues = knownFieldValues,
+            nameShortlist = nameShortlist,
         )
     }
 
@@ -1183,6 +1243,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         fieldsNeeded: Set<String>,
         rawOcrText: String?,
         knownFieldValues: KnownFieldValues?,
+        nameShortlist: List<LlmNameOption> = emptyList(),
     ): LlmEnrichmentOutcome {
         if (!llmProvider.isAvailable()) {
             return unavailableModelStep(ScanStep.MODEL_TEXT)
@@ -1194,6 +1255,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             rawOcrText = rawOcrText,
             existingFields = existingFields,
             knownFieldValues = knownFieldValues,
+            passInputs = nameShortlist.takeIf { it.isNotEmpty() }?.let { Json.encodeToString(it) },
         )
         llmCache.get(imageHash)?.let { cached ->
             recordScanStepOutcome(ScanStep.MODEL_TEXT, ScanStepOutcome.CACHE_HIT)
@@ -1209,6 +1271,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             fieldsNeeded = fieldsNeeded,
             rawOcrText = rawOcrText,
             knownFieldValues = knownFieldValues,
+            nameShortlist = nameShortlist,
         )
         val result = runLlmExtractionWithRetry(request)
 
@@ -1320,17 +1383,25 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         enrichmentTitle?.let(allCandidates::add)
         grounding.printedWeight?.takeUnless { allCandidates.any { it.fieldName == "weight" } }?.let(allCandidates::add)
         reporter.report(ScanStage.LLM_EXTRACT)
+        val shortlist = if (llmProvider.isAvailable() && allCandidates.none { it.fieldName == "name" }) {
+            buildNameShortlist(processedPhotos, grounding).also { recordNameShortlist(it.size) }
+        } else {
+            emptyList()
+        }
         val llmOutcome = tryLlmEnrichment(
             photoUriList = photoUriList,
             processedPhotos = processedPhotos,
             allCandidates = allCandidates.toList(),
             combinedOcrText = combinedOcrText,
             knownFieldValues = currentKnownValues,
+            nameShortlist = shortlist.map { it.option },
         )
         val groundedText = observeGrounding(
             ScanFieldCheckpoint.TEXT_GROUNDING, llmOutcome.candidates, BAG_PHOTO_FIELD_NAMES,
             hasResponse = llmOutcome.status == LlmEnrichmentStatus.SUCCEEDED,
-        ) { observer -> grounding.textCandidates(llmOutcome.candidates, observer) }
+        ) { observer ->
+            grounding.textCandidates(llmOutcome.candidates, shortlist.associate { it.option.id to it.evidence }, observer)
+        }
         val textCandidates = attenuateLlmConfidenceForQuality(groundedText, goldenQuality)
         allCandidates += textCandidates
         onStageResult(llmOutcome.status)
@@ -1812,6 +1883,15 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             .addOnSuccessListener { codes -> cont.resume(codes) }
             .addOnFailureListener { cont.resume(null) }
     }
+
+    private data class NameOptionReading(
+        val evidence: BagFieldCandidate,
+        val rect: BagPhotoRect,
+        val passIndex: Int,
+        val rank: Int,
+    )
+
+    private data class ScanNameOption(val option: LlmNameOption, val evidence: BagFieldCandidate)
 
     private data class ProcessedBagPhoto(
         val uri: String,

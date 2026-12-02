@@ -2,6 +2,7 @@ package com.adsamcik.starlitcoffee.data.network.llm
 
 import com.adsamcik.starlitcoffee.domain.scanfield.FieldContext
 import com.adsamcik.starlitcoffee.util.KnownFieldValues
+import kotlinx.serialization.Serializable
 
 /**
  * Request payload for LLM-based bag field extraction.
@@ -38,7 +39,12 @@ data class LlmExtractionRequest(
     val rawOcrText: String? = null,
     /** User's known field values for grounding (origins, varieties, roasters, etc.). */
     val knownFieldValues: KnownFieldValues? = null,
+    /** Literal title options. Their evidence stays in the scan worker. */
+    val nameShortlist: List<LlmNameOption> = emptyList(),
 ) {
+    internal val hasNameShortlist: Boolean
+        get() = nameShortlist.isNotEmpty() && (fieldsNeeded.isEmpty() || "name" in fieldsNeeded)
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is LlmExtractionRequest) return false
@@ -46,7 +52,8 @@ data class LlmExtractionRequest(
             existingFields == other.existingFields &&
             fieldsNeeded == other.fieldsNeeded &&
             rawOcrText == other.rawOcrText &&
-            knownFieldValues == other.knownFieldValues
+            knownFieldValues == other.knownFieldValues &&
+            nameShortlist == other.nameShortlist
     }
 
     override fun hashCode(): Int {
@@ -55,6 +62,17 @@ data class LlmExtractionRequest(
         result = 31 * result + fieldsNeeded.hashCode()
         result = 31 * result + (rawOcrText?.hashCode() ?: 0)
         result = 31 * result + (knownFieldValues?.hashCode() ?: 0)
-        return result
+        return 31 * result + nameShortlist.hashCode()
     }
 }
+
+/** Prompt data only. Coordinates are percentages in the OCR pass that read this option. */
+@Serializable
+data class LlmNameOption(
+    val id: String,
+    val text: String,
+    val side: String,
+    val left: Int,
+    val top: Int,
+    val height: Int,
+)
