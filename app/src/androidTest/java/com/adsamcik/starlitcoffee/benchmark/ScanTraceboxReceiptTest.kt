@@ -33,6 +33,17 @@ class ScanTraceboxReceiptTest {
     }
 
     @Test
+    fun keepsTypedInferenceMilestoneForTheSelectedScan() {
+        val entry = "AI request pass=TRANSLATE at=HANDLE_READY ms=91 seq=7 session=-61 generation=8 work=9"
+        val projected = checkNotNull(ScanTraceboxReceipt.project(log(entry, REQUEST_TEMPLATE), 200L, sessionKey = -61L))
+        assertEquals(JsonPrimitive("request"), projected["kind"])
+        val fields = projected.getValue("fields").jsonObject
+        assertEquals(JsonPrimitive("HANDLE_READY"), fields["at"])
+        assertEquals(JsonPrimitive(7L), fields["seq"])
+        assertNull(ScanTraceboxReceipt.project(log(entry, REQUEST_TEMPLATE), 200L, sessionKey = 61L))
+    }
+
+    @Test
     fun excludesOtherScansAndUnknownOrPrivateRecords() {
         val entry = "Scan field=NAME at=REVIEW decision=MANUAL_ENTRY reason=null source=null count=null " +
             "session=-61 gen=8 work=9 photo=null pass=null"
@@ -62,5 +73,6 @@ class ScanTraceboxReceiptTest {
     private companion object {
         const val OCR_TEMPLATE = 0xc202de2a0fb12664uL
         const val FIELD_TEMPLATE = 0x599ac84e6ff5d788uL
+        const val REQUEST_TEMPLATE = 0xd91ab636dea89e7fuL
     }
 }

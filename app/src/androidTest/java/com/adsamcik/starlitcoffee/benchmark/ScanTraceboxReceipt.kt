@@ -20,7 +20,7 @@ internal object ScanTraceboxReceipt {
     private val code = Regex("[A-Z][A-Z_0-9]{0,63}")
     private val numericKeys = setOf(
         "ms", "session", "gen", "work", "photo", "blocks", "lines", "chars", "attempt", "count", "photos",
-        "queue", "fields", "seen", "plan", "try", "tokens", "prompt", "out", "error_code", "generation",
+        "queue", "fields", "seen", "plan", "try", "tokens", "prompt", "out", "error_code", "generation", "seq",
     )
     private val layouts = listOf(
         Layout(
@@ -30,6 +30,7 @@ internal object ScanTraceboxReceipt {
         Layout("field", "Scan", "field at decision reason source count session gen work photo pass"),
         Layout("lifecycle", "Scan", "event session gen work mode photos ms queue fields at seen plan try ai outcome failure"),
         Layout("ai", "AI", "pass status ms tokens prompt out error_code reason session generation work photos mode ready"),
+        Layout("request", "AI request", "pass at ms seq session generation work"),
     ).associateBy(Layout::fingerprint)
 
     /** Called off-main. A disabled or restricted history stays unavailable. */
@@ -59,14 +60,16 @@ internal object ScanTraceboxReceipt {
     internal fun project(record: GeneratedLogRecord, observedAtMillis: Long, sessionKey: Long): JsonObject? {
         if (record.privacy_flags != 0u) return null
         val layout = layouts[record.template_fingerprint] ?: return null
-        val tokens = record.rendered_message.split(' ')
-        if (tokens.size != layout.keys.size + 1 || tokens.first() != layout.prefix) return null
+        val prefix = "${layout.prefix} "
+        if (!record.rendered_message.startsWith(prefix)) return null
+        val tokens = record.rendered_message.removePrefix(prefix).split(' ')
+        if (tokens.size != layout.keys.size) return null
         val fields = linkedMapOf<String, JsonPrimitive>()
         layout.keys.forEachIndexed { index, key ->
-            val prefix = "$key="
-            val token = tokens[index + 1]
-            if (!token.startsWith(prefix)) return null
-            fields[key] = value(key, token.removePrefix(prefix)) ?: return null
+            val keyPrefix = "$key="
+            val token = tokens[index]
+            if (!token.startsWith(keyPrefix)) return null
+            fields[key] = value(key, token.removePrefix(keyPrefix)) ?: return null
         }
         if (fields["session"] != JsonPrimitive(sessionKey)) return null
         return buildJsonObject {

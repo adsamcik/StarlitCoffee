@@ -48,6 +48,7 @@ internal data class ScanStepDiagnostic(
     val photo: ScanPhotoScope?,
     val provider: ScanOcrProvider?,
     val attempt: Int?,
+    val budgetMs: Long? = null,
 )
 
 internal enum class ScanFieldCheckpoint {
@@ -139,6 +140,7 @@ internal object ScanPipelineDiagnostics {
     }
 
     fun recordStep(event: ScanStepDiagnostic) {
+        ScanStageCapture.record(event)
         runCatching { TraceboxPipelineDiagnosticsRecorder(Tracebox.log).record(event) }
     }
 }
@@ -156,6 +158,7 @@ internal suspend fun <T> observeScanStep(
     photo: ScanPhotoScope? = null,
     provider: ScanOcrProvider? = null,
     attempt: Int? = null,
+    budgetMs: Long? = null,
     describe: (T) -> ScanStepResult = { ScanStepResult(ScanStepOutcome.OK) },
     emit: (ScanStepDiagnostic) -> Unit = ScanPipelineDiagnostics::recordStep,
     block: suspend () -> T,
@@ -180,7 +183,7 @@ internal suspend fun <T> observeScanStep(
     } finally {
         runCatching {
             val duration = elapsedMs ?: start.elapsedNow().inWholeMilliseconds
-            emit(ScanStepDiagnostic(context, step, summary, duration, scope, provider, attempt))
+            emit(ScanStepDiagnostic(context, step, summary, duration, scope, provider, attempt, budgetMs))
         }
     }
 }

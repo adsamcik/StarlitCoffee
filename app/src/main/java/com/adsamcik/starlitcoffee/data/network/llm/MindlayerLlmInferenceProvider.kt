@@ -28,6 +28,7 @@ import com.adsamcik.starlitcoffee.domain.scandiagnostics.LlmPassDiagnostic
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanDiagnosticContext
 import com.adsamcik.starlitcoffee.scan.observability.ScanFieldDecision
 import com.adsamcik.starlitcoffee.scan.observability.ScanFieldReason
+import com.adsamcik.starlitcoffee.scan.observability.ScanInferenceMilestone
 import com.adsamcik.starlitcoffee.scan.observability.ModelFieldParseObserver
 import com.adsamcik.starlitcoffee.scan.observability.modelFieldParseObserver
 import kotlinx.coroutines.Dispatchers
@@ -260,8 +261,14 @@ class MindlayerLlmInferenceProvider(
         infer()
     }
 
-    private suspend fun inferText(prompt: String, system: String, structured: Boolean = true): String =
-        mindlayerInferenceGate.withPermit {
+    private suspend fun inferText(
+        pass: LlmPassDiagnostic.Pass,
+        prompt: String,
+        system: String,
+        structured: Boolean = true,
+    ): String =
+        mindlayerInferenceGate.withPermit(pass) { timing ->
+            timing?.record(ScanInferenceMilestone.SDK_STARTED)
             val handle = mindlayer.infer {
                 ephemeralSession {
                     systemPrompt = system
@@ -283,7 +290,10 @@ class MindlayerLlmInferenceProvider(
                 }
                 outputText()
             }
-            (handle as InferenceHandle.Text).awaitText()
+            timing?.record(ScanInferenceMilestone.HANDLE_READY)
+            (handle as InferenceHandle.Text).awaitText().also {
+                timing?.record(ScanInferenceMilestone.RESPONSE_READY)
+            }
         }
 
     /**
@@ -300,7 +310,7 @@ class MindlayerLlmInferenceProvider(
         val startMs = System.currentTimeMillis()
         return try {
             val response = withTimeoutOrNull(TRANSLATION_TIMEOUT_MS) {
-                inferText(prompt, TRANSLATE_SYSTEM_PROMPT, structured = false)
+                inferText(LlmPassDiagnostic.Pass.TRANSLATE, prompt, TRANSLATE_SYSTEM_PROMPT, structured = false)
             }
             if (response == null) {
                 currentCoroutineContext().ensureActive()
@@ -425,10 +435,10 @@ class MindlayerLlmInferenceProvider(
             // avoid injecting the full nested schema into this text pass.
             val responseText = withTimeout(EXTRACTION_TIMEOUT_MS) {
                 if (singlePass) {
-                    inferText(attempt.prompt, attempt.systemPrompt, structured = false)
+                    inferText(LlmPassDiagnostic.Pass.TEXT, attempt.prompt, attempt.systemPrompt, structured = false)
                 } else {
                     inferWithCompactRecovery(LlmPassDiagnostic.Pass.TEXT, startMs, attempt) {
-                        inferText(attempt.prompt, attempt.systemPrompt, structured = false)
+                        inferText(LlmPassDiagnostic.Pass.TEXT, attempt.prompt, attempt.systemPrompt, structured = false)
                     }
                 }
             }
@@ -606,11 +616,12 @@ class MindlayerLlmInferenceProvider(
     }
 
     private suspend fun inferVision(prompt: String, imageBytes: ByteArray): String? =
-        mindlayerInferenceGate.withPermit {
+        mindlayerInferenceGate.withPermit(LlmPassDiagnostic.Pass.VISION) { timing ->
             val bitmap = decodeOrientedDownscaled(imageBytes) ?: return@withPermit null
             try {
                 currentCoroutineContext().ensureActive()
                 val handle = visionInferenceBudget.startInference {
+                    timing?.record(ScanInferenceMilestone.SDK_STARTED)
                     mindlayer.infer {
                         ephemeralSession {
                             systemPrompt = VISION_SYSTEM_PROMPT
@@ -632,7 +643,10 @@ class MindlayerLlmInferenceProvider(
                         outputText()
                     }
                 }
-                (handle as InferenceHandle.Text).awaitText()
+                timing?.record(ScanInferenceMilestone.HANDLE_READY)
+                (handle as InferenceHandle.Text).awaitText().also {
+                    timing?.record(ScanInferenceMilestone.RESPONSE_READY)
+                }
             } finally {
                 bitmap.recycle()
             }
@@ -670,7 +684,7 @@ class MindlayerLlmInferenceProvider(
         try {
             val responseText = withTimeout(EXTRACTION_TIMEOUT_MS) {
                 inferWithCompactRecovery(LlmPassDiagnostic.Pass.COMBINE, startMs, attempt) {
-                    inferText(attempt.prompt, attempt.systemPrompt)
+                    inferText(LlmPassDiagnostic.Pass.COMBINE, attempt.prompt, attempt.systemPrompt)
                 }
             }
             Tracebox.log.debug(MindlayerLlmInferenceProviderTraceboxTemplates.COMBINE_INFERENCE_COMPLETE_CHARS, argument(responseText.length))
@@ -721,7 +735,7 @@ class MindlayerLlmInferenceProvider(
         try {
             val responseText = withTimeout(EXTRACTION_TIMEOUT_MS) {
                 inferWithCompactRecovery(LlmPassDiagnostic.Pass.REFINE, startMs, attempt) {
-                    inferText(attempt.prompt, attempt.systemPrompt)
+                    inferText(LlmPassDiagnostic.Pass.REFINE, attempt.prompt, attempt.systemPrompt)
                 }
             }
             Tracebox.log.debug(MindlayerLlmInferenceProviderTraceboxTemplates.REFINE_INFERENCE_COMPLETE_CHARS, argument(responseText.length))

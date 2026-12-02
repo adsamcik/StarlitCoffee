@@ -60,6 +60,12 @@ completions; deletion also retires already approved support-package bytes.
   a result. Nested provider and crop timings are part of the outer pass time.
   Model attempt time includes the app admission gate. Cache and skip records
   have zero duration and do not imply that inference ran.
+- `AI request` milestones share a numeric sequence and the scan correlation
+  keys. `SUBMITTED` to `SLOT_ACQUIRED` measures the wait for the inference lock.
+  `SDK_STARTED` to `HANDLE_READY` measures SDK session setup. `RESPONSE_READY`
+  means the SDK returned a response before app validation. `CALLER_CANCELLED`
+  marks the app stopping its wait, and `TEARDOWN_FINISHED` marks the end of
+  request cleanup before the lock is released. A request cancelled in the queue has no SDK start.
 - `Scan field` records follow allowed field IDs from caption candidates through
   OCR resolution, model parsing and grounding, final selection, draft merging,
   and review. Parse outcomes distinguish omitted fields, model abstentions,
@@ -82,9 +88,11 @@ completions; deletion also retires already approved support-package bytes.
 The existing `BagLiveScanSaveTest` accepts
 `-e starlit.live.save.tracebox true` alongside its existing `-e starlit.live.save ocr`
 or authorized `mindlayer` mode on a disposable `.scanvalidation` build.
-It appends a `tracebox_scan_diagnostics` record to the same local JSONL receipt
-that carries the scan and save timings. It reads the policy-controlled local
-history, filters to the test scan and approved templates, and reports
+It appends a bounded `stage_capture` record to the local JSONL receipt with the
+scan and save timings. This opt-in, in-memory test capture records only typed
+stage events for that session and reports dropped entries and pending cleanup. The separate
+`tracebox_scan_diagnostics` record reads the policy-controlled local history,
+filters to the test scan and approved templates, and reports
 `unavailable`, `query_failed`, `no_matching_events`, or `captured` plus
 `queryLimitReached`. The test leaves capture settings and export unchanged.
 

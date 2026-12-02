@@ -1330,7 +1330,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         attempt: Int = 1,
         retryable: Boolean = false,
         block: suspend () -> LlmExtractionResult,
-    ): LlmExtractionResult = observeScanStep(step, attempt = attempt, describe = ::modelStepResult) {
+    ): LlmExtractionResult = observeScanStep(step, attempt = attempt, budgetMs = timeoutMs, describe = ::modelStepResult) {
         try {
             val result = withTimeoutOrNull(timeoutMs) { MindlayerLlmCallGate.withPermit { block() } }
             currentCoroutineContext().ensureActive()

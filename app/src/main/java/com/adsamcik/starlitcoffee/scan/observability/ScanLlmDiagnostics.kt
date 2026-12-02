@@ -26,6 +26,7 @@ class TraceboxLlmDiagnosticsRecorder(
     private val logger: TraceboxLogger = Tracebox.log,
 ) : LlmDiagnosticsRecorder {
     override fun record(diagnostic: LlmPassDiagnostic) {
+        ScanStageCapture.record(diagnostic)
         val level = when (diagnostic.status) {
             LlmPassDiagnostic.Status.SUCCESS, LlmPassDiagnostic.Status.NO_RESULT -> LogLevel.INFO
             else -> LogLevel.WARN

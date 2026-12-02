@@ -26,6 +26,7 @@ import com.adsamcik.starlitcoffee.data.work.BagDraftField
 import com.adsamcik.starlitcoffee.data.work.BagDraftPhase
 import com.adsamcik.starlitcoffee.data.work.BagDraftStore
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.scanCorrelationKey
+import com.adsamcik.starlitcoffee.scan.observability.ScanStageCapture
 import com.adsamcik.starlitcoffee.test.corpus.BagFieldScorer
 import com.adsamcik.starlitcoffee.ui.screen.BagDraftReviewRoute
 import com.adsamcik.starlitcoffee.ui.theme.StarlitCoffeeTheme
@@ -94,6 +95,7 @@ class BagLiveScanSaveTest {
             put("package", app.packageName)
             put("originalRecognitionPreference", originalPreference.name)
         }
+        val stageCapture = if (captureTracebox) ScanStageCapture.open(requireNotNull(scanCorrelationKey(sessionId))) else null
         try {
             val started = SystemClock.elapsedRealtime()
             val viewModel = rule.runOnIdle {
@@ -187,6 +189,13 @@ class BagLiveScanSaveTest {
             assertTrue(photoFiles.all { it.isFile && it.length() > 0L })
         } finally {
             try {
+                if (stageCapture != null) {
+                    // This observation window begins after all scan/save timers have stopped.
+                    if (stageCapture.snapshot().pendingRequests.isNotEmpty()) SystemClock.sleep(2_000)
+                    val stages = stageCapture.snapshot()
+                    output.event("stage_capture") { put("capture", Json.encodeToJsonElement(stages)) }
+                    check(stages.events.isNotEmpty() && stages.dropped == 0) { "Scan stage capture is incomplete" }
+                }
                 if (captureTracebox) {
                     val receipt = ScanTraceboxReceipt.collect(
                         sessionKey = checkNotNull(scanCorrelationKey(sessionId)),
@@ -197,6 +206,7 @@ class BagLiveScanSaveTest {
                     }
                 }
             } finally {
+                stageCapture?.close()
                 rule.runOnIdle {
                     brew?.cancelBagPhotoProcessing(sessionId)
                     store.clear()
