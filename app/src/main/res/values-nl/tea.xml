@@ -12,4 +12,5 @@
     <string name="tea_prepare">Gebruik 1 theezakje of ongeveer 2,5 g losse thee. Giet het hete water erbij en start de timer.</string>
     <string name="tea_package_directions">Volg de aanwijzingen op de verpakking als die afwijken.</string>
     <string name="tea_remove_leaves">Verwijder het theezakje of zeef de blaadjes eruit.</string>
+    <string name="tea_herbal_default_directions">Giet er kokend water over en laat minstens 5 minuten trekken.</string>
 </resources>

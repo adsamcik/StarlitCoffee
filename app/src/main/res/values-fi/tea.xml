@@ -12,4 +12,5 @@
     <string name="tea_prepare">Käytä 1 teepussi tai noin 2,5 g irtoteetä. Kaada kuuma vesi teen päälle ja käynnistä ajastin.</string>
     <string name="tea_package_directions">Jos pakkauksessa on eri ohje, noudata sitä.</string>
     <string name="tea_remove_leaves">Poista teepussi tai siivilöi lehdet pois.</string>
+    <string name="tea_herbal_default_directions">Kaada päälle kiehuvaa vettä ja anna hautua vähintään 5 minuuttia.</string>
 </resources>

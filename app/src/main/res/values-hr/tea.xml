@@ -12,4 +12,5 @@
     <string name="tea_prepare">Stavi 1 vrećicu ili oko 2,5 g čaja u rinfuzi. Prelij vrućom vodom i pokreni mjerač vremena.</string>
     <string name="tea_package_directions">Ako na pakiranju pišu drukčije upute, slijedi njih.</string>
     <string name="tea_remove_leaves">Izvadi vrećicu ili procijedi listiće.</string>
+    <string name="tea_herbal_default_directions">Prelijte kipućom vodom i ostavite da odstoji najmanje 5 minuta.</string>
 </resources>

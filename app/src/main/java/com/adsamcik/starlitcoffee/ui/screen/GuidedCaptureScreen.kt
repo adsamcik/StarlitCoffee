@@ -85,6 +85,7 @@ fun GuidedCaptureScreen(
     captureViewModel: BagScanCaptureViewModel,
     onBack: () -> Unit,
     onBarcodeScanned: ((String) -> Unit)? = null,
+    backReturnsToReview: Boolean = false,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -191,7 +192,11 @@ fun GuidedCaptureScreen(
         captureViewModel.finishCapturing()
     }
     fun handleBack() {
-        if (state.hasPhotos) showDiscardDialog = true else leaveScan()
+        when {
+            backReturnsToReview -> reviewPhotos()
+            state.hasPhotos -> showDiscardDialog = true
+            else -> leaveScan()
+        }
     }
     BackHandler { handleBack() }
     if (showDiscardDialog) AlertDialog(

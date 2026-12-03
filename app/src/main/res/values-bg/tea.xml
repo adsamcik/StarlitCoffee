@@ -12,4 +12,5 @@
     <string name="tea_prepare">Сложете 1 пакетче или около 2,5 г насипен чай. Залейте с горещата вода и пуснете таймера.</string>
     <string name="tea_package_directions">Ако указанията на опаковката са различни, следвайте тях.</string>
     <string name="tea_remove_leaves">Извадете пакетчето или прецедете листата.</string>
+    <string name="tea_herbal_default_directions">Залейте с вряща вода и оставете да се запари поне 5 минути.</string>
 </resources>

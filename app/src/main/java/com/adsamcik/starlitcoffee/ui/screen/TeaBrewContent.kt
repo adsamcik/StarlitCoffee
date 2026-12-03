@@ -80,8 +80,14 @@ internal fun TeaBrewSetup(
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(stringResource(R.string.tea_prepare), style = MaterialTheme.typography.bodyLarge)
+                    val packageDirections = stringResource(R.string.tea_package_directions)
+                    val directions = if (preset == TeaPreset.HERBAL) {
+                        "${stringResource(R.string.tea_herbal_default_directions)} $packageDirections"
+                    } else {
+                        packageDirections
+                    }
                     Text(
-                        stringResource(R.string.tea_package_directions),
+                        directions,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

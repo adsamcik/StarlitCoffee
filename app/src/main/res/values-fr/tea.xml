@@ -12,4 +12,5 @@
     <string name="tea_prepare">Utilisez 1 sachet ou environ 2,5 g de thé en vrac. Versez l’eau chaude, puis lancez le minuteur.</string>
     <string name="tea_package_directions">Si les indications sur l’emballage diffèrent, suivez-les.</string>
     <string name="tea_remove_leaves">Retirez le sachet ou filtrez les feuilles.</string>
+    <string name="tea_herbal_default_directions">Versez de l’eau bouillante et laissez infuser au moins 5 minutes.</string>
 </resources>

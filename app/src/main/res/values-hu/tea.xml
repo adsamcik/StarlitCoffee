@@ -12,4 +12,5 @@
     <string name="tea_prepare">Használj 1 filtert vagy körülbelül 2,5 g szálas teát. Öntsd rá a forró vizet, majd indítsd el az időzítőt.</string>
     <string name="tea_package_directions">Ha a csomagoláson eltérő utasítás szerepel, azt kövesd.</string>
     <string name="tea_remove_leaves">Vedd ki a filtert, vagy szűrd le a tealeveleket.</string>
+    <string name="tea_herbal_default_directions">Öntse le forrásban lévő vízzel, és hagyja ázni legalább 5 percig.</string>
 </resources>

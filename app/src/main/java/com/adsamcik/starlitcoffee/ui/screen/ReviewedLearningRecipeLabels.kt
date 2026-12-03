@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import com.adsamcik.starlitcoffee.R
 import com.adsamcik.starlitcoffee.data.brewing.guides.ReviewedMethodGuide
 import java.text.NumberFormat
+import java.util.Locale
 
 /** Short titles for the library. The reviewed source record also serves the recipe detail and brew snapshot. */
 private val reviewedLearningTitleResources = mapOf(
@@ -46,11 +47,17 @@ internal fun reviewedLearningRecipeLabel(guide: ReviewedMethodGuide): LearningRe
             stringResource(R.string.format_learn_recipe_yield, learningAmount(number.format(it), R.string.unit_grams))
         }
         ?: guide.reservoirFillMark?.let { stringResource(R.string.format_learn_recipe_fill_mark, number.format(it)) }
+    val amounts = listOfNotNull(dose, waterOrYield).joinToString(" / ").takeIf(String::isNotEmpty)
+    val language = reviewedLearningLanguageLabel(locale)?.let { stringResource(it) }
     return LearningRecipeLabelParts(
         title = title,
-        details = listOfNotNull(dose, waterOrYield).joinToString(" / ").takeIf(String::isNotEmpty),
+        details = listOfNotNull(amounts, language).joinToString(" · ").takeIf(String::isNotEmpty),
     )
 }
+
+@StringRes
+internal fun reviewedLearningLanguageLabel(locale: Locale): Int? =
+    R.string.label_reviewed_guide_english.takeUnless { locale.language == Locale.ENGLISH.language }
 
 @Composable
 private fun learningAmount(value: String, @StringRes unit: Int): String =

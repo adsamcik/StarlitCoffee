@@ -12,4 +12,5 @@
     <string name="tea_prepare">Použite 1 vrecúško alebo asi 2,5 g sypaného čaju. Zalejte horúcou vodou a spustite časovač.</string>
     <string name="tea_package_directions">Ak sú na obale iné pokyny, riaďte sa nimi.</string>
     <string name="tea_remove_leaves">Vyberte vrecúško alebo čaj preceďte.</string>
+    <string name="tea_herbal_default_directions">Zalejte vriacou vodou a nechajte lúhovať aspoň 5 minút.</string>
 </resources>

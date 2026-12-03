@@ -12,4 +12,5 @@
     <string name="tea_prepare">放入 1 个茶包或约 2.5 克散茶。倒入热水，然后开始计时。</string>
     <string name="tea_package_directions">如果包装上的冲泡说明不同，请以包装为准。</string>
     <string name="tea_remove_leaves">取出茶包或滤掉茶叶。</string>
+    <string name="tea_herbal_default_directions">用沸水浸泡至少 5 分钟。</string>
 </resources>

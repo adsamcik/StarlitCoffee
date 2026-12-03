@@ -12,4 +12,5 @@
     <string name="tea_prepare">Usa 1 saqueta ou cerca de 2,5 g de chá a granel. Verte a água quente e inicia o temporizador.</string>
     <string name="tea_package_directions">Segue as indicações da embalagem se forem diferentes.</string>
     <string name="tea_remove_leaves">Retira a saqueta ou coa as folhas.</string>
+    <string name="tea_herbal_default_directions">Use água a ferver e deixe em infusão durante pelo menos 5 minutos.</string>
 </resources>

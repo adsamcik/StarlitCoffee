@@ -12,4 +12,5 @@
     <string name="tea_prepare">Izmanto 1 tējas maisiņu vai aptuveni 2,5 g beramās tējas. Pārlej ar karstu ūdeni un ieslēdz taimeri.</string>
     <string name="tea_package_directions">Ja uz iepakojuma ir citas norādes, ievēro tās.</string>
     <string name="tea_remove_leaves">Izņem tējas maisiņu vai nokās lapiņas.</string>
+    <string name="tea_herbal_default_directions">Pārlejiet ar verdošu ūdeni un ļaujiet ievilkties vismaz 5 minūtes.</string>
 </resources>

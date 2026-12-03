@@ -12,4 +12,5 @@
     <string name="tea_prepare">Βάλε 1 φακελάκι ή περίπου 2,5 g χύμα τσάι. Πρόσθεσε το ζεστό νερό και ξεκίνα το χρονόμετρο.</string>
     <string name="tea_package_directions">Αν οι οδηγίες στη συσκευασία διαφέρουν, ακολούθησέ τες.</string>
     <string name="tea_remove_leaves">Βγάλε το φακελάκι ή σούρωσε τα φύλλα.</string>
+    <string name="tea_herbal_default_directions">Περιχύστε τα βότανα με νερό που βράζει και αφήστε τα για τουλάχιστον 5 λεπτά.</string>
 </resources>

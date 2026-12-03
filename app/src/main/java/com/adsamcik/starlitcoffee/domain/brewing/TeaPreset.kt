@@ -6,6 +6,7 @@ internal enum class TeaPreset(val temperatureC: Int, val steepSeconds: Int) {
     GREEN(80, 120),
     WHITE(80, 180),
     OOLONG(80, 180),
+    // Generic herbal preparation: https://www.bfr.bund.de/en/press-release/boiling-water-a-must-for-herbal-teas/
     HERBAL(100, 300),
     ;
 

@@ -1,8 +1,17 @@
 package com.adsamcik.starlitcoffee.ui.screen
 
+import android.Manifest
+import android.app.Activity
+import android.content.ContextWrapper
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -10,11 +19,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -26,14 +38,20 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.core.app.ActivityOptionsCompat
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.adsamcik.starlitcoffee.R
 import com.adsamcik.starlitcoffee.ui.theme.StarlitCoffeeTheme
+import com.adsamcik.starlitcoffee.viewmodel.BagScanCaptureViewModel
+import com.adsamcik.starlitcoffee.viewmodel.BrewViewModel
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -96,6 +114,71 @@ class CoffeeScanContentTest {
         listOf("auto", "manual", "review").forEach { control(it).assertDoesNotExist() }
         capture("scan-choose-coffee-light")
         assertControlGeometry(choosingCoffee = true)
+    }
+
+    @Test
+    fun cancellingPickerAndGoingBackReturnsToTheSameCoffeeReview() {
+        val sessionId = "reviewing-coffee"
+        val originalPhoto = photo("Las Flores", "Colombia")
+        var pickerLaunches = 0
+        val registryOwner = object : ActivityResultRegistry(), ActivityResultRegistryOwner {
+            override val activityResultRegistry: ActivityResultRegistry get() = this
+            override fun <I, O> onLaunch(
+                requestCode: Int,
+                contract: ActivityResultContract<I, O>,
+                input: I,
+                options: ActivityOptionsCompat?,
+            ) {
+                if (contract is ActivityResultContracts.PickMultipleVisualMedia) pickerLaunches++
+                dispatchResult(requestCode, Activity.RESULT_CANCELED, null)
+            }
+        }
+        lateinit var capture: BagScanCaptureViewModel
+        lateinit var brew: BrewViewModel
+        val models = ViewModelStore()
+        var returnedSession: String? = null
+        try {
+            rule.runOnIdle {
+                capture = BagScanCaptureViewModel(SavedStateHandle()).also { models.put("capture", it) }
+                brew = BrewViewModel().also { models.put("brew", it) }
+                capture.resumeCapture(sessionId, originalPhoto)
+            }
+            rule.setContent {
+                val base = LocalContext.current
+                val withoutCameraPermission = remember(base) {
+                    object : ContextWrapper(base) {
+                        override fun checkPermission(permission: String, pid: Int, uid: Int): Int =
+                            if (permission == Manifest.permission.CAMERA) PackageManager.PERMISSION_DENIED
+                            else super.checkPermission(permission, pid, uid)
+                    }
+                }
+                CompositionLocalProvider(
+                    LocalContext provides withoutCameraPermission,
+                    LocalActivityResultRegistryOwner provides registryOwner,
+                ) {
+                    StarlitCoffeeTheme(dynamicColor = false) {
+                        GuidedScanFlow(
+                            captureViewModel = capture,
+                            brewViewModel = brew,
+                            onExit = { throw AssertionError("Leaving Add photo must preserve its coffee draft") },
+                            returningToDraft = true,
+                            onReviewReady = { returnedSession = it },
+                        )
+                    }
+                }
+            }
+
+            control("import").assertIsEnabled().performClick()
+            rule.onNodeWithContentDescription(context.getString(R.string.action_back)).performClick()
+            rule.onNodeWithText(context.getString(R.string.dialog_discard_scan_title)).assertDoesNotExist()
+            rule.runOnIdle {
+                assertEquals(1, pickerLaunches)
+                assertEquals(sessionId, returnedSession)
+                assertEquals(originalPhoto, capture.uiState.value.photosCsv())
+            }
+        } finally {
+            rule.runOnIdle { models.clear() }
+        }
     }
 
     @Test

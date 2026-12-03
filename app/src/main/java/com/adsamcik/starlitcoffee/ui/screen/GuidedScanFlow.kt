@@ -18,6 +18,7 @@ import com.adsamcik.starlitcoffee.data.work.BagReviewContext
 import com.adsamcik.starlitcoffee.data.work.BagReviewMode
 import com.adsamcik.starlitcoffee.data.work.BagDraftField
 import com.adsamcik.starlitcoffee.data.work.BagDraftReviewState
+import com.adsamcik.starlitcoffee.data.work.BagDraftStore
 import com.adsamcik.starlitcoffee.data.work.BagScanDraft
 import com.adsamcik.starlitcoffee.data.work.bagReviewContextsMatch
 import com.adsamcik.starlitcoffee.data.work.decodeBagExtractionResult
@@ -34,6 +35,7 @@ import com.adsamcik.starlitcoffee.ui.component.rememberMindlayerInstalled
 import com.adsamcik.starlitcoffee.util.BagFieldEvidence
 import com.adsamcik.starlitcoffee.util.BagPhotoRect
 import com.adsamcik.starlitcoffee.util.BagPhotoReviewHint
+import com.adsamcik.starlitcoffee.util.BagPhotoReviewUris
 import com.adsamcik.starlitcoffee.util.BagPhotoProcessingResult
 import com.adsamcik.starlitcoffee.util.BagPhotoScanSupport
 import com.adsamcik.starlitcoffee.util.LlmEnrichmentStatus
@@ -103,6 +105,7 @@ fun GuidedScanFlow(
     brewViewModel: BrewViewModel,
     onExit: () -> Unit,
     reviewContext: BagReviewContext = BagReviewContext.addNew(),
+    returningToDraft: Boolean = false,
     onReviewReady: (sessionId: String) -> Unit,
 ) {
     val context = LocalContext.current.applicationContext
@@ -111,32 +114,49 @@ fun GuidedScanFlow(
     val pendingScanReview by brewViewModel.pendingScanReview.collectAsStateWithLifecycle()
     val scanSessionId = state.sessionId
 
+    fun processPhotos(csv: String) {
+        if (returningToDraft) {
+            val draft = BagDraftStore.read(context, scanSessionId)
+            if (draft?.isActive != true || draft.photoUris == BagPhotoReviewUris.parse(csv)) return
+        }
+        brewViewModel.processNewBagPhotos(
+            photosCsv = csv,
+            sessionId = scanSessionId,
+            reviewContext = reviewContext,
+        )
+    }
+
     // Forward debounced/finished capture events to the extraction pipeline.
-    LaunchedEffect(scanSessionId, reviewContext) {
+    LaunchedEffect(scanSessionId, reviewContext, returningToDraft) {
         captureViewModel.extractionRequests.collect { csv ->
-            brewViewModel.processNewBagPhotos(
-                photosCsv = csv,
-                sessionId = scanSessionId,
-                reviewContext = reviewContext,
-            )
+            if (returningToDraft && csv != captureViewModel.uiState.value.photosCsv()) return@collect
+            processPhotos(csv)
         }
     }
 
-    LaunchedEffect(state.phase, scanSessionId, state.photos, reviewContext, onReviewReady) {
+    LaunchedEffect(state.phase, scanSessionId, state.photos, reviewContext, returningToDraft, onReviewReady) {
         if (state.phase != BagScanPhase.REVIEWING) return@LaunchedEffect
-        brewViewModel.ensureBagDraft(scanSessionId, state.photosCsv(), reviewContext)
+        val photosCsv = state.photosCsv()
+        if (returningToDraft) {
+            // Record changed photos and fence previous recognition before popping the capture screen.
+            processPhotos(photosCsv)
+        } else {
+            brewViewModel.ensureBagDraft(scanSessionId, photosCsv, reviewContext)
+        }
         brewViewModel.markBagDraftReviewing(scanSessionId)
         onReviewReady(scanSessionId)
     }
 
-    LaunchedEffect(pendingScanReview, reviewContext) {
+    LaunchedEffect(pendingScanReview, reviewContext, returningToDraft) {
+        if (returningToDraft) return@LaunchedEffect
         val pending = pendingScanReview ?: return@LaunchedEffect
         if (!bagReviewContextsMatch(reviewContext, pending.reviewContext)) return@LaunchedEffect
         captureViewModel.resumeReview(pending.sessionId, pending.result.capturedPhotoUris)
         brewViewModel.promotePendingScanReviewToForeground(pending.sessionId)
     }
 
-    LaunchedEffect(bagPhotoResult, reviewContext, scanSessionId) {
+    LaunchedEffect(bagPhotoResult, reviewContext, scanSessionId, returningToDraft) {
+        if (returningToDraft) return@LaunchedEffect
         val sessionResult = bagPhotoResult ?: return@LaunchedEffect
         if (!bagReviewContextsMatch(reviewContext, sessionResult.reviewContext)) {
             return@LaunchedEffect
@@ -168,6 +188,7 @@ fun GuidedScanFlow(
         BagScanPhase.CAPTURING -> GuidedCaptureScreen(
             captureViewModel = captureViewModel,
             onBack = ::discardAndExit,
+            backReturnsToReview = returningToDraft,
         )
 
         BagScanPhase.REVIEWING -> Unit

@@ -12,4 +12,5 @@
     <string name="tea_prepare">Använd 1 tepåse eller cirka 2,5 g löste. Häll på det varma vattnet och starta timern.</string>
     <string name="tea_package_directions">Följ anvisningarna på förpackningen om de skiljer sig.</string>
     <string name="tea_remove_leaves">Ta bort tepåsen eller sila bort tebladen.</string>
+    <string name="tea_herbal_default_directions">Häll på kokande vatten och låt dra i minst 5 minuter.</string>
 </resources>

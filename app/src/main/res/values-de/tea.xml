@@ -12,4 +12,5 @@
     <string name="tea_prepare">Nimm 1 Teebeutel oder etwa 2,5 g losen Tee. Gieße das heiße Wasser darüber und starte den Timer.</string>
     <string name="tea_package_directions">Wenn die Packung andere Angaben macht, halte dich daran.</string>
     <string name="tea_remove_leaves">Nimm den Teebeutel heraus oder seihe die Blätter ab.</string>
+    <string name="tea_herbal_default_directions">Mit kochendem Wasser aufgießen und mindestens 5 Minuten ziehen lassen.</string>
 </resources>

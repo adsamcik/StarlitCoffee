@@ -12,4 +12,5 @@
     <string name="tea_prepare">Uporabi 1 vrečko ali približno 2,5 g čaja v razsutem stanju. Prelij z vročo vodo in zaženi časovnik.</string>
     <string name="tea_package_directions">Če so na embalaži drugačna navodila, upoštevaj tista.</string>
     <string name="tea_remove_leaves">Odstrani čajno vrečko ali precedi čaj.</string>
+    <string name="tea_herbal_default_directions">Prelijte z vrelo vodo in pustite stati vsaj 5 minut.</string>
 </resources>

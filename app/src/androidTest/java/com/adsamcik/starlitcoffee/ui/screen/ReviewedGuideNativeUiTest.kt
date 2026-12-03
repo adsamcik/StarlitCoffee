@@ -48,7 +48,7 @@ class ReviewedGuideNativeUiTest {
         val shortName = context.getString(R.string.learn_recipe_wendelboe)
         rule.onNodeWithText(guides.first().methodName).assertIsDisplayed().assertHasNoClickAction()
         rule.onNodeWithText(guides.first().name).assertDoesNotExist()
-        rule.onNode(hasText(shortName) and hasText("14 g / 200 g"))
+        rule.onNode(hasText(shortName) and hasText("14 g / 200 g", substring = true))
             .assertIsDisplayed()
             .assertHasClickAction()
             .performClick()
@@ -92,7 +92,7 @@ class ReviewedGuideNativeUiTest {
         val reviewedTitle = context.getString(R.string.learn_recipe_hario_uk_one_cup)
         val reviewed = guides.single { it.id == "reviewed_v60_v1" }
         rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(reviewedTitle))
-        rule.onNode(hasText(reviewedTitle) and hasText("15 g / 250 g")).assertHasClickAction().assertIsDisplayed()
+        rule.onNode(hasText(reviewedTitle) and hasText("15 g / 250 g", substring = true)).assertHasClickAction().assertIsDisplayed()
             .performClick()
         rule.onNodeWithText(reviewed.name).assertDoesNotExist()
         rule.runOnIdle { assertEquals(listOf(raoId.value, officialId.value, reviewed.id), opened) }

@@ -2,6 +2,7 @@ package com.adsamcik.starlitcoffee.ui.screen
 
 import com.adsamcik.starlitcoffee.R
 import com.adsamcik.starlitcoffee.domain.brewing.BrewerProfileId
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -66,5 +67,11 @@ class LearningLibrarySelectorPolicyTest {
             LearningRecipeLabelParts(title = "Custom recipe", details = null),
             splitLearningRecipeLabel("Custom recipe"),
         )
+    }
+
+    @Test
+    fun `reviewed recipe identifies its language only in non-English app locales`() {
+        assertEquals(R.string.label_reviewed_guide_english, reviewedLearningLanguageLabel(Locale.forLanguageTag("cs-CZ")))
+        assertEquals(null, reviewedLearningLanguageLabel(Locale.UK))
     }
 }

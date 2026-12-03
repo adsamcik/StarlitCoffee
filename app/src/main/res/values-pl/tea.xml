@@ -12,4 +12,5 @@
     <string name="tea_prepare">Użyj 1 torebki lub około 2,5 g sypanej herbaty. Zalej gorącą wodą i włącz minutnik.</string>
     <string name="tea_package_directions">Jeśli instrukcja na opakowaniu jest inna, postępuj zgodnie z nią.</string>
     <string name="tea_remove_leaves">Wyjmij torebkę lub odcedź liście.</string>
+    <string name="tea_herbal_default_directions">Zalej wrzątkiem i parz przez co najmniej 5 minut.</string>
 </resources>

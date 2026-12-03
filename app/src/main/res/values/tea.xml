@@ -13,4 +13,5 @@
     <string name="tea_prepare">Add 1 tea bag or about 2.5 g of loose tea. Pour in the hot water, then start the timer.</string>
     <string name="tea_package_directions">Follow the package if it gives different directions.</string>
     <string name="tea_remove_leaves">Remove the tea bag or strain the leaves.</string>
+    <string name="tea_herbal_default_directions">Use boiling water and steep for at least 5 minutes.</string>
 </resources>

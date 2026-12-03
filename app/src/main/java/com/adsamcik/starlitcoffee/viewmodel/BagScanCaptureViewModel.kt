@@ -132,8 +132,9 @@ class BagScanCaptureViewModel(
         }
     }
 
+    /** Seed Add photo from storage while preserving this route's newer saved state on recreation. */
     fun resumeCapture(sessionId: String, photoUrisCsv: String?) {
-        if (sessionId.isBlank()) return
+        if (sessionId.isBlank() || _uiState.value.sessionId == sessionId) return
         debounceJob?.cancel()
         debounceJob = null
         val photos = BagPhotoReviewUris.parse(photoUrisCsv).map(::CapturedBagPhoto)

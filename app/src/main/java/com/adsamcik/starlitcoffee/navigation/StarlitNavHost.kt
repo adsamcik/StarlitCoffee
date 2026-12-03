@@ -978,12 +978,8 @@ fun StarlitNavHost() {
                         brewViewModel = brewViewModel,
                         onExit = { navController.popBackStack() },
                         reviewContext = draft.reviewContext,
-                        onReviewReady = { sessionId ->
-                            navController.navigate(BagDraft(sessionId)) {
-                                popUpTo<GuidedScanDraft> { inclusive = true }
-                                launchSingleTop = true
-                            }
-                        },
+                        returningToDraft = true,
+                        onReviewReady = { navController.popBackStack() },
                     )
                 }
                 composable<BagDraft> { backStackEntry ->

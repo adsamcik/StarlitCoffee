@@ -12,4 +12,5 @@
     <string name="tea_prepare">Usa 1 bolsita o unos 2,5 g de té a granel. Vierte el agua caliente y pon en marcha el temporizador.</string>
     <string name="tea_package_directions">Si el envase indica otra cosa, sigue sus instrucciones.</string>
     <string name="tea_remove_leaves">Retira la bolsita o cuela las hojas.</string>
+    <string name="tea_herbal_default_directions">Vierte agua hirviendo y deja en infusión al menos 5 minutos.</string>
 </resources>

@@ -12,4 +12,5 @@
     <string name="tea_prepare">Kasuta 1 teekotti või umbes 2,5 g lahtist teed. Vala peale kuum vesi ja käivita taimer.</string>
     <string name="tea_package_directions">Kui pakendil on teised juhised, järgi neid.</string>
     <string name="tea_remove_leaves">Eemalda teekott või kurna teelehed välja.</string>
+    <string name="tea_herbal_default_directions">Vala peale keev vesi ja lase vähemalt 5 minutit tõmmata.</string>
 </resources>

@@ -12,4 +12,5 @@
     <string name="tea_prepare">Použijte 1 sáček nebo asi 2,5 g sypaného čaje. Zalijte horkou vodou a spusťte časovač.</string>
     <string name="tea_package_directions">Pokud jsou na obalu jiné pokyny, řiďte se jimi.</string>
     <string name="tea_remove_leaves">Vyjměte sáček nebo čaj sceďte.</string>
+    <string name="tea_herbal_default_directions">Zalijte vroucí vodou a nechte louhovat alespoň 5 minut.</string>
 </resources>

@@ -12,4 +12,5 @@
     <string name="tea_prepare">Brug 1 tepose eller ca. 2,5 g løs te. Hæld det varme vand over teen, og start timeren.</string>
     <string name="tea_package_directions">Følg anvisningerne på pakken, hvis de afviger.</string>
     <string name="tea_remove_leaves">Fjern teposen, eller si tebladene fra.</string>
+    <string name="tea_herbal_default_directions">Hæld kogende vand over, og lad det trække i mindst 5 minutter.</string>
 </resources>

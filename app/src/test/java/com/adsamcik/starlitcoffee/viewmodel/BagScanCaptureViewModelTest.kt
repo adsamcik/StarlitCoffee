@@ -128,6 +128,27 @@ class BagScanCaptureViewModelTest {
     }
 
     @Test
+    fun `reopening Add photo preserves newer saved photos and phase for the same draft`() {
+        val sessionId = "coffee-draft"
+        val handle = SavedStateHandle()
+        val original = BagScanCaptureViewModel(handle)
+        original.resumeCapture(sessionId, "uri-front")
+        original.addPhoto("uri-back")
+
+        val restoredCapture = BagScanCaptureViewModel(handle)
+        restoredCapture.resumeCapture(sessionId, "uri-front")
+        assertEquals(BagScanPhase.CAPTURING, restoredCapture.uiState.value.phase)
+        assertEquals("uri-front,uri-back", restoredCapture.uiState.value.photosCsv())
+
+        restoredCapture.finishCapturing()
+
+        val restoredReview = BagScanCaptureViewModel(handle)
+        restoredReview.resumeCapture(sessionId, "uri-front")
+        assertEquals(BagScanPhase.REVIEWING, restoredReview.uiState.value.phase)
+        assertEquals("uri-front,uri-back", restoredReview.uiState.value.photosCsv())
+    }
+
+    @Test
     fun `background review restores session photos and reviewing phase`() {
         viewModel.resumeReview(
             sessionId = "rescan-session",

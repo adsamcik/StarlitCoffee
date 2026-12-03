@@ -12,4 +12,5 @@
     <string name="tea_prepare">Usa 1 bustina o circa 2,5 g di tè sfuso. Versa l’acqua calda, poi avvia il timer.</string>
     <string name="tea_package_directions">Se le istruzioni sulla confezione sono diverse, segui quelle.</string>
     <string name="tea_remove_leaves">Togli la bustina o filtra le foglie.</string>
+    <string name="tea_herbal_default_directions">Versa acqua bollente e lascia in infusione per almeno 5 minuti.</string>
 </resources>

@@ -12,4 +12,5 @@
     <string name="tea_prepare">Folosește 1 plic sau aproximativ 2,5 g de ceai vrac. Toarnă apa fierbinte, apoi pornește cronometrul.</string>
     <string name="tea_package_directions">Dacă instrucțiunile de pe ambalaj diferă, urmează-le.</string>
     <string name="tea_remove_leaves">Scoate plicul sau strecoară frunzele.</string>
+    <string name="tea_herbal_default_directions">Turnați apă clocotită și lăsați la infuzat cel puțin 5 minute.</string>
 </resources>
