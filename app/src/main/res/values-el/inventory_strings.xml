@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Ανοιχτές συσκευασίες: %1$d</string>
+
+    <string name="label_inventory_unknown">Άγνωστο</string>
+    <string name="label_inventory_resting">Ξεκουράζεται</string>
+    <string name="label_inventory_peak">Στην κορύφωση</string>
+    <string name="label_inventory_mellowing">Γίνεται πιο ήπιος</string>
+    <string name="label_inventory_past_peak">Μετά την κορύφωση</string>
+    <string name="msg_inventory_resting">Ο καφές ακόμη ξεκουράζεται</string>
+    <string name="msg_inventory_peak">Ιδανική στιγμή για παρασκευή</string>
+    <string name="msg_inventory_mellowing">Ο καφές παραμένει κατάλληλος για παρασκευή</string>
+    <string name="msg_inventory_past_peak">Η καλύτερη περίοδος πέρασε</string>
+    <string name="action_inventory_add_roast_date">Προσθήκη ημερομηνίας καβουρδίσματος</string>
+    <string name="format_inventory_roasted_on">Καβούρδισμα %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · ημέρα %2$d</string>
+    <string name="label_inventory_needs_roast_date">Λείπει η ημερομηνία καβουρδίσματος</string>
+    <string name="label_inventory_unknown_weight">Άγνωστο βάρος</string>
+    <string name="format_inventory_stock_fraction">%1$d%% από τα αρχικά %2$.0f g</string>
+    <string name="msg_inventory_add_weight">Προσθέστε το βάρος της συσκευασίας για να παρακολουθείτε το απόθεμα.</string>
+    <string name="msg_inventory_update_weight">Ενημερώνετε το βάρος του καφέ που απομένει.</string>
+    <string name="label_inventory_full_bag">Γεμάτη συσκευασία</string>
+    <string name="msg_inventory_missing_roast_and_weight">Προσθέστε ημερομηνία καβουρδίσματος και βάρος για να παρακολουθείτε τη φρεσκάδα και το απόθεμα.</string>
+    <string name="msg_inventory_missing_roast">Προσθέστε την ημερομηνία καβουρδίσματος για να παρακολουθείτε τη φρεσκάδα.</string>
+    <string name="msg_inventory_low_coffee">Απομένει λίγος καφές. Προγραμματίστε μια τελευταία παρασκευή ή σημειώστε τη συσκευασία ως άδεια.</string>
+    <string name="action_inventory_complete_details">Συμπλήρωση στοιχείων</string>
+    <string name="action_inventory_review_bag">Έλεγχος συσκευασίας</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">Απομένει περίπου %1$d παρασκευή με τη συνηθισμένη σας δόση</item>
+        <item quantity="other">Απομένουν περίπου %1$d παρασκευές με τη συνηθισμένη σας δόση</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Πληροφορίες ιχνηλασιμότητας</string>
+    <string name="format_inventory_brews">Παρασκευές: %1$d</string>
+    <string name="format_inventory_rated_brews">Αξιολογημένες παρασκευές: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">+%1$d ακόμη</string>
+    <string name="format_inventory_remaining_doses">Εκτιμώμενες δόσεις που απομένουν: %1$d · %2$.0f g ανά δόση</string>
+    <string name="label_inventory_opened">Ημερομηνία ανοίγματος</string>
+    <string name="label_inventory_price">Τιμή</string>
+    <string name="label_inventory_status">Κατάσταση</string>
+    <string name="warning_inventory_detail_low_stock">Ο καφές τελειώνει. Σκεφτείτε να παραγγείλετε κι άλλο.</string>
+    <string name="msg_inventory_freshness_coach_degassing">Λίγη ακόμη ξεκούραση μπορεί να αναδείξει την καθαρότητα και τη γλυκύτητα.</string>
+    <string name="msg_inventory_freshness_coach_peak">Είναι καλή στιγμή να προσαρμόσετε την παρασκευή σας.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Προσαρμόστε την άλεση και τη δόση για να αναδείξετε τη γεύση.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Χρησιμοποιήστε τον καφέ σύντομα ή καταψύξτε ό,τι περισσέψει.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Προσθέστε την ημερομηνία καβουρδίσματος για συμβουλές φρεσκάδας.</string>
+    <string name="msg_inventory_freshness_peak_window">Καλύτερη περίοδος: 7–21 ημέρες μετά το καβούρδισμα.</string>
+    <string name="msg_inventory_freshness_past_peak">Η κορύφωση πέρασε, αλλά ο καφές μπορεί να έχει ακόμα ωραία γεύση.</string>
+    <string name="msg_inventory_freshness_beyond_peak">Η καλύτερη περίοδος έχει περάσει προ πολλού.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Συνήθως είναι στα καλύτερά του 7–21 ημέρες μετά το καβούρδισμα.</string>
+    <string name="format_inventory_grind_balanced">Το τελευταίο ισορροπημένο φλιτζάνι έγινε με ρύθμιση %1$s.</string>
+    <string name="format_inventory_grind_best">Καλύτερη ρύθμιση ως τώρα: %1$s</string>
+    <string name="format_inventory_grind_coarser">Το τελευταίο φλιτζάνι ήταν βαρύ. Δοκιμάστε πιο χοντρή άλεση από %1$s.</string>
+    <string name="format_inventory_grind_finer">Το τελευταίο φλιτζάνι ήταν ξινό. Δοκιμάστε πιο λεπτή άλεση από %1$s.</string>
+    <string name="format_inventory_grind_last">Τελευταία ρύθμιση: %1$s</string>
+    <string name="format_inventory_grind_start">Ξεκινήστε κοντά στο %1$s και προσαρμόστε ανάλογα με τη γεύση.</string>
+    <string name="label_inventory_grind_too_coarse">Πολύ χοντρή άλεση</string>
+    <string name="label_inventory_grind_too_fine">Πολύ λεπτή άλεση</string>
+    <string name="label_inventory_grind_untested">Δεν έχει δοκιμαστεί</string>
+    <string name="msg_inventory_no_grind_history">Δεν υπάρχει ακόμη ιστορικό άλεσης</string>
+</resources>

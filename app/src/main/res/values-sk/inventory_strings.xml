@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Otvorené balenia: %1$d</string>
+
+    <string name="label_inventory_unknown">Neznáme</string>
+    <string name="label_inventory_resting">Odpočíva</string>
+    <string name="label_inventory_peak">Na vrchole</string>
+    <string name="label_inventory_mellowing">Stráca sviežosť</string>
+    <string name="label_inventory_past_peak">Po vrchole</string>
+    <string name="msg_inventory_resting">Káva ešte odpočíva</string>
+    <string name="msg_inventory_peak">Ideálny čas na prípravu</string>
+    <string name="msg_inventory_mellowing">Káva je stále vhodná na prípravu</string>
+    <string name="msg_inventory_past_peak">Najlepšie obdobie už uplynulo</string>
+    <string name="action_inventory_add_roast_date">Doplniť dátum praženia</string>
+    <string name="format_inventory_roasted_on">Pražené %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · %2$d. deň</string>
+    <string name="label_inventory_needs_roast_date">Chýba dátum praženia</string>
+    <string name="label_inventory_unknown_weight">Hmotnosť nie je známa</string>
+    <string name="format_inventory_stock_fraction">%1$d %% z pôvodných %2$.0f g</string>
+    <string name="msg_inventory_add_weight">Doplňte hmotnosť balenia, aby ste mohli sledovať zásobu.</string>
+    <string name="msg_inventory_update_weight">Priebežne aktualizujte hmotnosť zvyšnej kávy.</string>
+    <string name="label_inventory_full_bag">Plné balenie</string>
+    <string name="msg_inventory_missing_roast_and_weight">Doplňte dátum praženia a hmotnosť, aby ste mohli sledovať čerstvosť a zásobu.</string>
+    <string name="msg_inventory_missing_roast">Doplňte dátum praženia, aby ste mohli sledovať čerstvosť.</string>
+    <string name="msg_inventory_low_coffee">Zostáva málo kávy. Naplánujte poslednú prípravu alebo označte balenie ako spotrebované.</string>
+    <string name="action_inventory_complete_details">Doplniť údaje</string>
+    <string name="action_inventory_review_bag">Skontrolovať balenie</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">Pri obvyklej dávke zostáva asi %1$d príprava</item>
+        <item quantity="few">Pri obvyklej dávke zostávajú asi %1$d prípravy</item>
+        <item quantity="many">Pri obvyklej dávke zostáva asi %1$d príprav</item>
+        <item quantity="other">Pri obvyklej dávke zostáva asi %1$d príprav</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Informácie o vysledovateľnosti</string>
+    <string name="format_inventory_brews">Počet príprav: %1$d</string>
+    <string name="format_inventory_rated_brews">Počet hodnotených príprav: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">Ďalšie: %1$d</string>
+    <string name="format_inventory_remaining_doses">Odhad zostávajúcich dávok: %1$d · %2$.0f g na dávku</string>
+    <string name="label_inventory_opened">Dátum otvorenia</string>
+    <string name="label_inventory_price">Cena</string>
+    <string name="label_inventory_status">Stav</string>
+    <string name="warning_inventory_detail_low_stock">Káva sa míňa. Zvážte ďalšiu objednávku.</string>
+    <string name="msg_inventory_freshness_coach_degassing">O niečo dlhšie odležanie môže zvýrazniť čistotu chuti a sladkosť.</string>
+    <string name="msg_inventory_freshness_coach_peak">Teraz je vhodná chvíľa doladiť prípravu.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Úpravou mletia a dávky môžete zvýrazniť chuť.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Kávu spotrebujte čoskoro alebo časť zamrazte.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Zadajte dátum praženia a zobrazia sa tipy k čerstvosti.</string>
+    <string name="msg_inventory_freshness_peak_window">Najlepšie obdobie: 7–21 dní po pražení.</string>
+    <string name="msg_inventory_freshness_past_peak">Vrchol už má za sebou, ale stále môže chutiť dobre.</string>
+    <string name="msg_inventory_freshness_beyond_peak">Najlepšie obdobie je už dávno za nami.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Zvyčajne chutí najlepšie 7–21 dní po pražení.</string>
+    <string name="format_inventory_grind_balanced">Posledná vyvážená káva sa podarila pri nastavení %1$s.</string>
+    <string name="format_inventory_grind_best">Zatiaľ najlepšie nastavenie: %1$s</string>
+    <string name="format_inventory_grind_coarser">Posledná káva bola príliš ťažká. Skúste hrubšie mletie ako %1$s.</string>
+    <string name="format_inventory_grind_finer">Posledná káva bola kyslá. Skúste jemnejšie mletie ako %1$s.</string>
+    <string name="format_inventory_grind_last">Posledné nastavenie: %1$s</string>
+    <string name="format_inventory_grind_start">Začnite blízko nastavenia %1$s a dolaďte podľa chuti.</string>
+    <string name="label_inventory_grind_too_coarse">Príliš hrubé</string>
+    <string name="label_inventory_grind_too_fine">Príliš jemné</string>
+    <string name="label_inventory_grind_untested">Nevyskúšané</string>
+    <string name="msg_inventory_no_grind_history">Zatiaľ bez histórie mletia</string>
+</resources>

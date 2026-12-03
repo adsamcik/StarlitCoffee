@@ -15,13 +15,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.adsamcik.starlitcoffee.R
 import com.adsamcik.starlitcoffee.util.FreshnessInsight
 import com.adsamcik.starlitcoffee.util.FreshnessPhase
 import com.adsamcik.starlitcoffee.util.GrindOutcomeEntry
 import com.adsamcik.starlitcoffee.util.GrindOutcomeTag
+import java.text.NumberFormat
 
 @Composable
 fun FreshnessRing(
@@ -47,13 +51,13 @@ fun FreshnessRing(
         ) {
             insight.daysSinceRoast?.let { days ->
                 Text(
-                    text = days.toString(),
+                    text = NumberFormat.getIntegerInstance(LocalLocale.current.platformLocale).format(days),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
             Text(
-                text = insight.phase.shortLabel,
+                text = stringResource(insight.phase.inventoryLabelRes()),
                 style = MaterialTheme.typography.labelSmall,
                 color = accent,
                 textAlign = TextAlign.Center,
@@ -82,7 +86,7 @@ fun InsightChipRow(
             InsightChip(label = chip)
         }
         if (remaining > 0) {
-            InsightChip(label = "+$remaining more")
+            InsightChip(label = stringResource(R.string.format_inventory_more_insights, remaining))
         }
     }
 }
@@ -93,7 +97,11 @@ fun GrindOutcomeChip(
     modifier: Modifier = Modifier,
 ) {
     InsightChip(
-        label = "${entry.outcome.label}: ${entry.grindSetting}",
+        label = stringResource(
+            R.string.format_inventory_label_value,
+            stringResource(entry.outcome.inventoryOutcomeRes()),
+            entry.grindSetting,
+        ),
         modifier = modifier,
         emphasis = when (entry.outcome) {
             GrindOutcomeTag.WORKED -> ChipEmphasis.POSITIVE
@@ -137,6 +145,13 @@ fun InsightChip(
                 .padding(horizontal = 12.dp, vertical = 6.dp),
         )
     }
+}
+
+private fun GrindOutcomeTag.inventoryOutcomeRes(): Int = when (this) {
+    GrindOutcomeTag.WORKED -> R.string.feedback_balanced
+    GrindOutcomeTag.TOO_FINE -> R.string.label_inventory_grind_too_fine
+    GrindOutcomeTag.TOO_COARSE -> R.string.label_inventory_grind_too_coarse
+    GrindOutcomeTag.UNKNOWN -> R.string.label_inventory_grind_untested
 }
 
 enum class ChipEmphasis {

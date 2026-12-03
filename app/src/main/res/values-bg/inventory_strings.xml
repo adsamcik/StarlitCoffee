@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Отворени опаковки: %1$d</string>
+
+    <string name="label_inventory_unknown">Неизвестно</string>
+    <string name="label_inventory_resting">В покой</string>
+    <string name="label_inventory_peak">В пик</string>
+    <string name="label_inventory_mellowing">Губи свежест</string>
+    <string name="label_inventory_past_peak">След пика</string>
+    <string name="msg_inventory_resting">Кафето още отлежава</string>
+    <string name="msg_inventory_peak">Най-добър момент за приготвяне</string>
+    <string name="msg_inventory_mellowing">Кафето все още е подходящо</string>
+    <string name="msg_inventory_past_peak">Най-добрият период е отминал</string>
+    <string name="action_inventory_add_roast_date">Добавяне на дата на изпичане</string>
+    <string name="format_inventory_roasted_on">Изпечено на %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · ден %2$d</string>
+    <string name="label_inventory_needs_roast_date">Няма дата на изпичане</string>
+    <string name="label_inventory_unknown_weight">Неизвестно тегло</string>
+    <string name="format_inventory_stock_fraction">%1$d%% от първоначалните %2$.0f г</string>
+    <string name="msg_inventory_add_weight">Добавете теглото на пакета, за да следите наличността.</string>
+    <string name="msg_inventory_update_weight">Обновявайте теглото на оставащото кафе.</string>
+    <string name="label_inventory_full_bag">Пълен пакет</string>
+    <string name="msg_inventory_missing_roast_and_weight">Добавете дата на изпичане и тегло, за да следите свежестта и наличността.</string>
+    <string name="msg_inventory_missing_roast">Добавете дата на изпичане, за да следите свежестта.</string>
+    <string name="msg_inventory_low_coffee">Остава малко кафе. Планирайте последно приготвяне или отбележете пакета като изчерпан.</string>
+    <string name="action_inventory_complete_details">Попълване на данните</string>
+    <string name="action_inventory_review_bag">Преглед на пакета</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">Остава около %1$d приготвяне при обичайната ви доза</item>
+        <item quantity="other">Остават около %1$d приготвяния при обичайната ви доза</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Информация за проследимост</string>
+    <string name="format_inventory_brews">Приготвяния: %1$d</string>
+    <string name="format_inventory_rated_brews">Оценени приготвяния: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">+ още %1$d</string>
+    <string name="format_inventory_remaining_doses">Приблизителен брой оставащи дози: %1$d · %2$.0f g на доза</string>
+    <string name="label_inventory_opened">Дата на отваряне</string>
+    <string name="label_inventory_price">Цена</string>
+    <string name="label_inventory_status">Състояние</string>
+    <string name="warning_inventory_detail_low_stock">Кафето е на привършване. Помислете за нова поръчка.</string>
+    <string name="msg_inventory_freshness_coach_degassing">Още малко почивка може да подчертае чистотата и сладостта на вкуса.</string>
+    <string name="msg_inventory_freshness_coach_peak">Моментът е подходящ да настроите приготвянето.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Настройте смилането и дозата, за да подчертаете вкуса.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Използвайте кафето скоро или замразете остатъка.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Добавете датата на изпичане за съвети за свежест.</string>
+    <string name="msg_inventory_freshness_peak_window">Най-подходящ период: 7–21 дни след изпичане.</string>
+    <string name="msg_inventory_freshness_past_peak">Пикът е минал, но вкусът все още може да е приятен.</string>
+    <string name="msg_inventory_freshness_beyond_peak">Най-подходящият период отдавна е минал.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Обикновено най-добро 7–21 дни след изпичане.</string>
+    <string name="format_inventory_grind_balanced">При последната балансирана чаша настройката беше %1$s.</string>
+    <string name="format_inventory_grind_best">Най-добра настройка досега: %1$s</string>
+    <string name="format_inventory_grind_coarser">Последната чаша беше тежка. Опитайте по-едро смилане от %1$s.</string>
+    <string name="format_inventory_grind_finer">Последната чаша беше кисела. Опитайте по-фино смилане от %1$s.</string>
+    <string name="format_inventory_grind_last">Последна настройка: %1$s</string>
+    <string name="format_inventory_grind_start">Започнете около %1$s и настройте според вкуса.</string>
+    <string name="label_inventory_grind_too_coarse">Прекалено едро</string>
+    <string name="label_inventory_grind_too_fine">Прекалено фино</string>
+    <string name="label_inventory_grind_untested">Неизпробвано</string>
+    <string name="msg_inventory_no_grind_history">Още няма история на смилането</string>
+</resources>

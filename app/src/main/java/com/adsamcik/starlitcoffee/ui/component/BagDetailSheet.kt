@@ -42,6 +42,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
@@ -51,9 +53,16 @@ import com.adsamcik.starlitcoffee.data.db.entity.CoffeeUsageEntryEntity
 import com.adsamcik.starlitcoffee.data.db.entity.FlavorTagEntity
 import com.adsamcik.starlitcoffee.data.model.BrewRating
 import com.adsamcik.starlitcoffee.data.model.CoffeeBagStatus
+import com.adsamcik.starlitcoffee.data.model.FlavorDescriptor
+import com.adsamcik.starlitcoffee.data.model.TasteFeedback
+import com.adsamcik.starlitcoffee.ui.util.displayNameRes
+import com.adsamcik.starlitcoffee.ui.util.localizedBrewMethodLabel
 import com.adsamcik.starlitcoffee.util.CoffeeBagInsights
 import com.adsamcik.starlitcoffee.util.CoffeeMetadataNormalizer
 import com.adsamcik.starlitcoffee.util.FreshnessPhase
+import com.adsamcik.starlitcoffee.util.GrindOutcomeTag
+import java.math.RoundingMode
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -82,15 +91,21 @@ fun BagDetailSheet(
     var statusMenuExpanded by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showCoffeeUseDialog by remember { mutableStateOf(false) }
-    val localizedMetadata = CoffeeMetadataNormalizer.resolveBagMetadata(bag)
+    val locale = LocalLocale.current.platformLocale
+    val localizedMetadata = CoffeeMetadataNormalizer.resolveBagMetadata(bag, locale)
     val freshness = remember(bag.roastDate) {
         CoffeeBagInsights.freshnessInsight(bag.roastDate)
     }
-    val sensorySnapshot = remember(bag, brewLogs, flavorTags) {
+    val resources = LocalResources.current
+    val sensorySnapshot = remember(bag, brewLogs, flavorTags, locale, resources) {
+        val localizedFlavorTags = flavorTags.map { tag ->
+            val descriptor = FlavorDescriptor.entries.firstOrNull { it.displayName == tag.descriptor }
+            if (descriptor == null) tag else tag.copy(descriptor = resources.getString(descriptor.displayNameRes()))
+        }
         CoffeeBagInsights.buildSensorySnapshot(
             bag = bag,
             brewLogs = brewLogs,
-            flavorTags = flavorTags,
+            flavorTags = localizedFlavorTags,
         )
     }
     val grindInsight = remember(bag, brewLogs) {
@@ -156,7 +171,11 @@ fun BagDetailSheet(
                     )
                     if (bag.roaster != null) {
                         Text(
-                            text = "by ${bag.roaster}",
+                            text = stringResource(
+                                R.string.format_inventory_label_value,
+                                stringResource(R.string.label_roaster),
+                                bag.roaster,
+                            ),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -238,23 +257,23 @@ fun BagDetailSheet(
                                     FreshnessPhase.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
                                 }
                                 Text(
-                                    text = freshness.phase.displayName,
+                                    text = stringResource(freshness.phase.inventoryLabelRes()),
                                     style = MaterialTheme.typography.titleLarge,
                                     color = phaseColor,
                                 )
                                 Text(
-                                    text = freshness.headline,
+                                    text = stringResource(freshness.phase.inventoryHeadlineRes()),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
-                                    text = freshness.coachText,
+                                    text = stringResource(freshness.phase.inventoryCoachRes()),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = 6.dp),
                                 )
                                 Text(
-                                    text = freshness.windowText,
+                                    text = stringResource(freshness.phase.inventoryWindowRes()),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = phaseColor,
                                     modifier = Modifier.padding(top = 6.dp),
@@ -280,7 +299,11 @@ fun BagDetailSheet(
                                     style = MaterialTheme.typography.titleMedium,
                                 )
                                 Text(
-                                    text = sensorySnapshot.summary,
+                                    text = if (sensorySnapshot.topChips.isNotEmpty()) {
+                                        sensorySnapshot.topChips.take(3).joinToString(" • ")
+                                    } else {
+                                        stringResource(R.string.format_inventory_rated_brews, sensorySnapshot.totalRatings)
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = 4.dp),
@@ -326,7 +349,11 @@ fun BagDetailSheet(
                                     modifier = Modifier.padding(top = 4.dp),
                                 ) {
                                     Text(
-                                        text = grindInsight.summary,
+                                        text = grindInsight.bestGrindSetting?.let {
+                                            stringResource(R.string.format_inventory_grind_best, it)
+                                        } ?: grindInsight.lastGrindSetting?.let {
+                                            stringResource(R.string.format_inventory_grind_last, it)
+                                        } ?: stringResource(R.string.msg_inventory_no_grind_history),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -334,9 +361,15 @@ fun BagDetailSheet(
                                         BrewRatingBadge(rating = rating)
                                     }
                                 }
-                                grindInsight.adjustmentHint?.let { hint ->
+                                val latestOutcome = grindInsight.recentOutcomes.firstOrNull()
+                                val hint = latestOutcome?.let {
+                                    stringResource(it.outcome.inventoryHintRes(), it.grindSetting)
+                                } ?: bag.grindSetting?.let {
+                                    stringResource(R.string.format_inventory_grind_start, it)
+                                }
+                                hint?.let {
                                     Text(
-                                        text = hint,
+                                        text = it,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(top = 8.dp),
@@ -357,24 +390,24 @@ fun BagDetailSheet(
                         }
                     }
 
-                    localizedMetadata.origin?.let { DetailRow("Origin", it) }
-                    localizedMetadata.region?.let { DetailRow("Region", it) }
-                    if (bag.farm != null) DetailRow("Farm", bag.farm)
-                    localizedMetadata.variety?.let { DetailRow("Variety", it) }
-                    localizedMetadata.processType?.let { DetailRow("Process", it) }
-                    if (bag.altitude != null) DetailRow("Altitude", bag.altitude)
-                    localizedMetadata.roastLevel?.let { DetailRow("Roast", it) }
-                    if (bag.roastDate != null) DetailRow("Roast date", dateFormat.format(Date(bag.roastDate)))
-                    if (bag.openedDate != null) DetailRow("Opened", dateFormat.format(Date(bag.openedDate)))
-                    if (bag.expiryDate != null) DetailRow("Best before", dateFormat.format(Date(bag.expiryDate)))
-                    if (bag.grindSetting != null) DetailRow("Dialed-in grind", bag.grindSetting)
+                    DetailRowIfPresent(R.string.label_origin, localizedMetadata.origin)
+                    DetailRowIfPresent(R.string.label_region, localizedMetadata.region)
+                    DetailRowIfPresent(R.string.label_farm, bag.farm)
+                    DetailRowIfPresent(R.string.label_variety, localizedMetadata.variety)
+                    DetailRowIfPresent(R.string.label_process, localizedMetadata.processType)
+                    DetailRowIfPresent(R.string.label_altitude, bag.altitude)
+                    DetailRowIfPresent(R.string.label_roast_level, localizedMetadata.roastLevel)
+                    DetailRowIfPresent(R.string.label_roast_date, bag.roastDate?.let { dateFormat.format(Date(it)) })
+                    DetailRowIfPresent(R.string.label_inventory_opened, bag.openedDate?.let { dateFormat.format(Date(it)) })
+                    DetailRowIfPresent(R.string.label_best_before, bag.expiryDate?.let { dateFormat.format(Date(it)) })
+                    DetailRowIfPresent(R.string.label_grind, bag.grindSetting)
                     if (bag.priceAmount != null) {
                         DetailRow(
-                            "Price",
-                            "${"%.2f".format(Locale.US, bag.priceAmount)} ${bag.priceCurrency ?: "USD"}",
+                            stringResource(R.string.label_inventory_price),
+                            "${"%.2f".format(locale, bag.priceAmount)} ${bag.priceCurrency ?: "USD"}",
                         )
                     }
-                    if (bag.barcode != null) DetailRow("Barcode", bag.barcode)
+                    DetailRowIfPresent(R.string.label_barcode_ean, bag.barcode)
                     val typeLabel = when (bag.decafStatus) {
                         true -> R.string.label_decaf
                         false -> R.string.label_regular
@@ -414,13 +447,15 @@ fun BagDetailSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = "${"%.0f".format(remaining)}g / ${"%.0f".format(initial)}g",
+                                text = stringResource(R.string.format_inventory_stock_progress, remaining, initial),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = if (isLow) MaterialTheme.colorScheme.error
                                     else MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
-                                text = "${"%.0f".format(progress * 100)}%",
+                                text = NumberFormat.getPercentInstance(locale).apply {
+                                    roundingMode = RoundingMode.HALF_UP
+                                }.format(progress),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -430,8 +465,7 @@ fun BagDetailSheet(
                         if (remaining > 0f) {
                             val estimatedDoses = (remaining / avgDose).toInt()
                             Text(
-                                text = "~$estimatedDoses dose${if (estimatedDoses != 1) "s" else ""} remaining" +
-                                    " (at ${"%.0f".format(avgDose)}g/dose)",
+                                text = stringResource(R.string.format_inventory_remaining_doses, estimatedDoses, avgDose),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 2.dp),
@@ -439,7 +473,7 @@ fun BagDetailSheet(
                         }
                         if (isLow) {
                             Text(
-                                text = "⚠ Running low — consider reordering",
+                                text = stringResource(R.string.warning_inventory_detail_low_stock),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.padding(top = 4.dp),
@@ -484,15 +518,15 @@ fun BagDetailSheet(
                             )
                         }
                     }
-                    localizedMetadata.tastingNotes?.let { DetailRow("Tasting notes", it) }
-                    if (bag.notes != null) DetailRow("Notes", bag.notes)
+                    DetailRowIfPresent(R.string.label_tasting_notes, localizedMetadata.tastingNotes)
+                    DetailRowIfPresent(R.string.label_notes, bag.notes)
                     if (bag.traceabilityUrl != null) {
                         val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
                         TextButton(
                             onClick = { uriHandler.openUri(bag.traceabilityUrl) },
                             modifier = Modifier.padding(top = 4.dp),
                         ) {
-                            Text("🔗 Traceability info")
+                            Text(stringResource(R.string.action_inventory_traceability))
                         }
                     }
                 }
@@ -521,7 +555,7 @@ fun BagDetailSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = "${brewLogs.size} brew${if (brewLogs.size != 1) "s" else ""}",
+                                text = stringResource(R.string.format_inventory_brews, brewLogs.size),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -547,7 +581,8 @@ fun BagDetailSheet(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "${log.method} · ${"%.0f".format(log.doseG)}g → ${"%.0f".format(log.waterG)}g",
+                                        text = "${localizedBrewMethodLabel(log.method)} · " +
+                                            stringResource(R.string.format_inventory_brew_amounts, log.doseG, log.waterG),
                                         style = MaterialTheme.typography.bodyMedium,
                                     )
                                     Text(
@@ -555,15 +590,16 @@ fun BagDetailSheet(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
-                                    val grindLine = buildString {
+                                    val grindLine = listOfNotNull(
                                         log.grindSetting?.let {
-                                            append("Grind $it")
-                                        }
-                                        log.tasteFeedback?.let { feedback ->
-                                            if (isNotEmpty()) append(" • ")
-                                            append(formatTasteFeedback(feedback))
-                                        }
-                                    }
+                                            stringResource(
+                                                R.string.format_inventory_label_value,
+                                                stringResource(R.string.label_grind),
+                                                it,
+                                            )
+                                        },
+                                        log.tasteFeedback?.let { inventoryTasteFeedbackLabel(it, locale) },
+                                    ).joinToString(" • ")
                                     if (grindLine.isNotBlank()) {
                                         Text(
                                             text = grindLine,
@@ -674,7 +710,13 @@ fun BagDetailSheet(
                         .fillMaxWidth()
                         .height(48.dp),
                 ) {
-                    Text("Status: ${bag.status.lowercase().replaceFirstChar { it.uppercase() }}")
+                    Text(
+                        stringResource(
+                            R.string.format_inventory_label_value,
+                            stringResource(R.string.label_inventory_status),
+                            inventoryBagStatusLabel(bag.status),
+                        ),
+                    )
                 }
                 DropdownMenu(
                     expanded = statusMenuExpanded,
@@ -682,7 +724,7 @@ fun BagDetailSheet(
                 ) {
                     CoffeeBagStatus.entries.forEach { status ->
                         DropdownMenuItem(
-                            text = { Text(status.displayName) },
+                            text = { Text(stringResource(status.displayNameRes())) },
                             onClick = {
                                 onStatusChange(status)
                                 statusMenuExpanded = false
@@ -728,14 +770,36 @@ internal fun suggestedCoffeeUseAmount(
     }
 }
 
-private fun formatTasteFeedback(raw: String): String {
-    return raw.lowercase(Locale.getDefault())
-        .replace('_', ' ')
-        .replaceFirstChar { first ->
-            if (first.isLowerCase()) {
-                first.titlecase(Locale.getDefault())
-            } else {
-                first.toString()
-            }
-        }
+@Composable
+private fun DetailRowIfPresent(@androidx.annotation.StringRes labelRes: Int, value: String?) {
+    if (value != null) DetailRow(stringResource(labelRes), value)
+}
+
+private fun FreshnessPhase.inventoryCoachRes(): Int = when (this) {
+    FreshnessPhase.DEGASSING -> R.string.msg_inventory_freshness_coach_degassing
+    FreshnessPhase.PEAK -> R.string.msg_inventory_freshness_coach_peak
+    FreshnessPhase.MELLOWING -> R.string.msg_inventory_freshness_coach_mellowing
+    FreshnessPhase.VINTAGE -> R.string.msg_inventory_freshness_coach_vintage
+    FreshnessPhase.UNKNOWN -> R.string.msg_inventory_freshness_coach_unknown
+}
+
+private fun FreshnessPhase.inventoryWindowRes(): Int = when (this) {
+    FreshnessPhase.DEGASSING, FreshnessPhase.PEAK -> R.string.msg_inventory_freshness_peak_window
+    FreshnessPhase.MELLOWING -> R.string.msg_inventory_freshness_past_peak
+    FreshnessPhase.VINTAGE -> R.string.msg_inventory_freshness_beyond_peak
+    FreshnessPhase.UNKNOWN -> R.string.msg_inventory_freshness_usual_peak_window
+}
+
+private fun GrindOutcomeTag.inventoryHintRes(): Int = when (this) {
+    GrindOutcomeTag.WORKED -> R.string.format_inventory_grind_balanced
+    GrindOutcomeTag.TOO_COARSE -> R.string.format_inventory_grind_finer
+    GrindOutcomeTag.TOO_FINE -> R.string.format_inventory_grind_coarser
+    GrindOutcomeTag.UNKNOWN -> R.string.format_inventory_grind_start
+}
+
+@Composable
+private fun inventoryTasteFeedbackLabel(raw: String, locale: Locale): String {
+    val feedback = TasteFeedback.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
+    return feedback?.let { stringResource(it.displayNameRes()) }
+        ?: raw.lowercase(locale).replace('_', ' ').replaceFirstChar { it.titlecase(locale) }
 }

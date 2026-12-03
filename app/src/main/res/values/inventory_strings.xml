@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Open bags: %1$d</string>
+
+    <string name="label_inventory_unknown">Unknown</string>
+    <string name="label_inventory_resting">Resting</string>
+    <string name="label_inventory_peak">Peak</string>
+    <string name="label_inventory_mellowing">Mellowing</string>
+    <string name="label_inventory_past_peak">Past peak</string>
+    <string name="msg_inventory_resting">Still settling</string>
+    <string name="msg_inventory_peak">Best window right now</string>
+    <string name="msg_inventory_mellowing">Still brewing well</string>
+    <string name="msg_inventory_past_peak">Past prime</string>
+    <string name="action_inventory_add_roast_date">Add roast date</string>
+    <string name="format_inventory_roasted_on">Roasted %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · day %2$d</string>
+    <string name="label_inventory_needs_roast_date">Needs roast date</string>
+    <string name="label_inventory_unknown_weight">Weight unknown</string>
+    <string name="format_inventory_stock_fraction">%1$d%% of the original %2$.0f g</string>
+    <string name="msg_inventory_add_weight">Add bag weight to track coffee.</string>
+    <string name="msg_inventory_update_weight">Update the bag weight as you use the coffee.</string>
+    <string name="label_inventory_full_bag">Full bag</string>
+    <string name="msg_inventory_missing_roast_and_weight">Add the roast date and weight to track freshness and stock.</string>
+    <string name="msg_inventory_missing_roast">Add the roast date to track freshness.</string>
+    <string name="msg_inventory_low_coffee">Low coffee. Plan one last brew or mark the bag finished.</string>
+    <string name="action_inventory_complete_details">Complete details</string>
+    <string name="action_inventory_review_bag">Review bag</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">About %1$d brew left at your usual dose</item>
+        <item quantity="other">About %1$d brews left at your usual dose</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Traceability information</string>
+    <string name="format_inventory_brews">Brews: %1$d</string>
+    <string name="format_inventory_rated_brews">Rated brews: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">More: %1$d</string>
+    <string name="format_inventory_remaining_doses">Estimated doses left: %1$d · %2$.0f g per dose</string>
+    <string name="label_inventory_opened">Opened on</string>
+    <string name="label_inventory_price">Price</string>
+    <string name="label_inventory_status">Status</string>
+    <string name="warning_inventory_detail_low_stock">Running low. Consider reordering.</string>
+    <string name="msg_inventory_freshness_coach_degassing">A little more rest may bring out clarity and sweetness.</string>
+    <string name="msg_inventory_freshness_coach_peak">This is a good time to dial in your brew.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Adjust grind and dose to bring out more flavor.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Use this bag soon, or freeze what you won’t use.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Add the roast date for freshness tips.</string>
+    <string name="msg_inventory_freshness_peak_window">Best window: 7–21 days after roasting.</string>
+    <string name="msg_inventory_freshness_past_peak">Past peak, with good flavor still possible.</string>
+    <string name="msg_inventory_freshness_beyond_peak">Well past the best window.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Usually best 7–21 days after roasting.</string>
+    <string name="format_inventory_grind_balanced">Your last balanced cup used %1$s.</string>
+    <string name="format_inventory_grind_best">Best so far: %1$s</string>
+    <string name="format_inventory_grind_coarser">The last cup was heavy. Try coarser than %1$s.</string>
+    <string name="format_inventory_grind_finer">The last cup was sour. Try finer than %1$s.</string>
+    <string name="format_inventory_grind_last">Last used: %1$s</string>
+    <string name="format_inventory_grind_start">Start near %1$s and adjust to taste.</string>
+    <string name="label_inventory_grind_too_coarse">Too coarse</string>
+    <string name="label_inventory_grind_too_fine">Too fine</string>
+    <string name="label_inventory_grind_untested">Untested</string>
+    <string name="msg_inventory_no_grind_history">No grind history yet</string>
+    <string name="format_inventory_brew_amounts" translatable="false">%1$.0f g → %2$.0f g</string>
+    <string name="format_inventory_stock_progress" translatable="false">%1$.0f g / %2$.0f g</string>
+</resources>

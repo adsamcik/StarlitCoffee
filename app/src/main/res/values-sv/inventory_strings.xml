@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Öppnade påsar: %1$d</string>
+
+    <string name="label_inventory_unknown">Okänt</string>
+    <string name="label_inventory_resting">Vilar</string>
+    <string name="label_inventory_peak">Som bäst</string>
+    <string name="label_inventory_mellowing">Blir mildare</string>
+    <string name="label_inventory_past_peak">Efter toppen</string>
+    <string name="msg_inventory_resting">Kaffet vilar fortfarande</string>
+    <string name="msg_inventory_peak">Bästa tiden att brygga</string>
+    <string name="msg_inventory_mellowing">Kaffet går fortfarande bra att brygga</string>
+    <string name="msg_inventory_past_peak">Den bästa perioden har passerat</string>
+    <string name="action_inventory_add_roast_date">Lägg till rostningsdatum</string>
+    <string name="format_inventory_roasted_on">Rostat %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · dag %2$d</string>
+    <string name="label_inventory_needs_roast_date">Rostningsdatum saknas</string>
+    <string name="label_inventory_unknown_weight">Okänd vikt</string>
+    <string name="format_inventory_stock_fraction">%1$d %% av ursprungliga %2$.0f g</string>
+    <string name="msg_inventory_add_weight">Lägg till påsens vikt för att hålla koll på lagret.</string>
+    <string name="msg_inventory_update_weight">Uppdatera vikten på kaffet som är kvar när du använder det.</string>
+    <string name="label_inventory_full_bag">Full påse</string>
+    <string name="msg_inventory_missing_roast_and_weight">Lägg till rostningsdatum och vikt för att följa färskhet och lager.</string>
+    <string name="msg_inventory_missing_roast">Lägg till rostningsdatumet för att följa färskheten.</string>
+    <string name="msg_inventory_low_coffee">Det finns lite kaffe kvar. Planera en sista bryggning eller markera påsen som slut.</string>
+    <string name="action_inventory_complete_details">Komplettera uppgifter</string>
+    <string name="action_inventory_review_bag">Kontrollera påsen</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">Med din vanliga dos räcker kaffet till ungefär %1$d bryggning till</item>
+        <item quantity="other">Med din vanliga dos räcker kaffet till ungefär %1$d bryggningar till</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Spårbarhetsinformation</string>
+    <string name="format_inventory_brews">Bryggningar: %1$d</string>
+    <string name="format_inventory_rated_brews">Bedömda bryggningar: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">Ytterligare %1$d</string>
+    <string name="format_inventory_remaining_doses">Uppskattat antal doser kvar: %1$d · %2$.0f g per dos</string>
+    <string name="label_inventory_opened">Öppningsdatum</string>
+    <string name="label_inventory_price">Pris</string>
+    <string name="label_inventory_status">Status</string>
+    <string name="warning_inventory_detail_low_stock">Kaffet börjar ta slut. Överväg att beställa mer.</string>
+    <string name="msg_inventory_freshness_coach_degassing">Lite längre vila kan framhäva klarhet och sötma.</string>
+    <string name="msg_inventory_freshness_coach_peak">Nu är det ett bra tillfälle att finjustera bryggningen.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Justera malning och dos för att framhäva smaken.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Använd kaffet snart eller frys in det som blir över.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Lägg till rostningsdatumet för att få tips om färskhet.</string>
+    <string name="msg_inventory_freshness_peak_window">Bästa period: 7–21 dagar efter rostning.</string>
+    <string name="msg_inventory_freshness_past_peak">Toppen är förbi, men kaffet kan fortfarande smaka bra.</string>
+    <string name="msg_inventory_freshness_beyond_peak">Den bästa perioden är sedan länge förbi.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Oftast bäst 7–21 dagar efter rostning.</string>
+    <string name="format_inventory_grind_balanced">Den senaste balanserade koppen bryggdes med inställningen %1$s.</string>
+    <string name="format_inventory_grind_best">Bästa inställningen hittills: %1$s</string>
+    <string name="format_inventory_grind_coarser">Den senaste koppen blev tung. Prova en grövre malning än %1$s.</string>
+    <string name="format_inventory_grind_finer">Den senaste koppen blev sur. Prova en finare malning än %1$s.</string>
+    <string name="format_inventory_grind_last">Senaste inställningen: %1$s</string>
+    <string name="format_inventory_grind_start">Börja nära %1$s och justera efter smak.</string>
+    <string name="label_inventory_grind_too_coarse">För grov</string>
+    <string name="label_inventory_grind_too_fine">För fin</string>
+    <string name="label_inventory_grind_untested">Inte provad</string>
+    <string name="msg_inventory_no_grind_history">Ingen malningshistorik ännu</string>
+</resources>

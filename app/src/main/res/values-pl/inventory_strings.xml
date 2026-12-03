@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Otwarte opakowania: %1$d</string>
+
+    <string name="label_inventory_unknown">Nieznane</string>
+    <string name="label_inventory_resting">Odpoczywa</string>
+    <string name="label_inventory_peak">W szczycie</string>
+    <string name="label_inventory_mellowing">Łagodnieje</string>
+    <string name="label_inventory_past_peak">Po szczycie</string>
+    <string name="msg_inventory_resting">Kawa jeszcze odpoczywa</string>
+    <string name="msg_inventory_peak">Najlepszy moment na parzenie</string>
+    <string name="msg_inventory_mellowing">Kawa nadal dobrze się parzy</string>
+    <string name="msg_inventory_past_peak">Najlepszy okres minął</string>
+    <string name="action_inventory_add_roast_date">Dodaj datę palenia</string>
+    <string name="format_inventory_roasted_on">Palono %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · dzień %2$d</string>
+    <string name="label_inventory_needs_roast_date">Brak daty palenia</string>
+    <string name="label_inventory_unknown_weight">Nieznana masa</string>
+    <string name="format_inventory_stock_fraction">%1$d%% z początkowych %2$.0f g</string>
+    <string name="msg_inventory_add_weight">Dodaj masę opakowania, aby śledzić zapas.</string>
+    <string name="msg_inventory_update_weight">Aktualizuj masę pozostałej kawy w miarę jej zużywania.</string>
+    <string name="label_inventory_full_bag">Pełne opakowanie</string>
+    <string name="msg_inventory_missing_roast_and_weight">Dodaj datę palenia i masę, aby śledzić świeżość i zapas.</string>
+    <string name="msg_inventory_missing_roast">Dodaj datę palenia, aby śledzić świeżość.</string>
+    <string name="msg_inventory_low_coffee">Zostało mało kawy. Zaplanuj ostatnie parzenie lub oznacz opakowanie jako zużyte.</string>
+    <string name="action_inventory_complete_details">Uzupełnij dane</string>
+    <string name="action_inventory_review_bag">Sprawdź opakowanie</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">Przy zwykłej dawce zostało około %1$d parzenia</item>
+        <item quantity="few">Przy zwykłej dawce zostało około %1$d parzeń</item>
+        <item quantity="many">Przy zwykłej dawce zostało około %1$d parzeń</item>
+        <item quantity="other">Przy zwykłej dawce zostało około %1$d parzeń</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Informacje o identyfikowalności</string>
+    <string name="format_inventory_brews">Parzenia: %1$d</string>
+    <string name="format_inventory_rated_brews">Ocenione parzenia: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">Jeszcze %1$d</string>
+    <string name="format_inventory_remaining_doses">Szacowana liczba pozostałych porcji: %1$d · %2$.0f g na porcję</string>
+    <string name="label_inventory_opened">Data otwarcia</string>
+    <string name="label_inventory_price">Cena</string>
+    <string name="label_inventory_status">Stan</string>
+    <string name="warning_inventory_detail_low_stock">Kawa się kończy. Rozważ ponowne zamówienie.</string>
+    <string name="msg_inventory_freshness_coach_degassing">Nieco dłuższy odpoczynek może wydobyć czystość smaku i słodycz.</string>
+    <string name="msg_inventory_freshness_coach_peak">To dobry moment, aby dopracować sposób parzenia.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Dostosuj mielenie i porcję, aby wydobyć smak.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Zużyj kawę wkrótce lub zamroź nadmiar.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Dodaj datę palenia, aby zobaczyć wskazówki dotyczące świeżości.</string>
+    <string name="msg_inventory_freshness_peak_window">Najlepszy okres: 7–21 dni od palenia.</string>
+    <string name="msg_inventory_freshness_past_peak">Szczyt minął, ale kawa nadal może dobrze smakować.</string>
+    <string name="msg_inventory_freshness_beyond_peak">Najlepszy okres dawno minął.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Zazwyczaj najlepsza 7–21 dni od palenia.</string>
+    <string name="format_inventory_grind_balanced">Ostatnią zrównoważoną kawę zaparzono z ustawieniem %1$s.</string>
+    <string name="format_inventory_grind_best">Najlepsze ustawienie dotąd: %1$s</string>
+    <string name="format_inventory_grind_coarser">Ostatnia kawa była ciężka. Spróbuj mielić grubiej niż przy ustawieniu %1$s.</string>
+    <string name="format_inventory_grind_finer">Ostatnia kawa była kwaśna. Spróbuj mielić drobniej niż przy ustawieniu %1$s.</string>
+    <string name="format_inventory_grind_last">Ostatnie ustawienie: %1$s</string>
+    <string name="format_inventory_grind_start">Zacznij od ustawienia zbliżonego do %1$s i dostosuj do smaku.</string>
+    <string name="label_inventory_grind_too_coarse">Za grubo</string>
+    <string name="label_inventory_grind_too_fine">Za drobno</string>
+    <string name="label_inventory_grind_untested">Nieprzetestowane</string>
+    <string name="msg_inventory_no_grind_history">Brak historii mielenia</string>
+</resources>

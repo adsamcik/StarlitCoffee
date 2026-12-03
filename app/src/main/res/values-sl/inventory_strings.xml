@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Odprta pakiranja: %1$d</string>
+
+    <string name="label_inventory_unknown">Neznano</string>
+    <string name="label_inventory_resting">Počiva</string>
+    <string name="label_inventory_peak">Na vrhuncu</string>
+    <string name="label_inventory_mellowing">Postaja blažja</string>
+    <string name="label_inventory_past_peak">Po vrhuncu</string>
+    <string name="msg_inventory_resting">Kava še počiva</string>
+    <string name="msg_inventory_peak">Najboljši čas za pripravo</string>
+    <string name="msg_inventory_mellowing">Kava je še vedno primerna za pripravo</string>
+    <string name="msg_inventory_past_peak">Najboljše obdobje je minilo</string>
+    <string name="action_inventory_add_roast_date">Dodaj datum praženja</string>
+    <string name="format_inventory_roasted_on">Praženo %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · %2$d. dan</string>
+    <string name="label_inventory_needs_roast_date">Manjka datum praženja</string>
+    <string name="label_inventory_unknown_weight">Teža ni znana</string>
+    <string name="format_inventory_stock_fraction">%1$d %% od prvotnih %2$.0f g</string>
+    <string name="msg_inventory_add_weight">Dodajte težo vrečke za spremljanje zaloge.</string>
+    <string name="msg_inventory_update_weight">Med uporabo posodabljajte težo preostale kave.</string>
+    <string name="label_inventory_full_bag">Polna vrečka</string>
+    <string name="msg_inventory_missing_roast_and_weight">Dodajte datum praženja in težo za spremljanje svežine in zaloge.</string>
+    <string name="msg_inventory_missing_roast">Dodajte datum praženja za spremljanje svežine.</string>
+    <string name="msg_inventory_low_coffee">Ostalo je malo kave. Načrtujte zadnjo pripravo ali označite vrečko kot prazno.</string>
+    <string name="action_inventory_complete_details">Dopolni podatke</string>
+    <string name="action_inventory_review_bag">Preveri vrečko</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">Ob običajnem odmerku je ostala približno %1$d priprava</item>
+        <item quantity="two">Ob običajnem odmerku sta ostali približno %1$d pripravi</item>
+        <item quantity="few">Ob običajnem odmerku so ostale približno %1$d priprave</item>
+        <item quantity="other">Ob običajnem odmerku je ostalo približno %1$d priprav</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Podatki o sledljivosti</string>
+    <string name="format_inventory_brews">Priprave: %1$d</string>
+    <string name="format_inventory_rated_brews">Ocenjene priprave: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">Še %1$d</string>
+    <string name="format_inventory_remaining_doses">Ocenjeno število preostalih odmerkov: %1$d · %2$.0f g na odmerek</string>
+    <string name="label_inventory_opened">Datum odprtja</string>
+    <string name="label_inventory_price">Cena</string>
+    <string name="label_inventory_status">Stanje</string>
+    <string name="warning_inventory_detail_low_stock">Kave zmanjkuje. Razmislite o ponovnem naročilu.</string>
+    <string name="msg_inventory_freshness_coach_degassing">Malo daljši počitek lahko poudari čistost okusa in sladkost.</string>
+    <string name="msg_inventory_freshness_coach_peak">Zdaj je pravi čas za natančno nastavitev priprave.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Prilagodite mletje in odmerek, da poudarite okus.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Kavo kmalu porabite ali pa preostanek zamrznite.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Za nasvete o svežini dodajte datum praženja.</string>
+    <string name="msg_inventory_freshness_peak_window">Najboljše obdobje: 7–21 dni po praženju.</string>
+    <string name="msg_inventory_freshness_past_peak">Vrhunec je mimo, vendar je kava še vedno lahko okusna.</string>
+    <string name="msg_inventory_freshness_beyond_peak">Najboljše obdobje je že zdavnaj minilo.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Običajno je najboljša 7–21 dni po praženju.</string>
+    <string name="format_inventory_grind_balanced">Zadnja uravnotežena skodelica je bila pripravljena z nastavitvijo %1$s.</string>
+    <string name="format_inventory_grind_best">Najboljša nastavitev doslej: %1$s</string>
+    <string name="format_inventory_grind_coarser">Zadnja skodelica je bila težka. Poskusite z bolj grobim mletjem kot pri %1$s.</string>
+    <string name="format_inventory_grind_finer">Zadnja skodelica je bila kisla. Poskusite s finejšim mletjem kot pri %1$s.</string>
+    <string name="format_inventory_grind_last">Zadnja nastavitev: %1$s</string>
+    <string name="format_inventory_grind_start">Začnite blizu nastavitve %1$s in prilagodite po okusu.</string>
+    <string name="label_inventory_grind_too_coarse">Pregrobo</string>
+    <string name="label_inventory_grind_too_fine">Prefino</string>
+    <string name="label_inventory_grind_untested">Nepreizkušeno</string>
+    <string name="msg_inventory_no_grind_history">Zgodovine mletja še ni</string>
+</resources>

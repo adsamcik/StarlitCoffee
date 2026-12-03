@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Åbne poser: %1$d</string>
+
+    <string name="label_inventory_unknown">Ukendt</string>
+    <string name="label_inventory_resting">Hviler</string>
+    <string name="label_inventory_peak">På sit bedste</string>
+    <string name="label_inventory_mellowing">Mildner</string>
+    <string name="label_inventory_past_peak">Efter toppen</string>
+    <string name="msg_inventory_resting">Kaffen hviler stadig</string>
+    <string name="msg_inventory_peak">Bedste tidspunkt at brygge</string>
+    <string name="msg_inventory_mellowing">Kaffen brygger stadig godt</string>
+    <string name="msg_inventory_past_peak">Den bedste periode er forbi</string>
+    <string name="action_inventory_add_roast_date">Tilføj ristedato</string>
+    <string name="format_inventory_roasted_on">Ristet %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · dag %2$d</string>
+    <string name="label_inventory_needs_roast_date">Mangler ristedato</string>
+    <string name="label_inventory_unknown_weight">Ukendt vægt</string>
+    <string name="format_inventory_stock_fraction">%1$d %% af de oprindelige %2$.0f g</string>
+    <string name="msg_inventory_add_weight">Tilføj posens vægt for at holde styr på beholdningen.</string>
+    <string name="msg_inventory_update_weight">Opdater vægten af den resterende kaffe løbende.</string>
+    <string name="label_inventory_full_bag">Fuld pose</string>
+    <string name="msg_inventory_missing_roast_and_weight">Tilføj ristedato og vægt for at følge friskhed og beholdning.</string>
+    <string name="msg_inventory_missing_roast">Tilføj ristedatoen for at følge friskheden.</string>
+    <string name="msg_inventory_low_coffee">Der er kun lidt kaffe tilbage. Planlæg en sidste brygning, eller markér posen som tom.</string>
+    <string name="action_inventory_complete_details">Udfyld oplysninger</string>
+    <string name="action_inventory_review_bag">Gennemgå posen</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">Ca. %1$d brygning tilbage ved din sædvanlige dosis</item>
+        <item quantity="other">Ca. %1$d brygninger tilbage ved din sædvanlige dosis</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Oplysninger om sporbarhed</string>
+    <string name="format_inventory_brews">Bryg: %1$d</string>
+    <string name="format_inventory_rated_brews">Bedømte bryg: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">+%1$d flere</string>
+    <string name="format_inventory_remaining_doses">Anslåede doser tilbage: %1$d · %2$.0f g pr. dosis</string>
+    <string name="label_inventory_opened">Åbnet den</string>
+    <string name="label_inventory_price">Pris</string>
+    <string name="label_inventory_status">Status</string>
+    <string name="warning_inventory_detail_low_stock">Der er kun lidt kaffe tilbage. Overvej at bestille mere.</string>
+    <string name="msg_inventory_freshness_coach_degassing">Lidt længere hvile kan fremhæve klarhed og sødme.</string>
+    <string name="msg_inventory_freshness_coach_peak">Det er et godt tidspunkt at finjustere brygningen.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Justér formalingen og dosen for at fremhæve smagen.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Brug kaffen snart, eller frys det, du ikke får brugt.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Tilføj ristedatoen for at få råd om friskhed.</string>
+    <string name="msg_inventory_freshness_peak_window">Bedste periode: 7–21 dage efter ristning.</string>
+    <string name="msg_inventory_freshness_past_peak">Kaffen har toppet, men kan stadig smage godt.</string>
+    <string name="msg_inventory_freshness_beyond_peak">Kaffen er langt forbi sin bedste periode.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Kaffen er som regel bedst 7–21 dage efter ristning.</string>
+    <string name="format_inventory_grind_balanced">Den seneste afbalancerede kop blev brygget med indstillingen %1$s.</string>
+    <string name="format_inventory_grind_best">Bedste indstilling hidtil: %1$s</string>
+    <string name="format_inventory_grind_coarser">Den seneste kop var tung. Prøv at male grovere end %1$s.</string>
+    <string name="format_inventory_grind_finer">Den seneste kop var sur. Prøv at male finere end %1$s.</string>
+    <string name="format_inventory_grind_last">Senest brugt: %1$s</string>
+    <string name="format_inventory_grind_start">Start nær %1$s, og justér efter smag.</string>
+    <string name="label_inventory_grind_too_coarse">For groft</string>
+    <string name="label_inventory_grind_too_fine">For fint</string>
+    <string name="label_inventory_grind_untested">Ikke afprøvet</string>
+    <string name="msg_inventory_no_grind_history">Ingen formalingshistorik endnu</string>
+</resources>

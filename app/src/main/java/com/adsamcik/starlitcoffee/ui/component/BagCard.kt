@@ -29,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.adsamcik.starlitcoffee.R
 import androidx.compose.ui.text.font.FontWeight
@@ -36,8 +38,10 @@ import androidx.compose.ui.unit.dp
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
 import com.adsamcik.starlitcoffee.ui.util.PresetIcon
 import com.adsamcik.starlitcoffee.util.CoffeeBagInsights
+import com.adsamcik.starlitcoffee.util.CoffeeMetadataNormalizer
 import java.text.SimpleDateFormat
 import java.util.Date
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -58,9 +62,29 @@ fun BagCard(
             freshness = freshness,
         )
     }
-    val subtitle = bag.roaster ?: bag.origin ?: bag.region
+    val locale = LocalLocale.current.platformLocale
+    val subtitle = bag.roaster ?: CoffeeMetadataNormalizer.bagDisplayOrigin(bag, locale)
+        ?: CoffeeMetadataNormalizer.bagDisplayRegion(bag, locale)
     val supportingText = bag.roastDate?.let { roastDate ->
-        "Roasted ${dateFormat.format(Date(roastDate))} - ${summary.freshnessSupportingText}"
+        stringResource(
+            R.string.format_inventory_roasted_on,
+            dateFormat.format(Date(roastDate)),
+            stringResource(freshness.phase.inventoryHeadlineRes()),
+        )
+    }
+    val freshnessLabel = freshness.daysSinceRoast?.let { days ->
+        stringResource(R.string.format_inventory_freshness_day, stringResource(freshness.phase.inventoryLabelRes()), days)
+    } ?: stringResource(R.string.label_inventory_needs_roast_date)
+    val stockLabel = bag.weightG?.let { stringResource(R.string.format_coffee_remaining, it) }
+        ?: stringResource(R.string.label_inventory_unknown_weight)
+    val stockSupportingText = if (summary.stockSupportingRes == R.string.format_inventory_stock_fraction) {
+        stringResource(
+            R.string.format_inventory_stock_fraction,
+            ((summary.stockProgress ?: 0f) * 100).roundToInt(),
+            bag.initialWeightG ?: bag.weightG ?: 0f,
+        )
+    } else {
+        stringResource(summary.stockSupportingRes)
     }
 
     ElevatedCard(
@@ -135,11 +159,11 @@ fun BagCard(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         InsightChip(
-                            label = summary.statusLabel,
+                            label = inventoryBagStatusLabel(bag.status),
                             emphasis = summary.statusEmphasis,
                         )
                         InsightChip(
-                            label = summary.freshnessLabel,
+                            label = freshnessLabel,
                             emphasis = summary.freshnessEmphasis,
                         )
                         if (bag.isDecaf) {
@@ -152,7 +176,7 @@ fun BagCard(
                 }
             }
 
-            summary.warningText?.let { warningText ->
+            summary.warningRes?.let { warningRes ->
                 Surface(
                     color = when (summary.stockEmphasis) {
                         ChipEmphasis.CRITICAL -> MaterialTheme.colorScheme.errorContainer
@@ -171,7 +195,7 @@ fun BagCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = warningText,
+                            text = stringResource(warningRes),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -190,17 +214,17 @@ fun BagCard(
                 ) {
                     Column(modifier = Modifier.padding(end = 12.dp)) {
                         Text(
-                            text = summary.stockLabel,
+                            text = stockLabel,
                             style = MaterialTheme.typography.titleSmall,
                         )
                         Text(
-                            text = summary.stockSupportingText,
+                            text = stockSupportingText,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     FilledTonalButton(onClick = onTap) {
-                        Text(summary.primaryActionLabel)
+                        Text(stringResource(summary.primaryActionRes))
                     }
                 }
                 summary.stockProgress?.let { progress ->
@@ -227,7 +251,11 @@ fun BagCard(
                 }
                 if (brewsRemaining != null) {
                     Text(
-                        text = "~$brewsRemaining brews remaining at your usual dose",
+                        text = pluralStringResource(
+                            R.plurals.format_inventory_brews_remaining,
+                            brewsRemaining,
+                            brewsRemaining,
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.tertiary,
                     )

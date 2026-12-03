@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Felbontott csomagok: %1$d</string>
+
+    <string name="label_inventory_unknown">Ismeretlen</string>
+    <string name="label_inventory_resting">Pihen</string>
+    <string name="label_inventory_peak">Csúcsformában</string>
+    <string name="label_inventory_mellowing">Lágyul</string>
+    <string name="label_inventory_past_peak">Túl a csúcson</string>
+    <string name="msg_inventory_resting">A kávé még pihen</string>
+    <string name="msg_inventory_peak">Most a legjobb elkészíteni</string>
+    <string name="msg_inventory_mellowing">A kávé még jól elkészíthető</string>
+    <string name="msg_inventory_past_peak">A legjobb időszak elmúlt</string>
+    <string name="action_inventory_add_roast_date">Pörkölési dátum hozzáadása</string>
+    <string name="format_inventory_roasted_on">Pörkölve: %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · %2$d. nap</string>
+    <string name="label_inventory_needs_roast_date">Hiányzik a pörkölési dátum</string>
+    <string name="label_inventory_unknown_weight">Ismeretlen tömeg</string>
+    <string name="format_inventory_stock_fraction">Az eredeti %2$.0f g %1$d%%-a</string>
+    <string name="msg_inventory_add_weight">Adja meg a zacskó tömegét a készlet követéséhez.</string>
+    <string name="msg_inventory_update_weight">Használat közben frissítse a megmaradt kávé tömegét.</string>
+    <string name="label_inventory_full_bag">Tele zacskó</string>
+    <string name="msg_inventory_missing_roast_and_weight">Adja meg a pörkölési dátumot és a tömeget a frissesség és a készlet követéséhez.</string>
+    <string name="msg_inventory_missing_roast">Adja meg a pörkölési dátumot a frissesség követéséhez.</string>
+    <string name="msg_inventory_low_coffee">Kevés kávé maradt. Tervezzen még egy készítést, vagy jelölje a zacskót üresnek.</string>
+    <string name="action_inventory_complete_details">Adatok kitöltése</string>
+    <string name="action_inventory_review_bag">Zacskó ellenőrzése</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">A szokásos adaggal még körülbelül %1$d elkészítésre elég</item>
+        <item quantity="other">A szokásos adaggal még körülbelül %1$d elkészítésre elég</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Nyomonkövetési információk</string>
+    <string name="format_inventory_brews">Elkészítések: %1$d</string>
+    <string name="format_inventory_rated_brews">Értékelt elkészítések: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">További %1$d</string>
+    <string name="format_inventory_remaining_doses">Becsült hátralévő adagok: %1$d · %2$.0f g adagonként</string>
+    <string name="label_inventory_opened">Felbontás dátuma</string>
+    <string name="label_inventory_price">Ár</string>
+    <string name="label_inventory_status">Állapot</string>
+    <string name="warning_inventory_detail_low_stock">A kávé fogytán van. Érdemes lehet újra rendelni.</string>
+    <string name="msg_inventory_freshness_coach_degassing">Egy kis pihentetés még jobban kiemelheti a tiszta, édes ízeket.</string>
+    <string name="msg_inventory_freshness_coach_peak">Most érdemes finomhangolni az elkészítést.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Az ízek kiemeléséhez állítson az őrlésen és az adagon.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Használja fel a kávét hamarosan, vagy fagyassza le a maradékot.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Adja meg a pörkölés dátumát a frissességi tippekért.</string>
+    <string name="msg_inventory_freshness_peak_window">A legjobb időszak: pörkölés után 7–21 nappal.</string>
+    <string name="msg_inventory_freshness_past_peak">Már túl van a csúcsponton, de még jó ízű lehet.</string>
+    <string name="msg_inventory_freshness_beyond_peak">A legjobb időszak már jóval korábban véget ért.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Általában pörkölés után 7–21 nappal a legjobb.</string>
+    <string name="format_inventory_grind_balanced">A legutóbbi kiegyensúlyozott kávé beállítása %1$s volt.</string>
+    <string name="format_inventory_grind_best">Eddigi legjobb beállítás: %1$s</string>
+    <string name="format_inventory_grind_coarser">A legutóbbi kávé nehéz volt. Próbáljon a(z) %1$s beállításnál durvább őrlést.</string>
+    <string name="format_inventory_grind_finer">A legutóbbi kávé savanyú volt. Próbáljon a(z) %1$s beállításnál finomabb őrlést.</string>
+    <string name="format_inventory_grind_last">Legutóbbi beállítás: %1$s</string>
+    <string name="format_inventory_grind_start">Kezdje a(z) %1$s beállítás közelében, és igazítsa az ízhez.</string>
+    <string name="label_inventory_grind_too_coarse">Túl durva</string>
+    <string name="label_inventory_grind_too_fine">Túl finom</string>
+    <string name="label_inventory_grind_untested">Kipróbálatlan</string>
+    <string name="msg_inventory_no_grind_history">Még nincs őrlési előzmény</string>
+</resources>

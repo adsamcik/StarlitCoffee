@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Geöffnete Packungen: %1$d</string>
+
+    <string name="label_inventory_unknown">Unbekannt</string>
+    <string name="label_inventory_resting">Ruhephase</string>
+    <string name="label_inventory_peak">Auf dem Höhepunkt</string>
+    <string name="label_inventory_mellowing">Wird milder</string>
+    <string name="label_inventory_past_peak">Nach dem Höhepunkt</string>
+    <string name="msg_inventory_resting">Der Kaffee ruht noch</string>
+    <string name="msg_inventory_peak">Jetzt ist die beste Zeit zum Brühen</string>
+    <string name="msg_inventory_mellowing">Der Kaffee lässt sich noch gut brühen</string>
+    <string name="msg_inventory_past_peak">Die beste Zeit ist vorbei</string>
+    <string name="action_inventory_add_roast_date">Röstdatum hinzufügen</string>
+    <string name="format_inventory_roasted_on">Geröstet am %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · Tag %2$d</string>
+    <string name="label_inventory_needs_roast_date">Röstdatum fehlt</string>
+    <string name="label_inventory_unknown_weight">Gewicht unbekannt</string>
+    <string name="format_inventory_stock_fraction">%1$d %% der ursprünglichen %2$.0f g</string>
+    <string name="msg_inventory_add_weight">Füge das Beutelgewicht hinzu, um den Vorrat zu verfolgen.</string>
+    <string name="msg_inventory_update_weight">Aktualisiere laufend das Gewicht des übrigen Kaffees.</string>
+    <string name="label_inventory_full_bag">Voller Beutel</string>
+    <string name="msg_inventory_missing_roast_and_weight">Füge Röstdatum und Gewicht hinzu, um Frische und Vorrat zu verfolgen.</string>
+    <string name="msg_inventory_missing_roast">Füge das Röstdatum hinzu, um die Frische zu verfolgen.</string>
+    <string name="msg_inventory_low_coffee">Nur noch wenig Kaffee. Plane eine letzte Zubereitung oder markiere den Beutel als leer.</string>
+    <string name="action_inventory_complete_details">Angaben ergänzen</string>
+    <string name="action_inventory_review_bag">Beutel prüfen</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">Bei deiner üblichen Dosis reicht es noch für etwa %1$d Zubereitung</item>
+        <item quantity="other">Bei deiner üblichen Dosis reicht es noch für etwa %1$d Zubereitungen</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Informationen zur Rückverfolgbarkeit</string>
+    <string name="format_inventory_brews">Zubereitungen: %1$d</string>
+    <string name="format_inventory_rated_brews">Bewertete Zubereitungen: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">+%1$d weitere</string>
+    <string name="format_inventory_remaining_doses">Verbleibende Portionen (ca.): %1$d · %2$.0f g pro Portion</string>
+    <string name="label_inventory_opened">Geöffnet am</string>
+    <string name="label_inventory_price">Preis</string>
+    <string name="label_inventory_status">Status</string>
+    <string name="warning_inventory_detail_low_stock">Der Kaffee geht zur Neige. Überlege, ob du nachbestellen möchtest.</string>
+    <string name="msg_inventory_freshness_coach_degassing">Etwas mehr Ruhezeit kann Klarheit und Süße hervorheben.</string>
+    <string name="msg_inventory_freshness_coach_peak">Jetzt lässt sich die Zubereitung gut fein abstimmen.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Passe Mahlgrad und Dosis an, um den Geschmack hervorzuheben.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Verbrauche den Kaffee bald oder friere einen Teil ein.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Gib das Röstdatum an, um Tipps zur Frische zu erhalten.</string>
+    <string name="msg_inventory_freshness_peak_window">Beste Zeit: 7–21 Tage nach der Röstung.</string>
+    <string name="msg_inventory_freshness_past_peak">Der Höhepunkt ist vorbei, aber der Kaffee kann noch gut schmecken.</string>
+    <string name="msg_inventory_freshness_beyond_peak">Die beste Zeit ist schon länger vorbei.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Meist am besten 7–21 Tage nach der Röstung.</string>
+    <string name="format_inventory_grind_balanced">Die letzte ausgewogene Tasse gelang mit der Einstellung %1$s.</string>
+    <string name="format_inventory_grind_best">Beste Einstellung bisher: %1$s</string>
+    <string name="format_inventory_grind_coarser">Die letzte Tasse war zu schwer. Versuche es gröber als %1$s.</string>
+    <string name="format_inventory_grind_finer">Die letzte Tasse war zu sauer. Versuche es feiner als %1$s.</string>
+    <string name="format_inventory_grind_last">Zuletzt verwendet: %1$s</string>
+    <string name="format_inventory_grind_start">Beginne ungefähr bei %1$s und passe nach Geschmack an.</string>
+    <string name="label_inventory_grind_too_coarse">Zu grob</string>
+    <string name="label_inventory_grind_too_fine">Zu fein</string>
+    <string name="label_inventory_grind_untested">Nicht ausprobiert</string>
+    <string name="msg_inventory_no_grind_history">Noch kein Mahlgradverlauf</string>
+</resources>

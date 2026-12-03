@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Embalagens abertas: %1$d</string>
+
+    <string name="label_inventory_unknown">Desconhecido</string>
+    <string name="label_inventory_resting">Em repouso</string>
+    <string name="label_inventory_peak">No auge</string>
+    <string name="label_inventory_mellowing">A suavizar</string>
+    <string name="label_inventory_past_peak">Depois do auge</string>
+    <string name="msg_inventory_resting">O café ainda está em repouso</string>
+    <string name="msg_inventory_peak">O melhor momento para preparar o café</string>
+    <string name="msg_inventory_mellowing">O café continua a preparar-se bem</string>
+    <string name="msg_inventory_past_peak">O melhor período já passou</string>
+    <string name="action_inventory_add_roast_date">Adicionar data da torra</string>
+    <string name="format_inventory_roasted_on">Torrado em %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · dia %2$d</string>
+    <string name="label_inventory_needs_roast_date">Falta a data da torra</string>
+    <string name="label_inventory_unknown_weight">Peso desconhecido</string>
+    <string name="format_inventory_stock_fraction">%1$d%% dos %2$.0f g iniciais</string>
+    <string name="msg_inventory_add_weight">Adicione o peso da embalagem para acompanhar o stock.</string>
+    <string name="msg_inventory_update_weight">Atualize o peso do café restante à medida que o utiliza.</string>
+    <string name="label_inventory_full_bag">Embalagem cheia</string>
+    <string name="msg_inventory_missing_roast_and_weight">Adicione a data da torra e o peso para acompanhar a frescura e o stock.</string>
+    <string name="msg_inventory_missing_roast">Adicione a data da torra para acompanhar a frescura.</string>
+    <string name="msg_inventory_low_coffee">Resta pouco café. Planeie uma última preparação ou assinale a embalagem como vazia.</string>
+    <string name="action_inventory_complete_details">Completar dados</string>
+    <string name="action_inventory_review_bag">Verificar embalagem</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">Resta cerca de %1$d preparação com a sua dose habitual</item>
+        <item quantity="many">Restam cerca de %1$d de preparações com a sua dose habitual</item>
+        <item quantity="other">Restam cerca de %1$d preparações com a sua dose habitual</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Informações de rastreabilidade</string>
+    <string name="format_inventory_brews">Preparações: %1$d</string>
+    <string name="format_inventory_rated_brews">Preparações avaliadas: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">Mais %1$d</string>
+    <string name="format_inventory_remaining_doses">Doses restantes estimadas: %1$d · %2$.0f g por dose</string>
+    <string name="label_inventory_opened">Data de abertura</string>
+    <string name="label_inventory_price">Preço</string>
+    <string name="label_inventory_status">Estado</string>
+    <string name="warning_inventory_detail_low_stock">O café está a acabar. Considere encomendar mais.</string>
+    <string name="msg_inventory_freshness_coach_degassing">Um pouco mais de repouso pode realçar a clareza e a doçura.</string>
+    <string name="msg_inventory_freshness_coach_peak">É uma boa altura para afinar a preparação.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Ajuste a moagem e a dose para realçar o sabor.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Use o café em breve ou congele o que sobrar.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Adicione a data de torra para receber dicas de frescura.</string>
+    <string name="msg_inventory_freshness_peak_window">Melhor período: 7–21 dias após a torra.</string>
+    <string name="msg_inventory_freshness_past_peak">Já passou o pico, mas o café ainda pode saber bem.</string>
+    <string name="msg_inventory_freshness_beyond_peak">O melhor período já passou há bastante tempo.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Normalmente está no seu melhor 7–21 dias após a torra.</string>
+    <string name="format_inventory_grind_balanced">A última chávena equilibrada foi preparada com a regulação %1$s.</string>
+    <string name="format_inventory_grind_best">Melhor regulação até agora: %1$s</string>
+    <string name="format_inventory_grind_coarser">A última chávena ficou pesada. Experimente moer mais grosso do que %1$s.</string>
+    <string name="format_inventory_grind_finer">A última chávena ficou ácida. Experimente moer mais fino do que %1$s.</string>
+    <string name="format_inventory_grind_last">Última regulação: %1$s</string>
+    <string name="format_inventory_grind_start">Comece perto de %1$s e ajuste ao seu gosto.</string>
+    <string name="label_inventory_grind_too_coarse">Demasiado grossa</string>
+    <string name="label_inventory_grind_too_fine">Demasiado fina</string>
+    <string name="label_inventory_grind_untested">Não testada</string>
+    <string name="msg_inventory_no_grind_history">Ainda não há histórico de moagem</string>
+</resources>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Atidarytos pakuotės: %1$d</string>
+
+    <string name="label_inventory_unknown">Nežinoma</string>
+    <string name="label_inventory_resting">Ilsisi</string>
+    <string name="label_inventory_peak">Pats geriausias laikas</string>
+    <string name="label_inventory_mellowing">Švelnėja</string>
+    <string name="label_inventory_past_peak">Po piko</string>
+    <string name="msg_inventory_resting">Kava dar ilsisi</string>
+    <string name="msg_inventory_peak">Geriausias laikas ruošti kavą</string>
+    <string name="msg_inventory_mellowing">Kava dar tinkama ruošti</string>
+    <string name="msg_inventory_past_peak">Geriausias laikas jau praėjo</string>
+    <string name="action_inventory_add_roast_date">Pridėti skrudinimo datą</string>
+    <string name="format_inventory_roasted_on">Skrudinta %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · %2$d d.</string>
+    <string name="label_inventory_needs_roast_date">Trūksta skrudinimo datos</string>
+    <string name="label_inventory_unknown_weight">Svoris nežinomas</string>
+    <string name="format_inventory_stock_fraction">%1$d %% iš pradinių %2$.0f g</string>
+    <string name="msg_inventory_add_weight">Pridėkite pakuotės svorį, kad galėtumėte stebėti atsargas.</string>
+    <string name="msg_inventory_update_weight">Naudodami kavą atnaujinkite likusį svorį.</string>
+    <string name="label_inventory_full_bag">Pilna pakuotė</string>
+    <string name="msg_inventory_missing_roast_and_weight">Pridėkite skrudinimo datą ir svorį, kad galėtumėte stebėti šviežumą ir atsargas.</string>
+    <string name="msg_inventory_missing_roast">Pridėkite skrudinimo datą, kad galėtumėte stebėti šviežumą.</string>
+    <string name="msg_inventory_low_coffee">Kavos liko nedaug. Suplanuokite paskutinį ruošimą arba pažymėkite pakuotę kaip tuščią.</string>
+    <string name="action_inventory_complete_details">Papildyti duomenis</string>
+    <string name="action_inventory_review_bag">Peržiūrėti pakuotę</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">Įprastomis dozėmis liko maždaug %1$d ruošimas</item>
+        <item quantity="few">Įprastomis dozėmis liko maždaug %1$d ruošimai</item>
+        <item quantity="many">Įprastomis dozėmis liko maždaug %1$d ruošimo</item>
+        <item quantity="other">Įprastomis dozėmis liko maždaug %1$d ruošimų</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Atsekamumo informacija</string>
+    <string name="format_inventory_brews">Paruošimų skaičius: %1$d</string>
+    <string name="format_inventory_rated_brews">Įvertintų paruošimų skaičius: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">Dar %1$d</string>
+    <string name="format_inventory_remaining_doses">Apytikslis likusių dozių skaičius: %1$d · %2$.0f g dozei</string>
+    <string name="label_inventory_opened">Atidarymo data</string>
+    <string name="label_inventory_price">Kaina</string>
+    <string name="label_inventory_status">Būsena</string>
+    <string name="warning_inventory_detail_low_stock">Kavos liko nedaug. Apsvarstykite galimybę užsisakyti daugiau.</string>
+    <string name="msg_inventory_freshness_coach_degassing">Šiek tiek ilgiau palaikius kavą, jos skonis gali tapti švaresnis ir saldesnis.</string>
+    <string name="msg_inventory_freshness_coach_peak">Dabar tinkamas metas tiksliai sureguliuoti paruošimą.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Pakoreguokite malimą ir dozę, kad skonis geriau atsiskleistų.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Sunaudokite kavą netrukus arba užšaldykite likutį.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Įveskite skrudinimo datą, kad gautumėte šviežumo patarimų.</string>
+    <string name="msg_inventory_freshness_peak_window">Geriausias laikotarpis: 7–21 diena po skrudinimo.</string>
+    <string name="msg_inventory_freshness_past_peak">Pikas praėjo, bet kava vis dar gali būti skani.</string>
+    <string name="msg_inventory_freshness_beyond_peak">Geriausias laikotarpis jau seniai praėjo.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Paprastai skaniausia praėjus 7–21 dienai po skrudinimo.</string>
+    <string name="format_inventory_grind_balanced">Paskutinį subalansuotą puodelį paruošėte pasirinkę %1$s.</string>
+    <string name="format_inventory_grind_best">Geriausias nustatymas iki šiol: %1$s</string>
+    <string name="format_inventory_grind_coarser">Paskutinis puodelis buvo sunkus. Bandykite malti stambiau nei %1$s.</string>
+    <string name="format_inventory_grind_finer">Paskutinis puodelis buvo rūgštus. Bandykite malti smulkiau nei %1$s.</string>
+    <string name="format_inventory_grind_last">Paskutinis nustatymas: %1$s</string>
+    <string name="format_inventory_grind_start">Pradėkite nuo nustatymo, artimo %1$s, ir koreguokite pagal skonį.</string>
+    <string name="label_inventory_grind_too_coarse">Per stambus</string>
+    <string name="label_inventory_grind_too_fine">Per smulkus</string>
+    <string name="label_inventory_grind_untested">Neišbandyta</string>
+    <string name="msg_inventory_no_grind_history">Malimo istorijos dar nėra</string>
+</resources>

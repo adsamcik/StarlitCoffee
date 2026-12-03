@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">已开封：%1$d 袋</string>
+
+    <string name="label_inventory_unknown">未知</string>
+    <string name="label_inventory_resting">静置中</string>
+    <string name="label_inventory_peak">最佳赏味期</string>
+    <string name="label_inventory_mellowing">风味渐柔和</string>
+    <string name="label_inventory_past_peak">已过赏味高峰</string>
+    <string name="msg_inventory_resting">咖啡仍在静置</string>
+    <string name="msg_inventory_peak">现在是冲煮的最佳时机</string>
+    <string name="msg_inventory_mellowing">咖啡仍适合冲煮</string>
+    <string name="msg_inventory_past_peak">已过最佳赏味期</string>
+    <string name="action_inventory_add_roast_date">添加烘焙日期</string>
+    <string name="format_inventory_roasted_on">烘焙于 %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · 第 %2$d 天</string>
+    <string name="label_inventory_needs_roast_date">缺少烘焙日期</string>
+    <string name="label_inventory_unknown_weight">重量未知</string>
+    <string name="format_inventory_stock_fraction">占原有 %2$.0f 克的 %1$d%%</string>
+    <string name="msg_inventory_add_weight">添加包装重量以跟踪库存。</string>
+    <string name="msg_inventory_update_weight">使用咖啡时更新剩余重量。</string>
+    <string name="label_inventory_full_bag">整袋未用</string>
+    <string name="msg_inventory_missing_roast_and_weight">添加烘焙日期和重量以跟踪新鲜度和库存。</string>
+    <string name="msg_inventory_missing_roast">添加烘焙日期以跟踪新鲜度。</string>
+    <string name="msg_inventory_low_coffee">剩余咖啡不多。安排最后一次冲煮，或将此袋标记为已用完。</string>
+    <string name="action_inventory_complete_details">补全信息</string>
+    <string name="action_inventory_review_bag">查看这袋咖啡</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="other">按平时的用量估算，还可冲煮约 %1$d 次</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">溯源信息</string>
+    <string name="format_inventory_brews">冲煮次数：%1$d</string>
+    <string name="format_inventory_rated_brews">已评分的冲煮次数：%1$d</string>
+    <string name="format_inventory_label_value">%1$s：%2$s</string>
+    <string name="format_inventory_more_insights">另有 %1$d 项</string>
+    <string name="format_inventory_remaining_doses">预计还可冲煮 %1$d 次 · 每次用量 %2$.0f 克</string>
+    <string name="label_inventory_opened">开封日期</string>
+    <string name="label_inventory_price">价格</string>
+    <string name="label_inventory_status">状态</string>
+    <string name="warning_inventory_detail_low_stock">咖啡快用完了，可以考虑补货。</string>
+    <string name="msg_inventory_freshness_coach_degassing">再养豆一段时间，风味可能更清晰、更甘甜。</string>
+    <string name="msg_inventory_freshness_coach_peak">现在适合微调冲煮参数。</string>
+    <string name="msg_inventory_freshness_coach_mellowing">调整研磨度和粉量，让风味更突出。</string>
+    <string name="msg_inventory_freshness_coach_vintage">请尽快用完咖啡，或把暂时用不完的部分冷冻。</string>
+    <string name="msg_inventory_freshness_coach_unknown">添加烘焙日期，查看新鲜度建议。</string>
+    <string name="msg_inventory_freshness_peak_window">最佳赏味期：烘焙后 7–21 天。</string>
+    <string name="msg_inventory_freshness_past_peak">已过风味高峰，仍可能有不错的口感。</string>
+    <string name="msg_inventory_freshness_beyond_peak">已远过最佳赏味期。</string>
+    <string name="msg_inventory_freshness_usual_peak_window">通常烘焙后 7–21 天风味最佳。</string>
+    <string name="format_inventory_grind_balanced">上一次风味平衡时的研磨设置是 %1$s。</string>
+    <string name="format_inventory_grind_best">目前最佳设置：%1$s</string>
+    <string name="format_inventory_grind_coarser">上一杯口感偏厚重。试试比 %1$s 磨得更粗。</string>
+    <string name="format_inventory_grind_finer">上一杯偏酸。试试比 %1$s 磨得更细。</string>
+    <string name="format_inventory_grind_last">上次设置：%1$s</string>
+    <string name="format_inventory_grind_start">从接近 %1$s 的设置开始，再按口味调整。</string>
+    <string name="label_inventory_grind_too_coarse">太粗</string>
+    <string name="label_inventory_grind_too_fine">太细</string>
+    <string name="label_inventory_grind_untested">未试过</string>
+    <string name="msg_inventory_no_grind_history">暂无研磨记录</string>
+</resources>

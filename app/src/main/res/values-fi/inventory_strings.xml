@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Avatut pakkaukset: %1$d</string>
+
+    <string name="label_inventory_unknown">Tuntematon</string>
+    <string name="label_inventory_resting">Lepää</string>
+    <string name="label_inventory_peak">Parhaimmillaan</string>
+    <string name="label_inventory_mellowing">Pehmenee</string>
+    <string name="label_inventory_past_peak">Parhaan vaiheen jälkeen</string>
+    <string name="msg_inventory_resting">Kahvi lepää vielä</string>
+    <string name="msg_inventory_peak">Paras hetki valmistaa kahvia</string>
+    <string name="msg_inventory_mellowing">Kahvi sopii yhä hyvin valmistukseen</string>
+    <string name="msg_inventory_past_peak">Paras vaihe on ohi</string>
+    <string name="action_inventory_add_roast_date">Lisää paahtopäivä</string>
+    <string name="format_inventory_roasted_on">Paahdettu %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · päivä %2$d</string>
+    <string name="label_inventory_needs_roast_date">Paahtopäivä puuttuu</string>
+    <string name="label_inventory_unknown_weight">Paino ei tiedossa</string>
+    <string name="format_inventory_stock_fraction">%1$d %% alkuperäisestä %2$.0f grammasta</string>
+    <string name="msg_inventory_add_weight">Lisää pussin paino, jotta voit seurata kahvivarastoa.</string>
+    <string name="msg_inventory_update_weight">Päivitä jäljellä olevan kahvin paino käytön mukaan.</string>
+    <string name="label_inventory_full_bag">Täysi pussi</string>
+    <string name="msg_inventory_missing_roast_and_weight">Lisää paahtopäivä ja paino, jotta voit seurata tuoreutta ja varastoa.</string>
+    <string name="msg_inventory_missing_roast">Lisää paahtopäivä, jotta voit seurata tuoreutta.</string>
+    <string name="msg_inventory_low_coffee">Kahvia on vähän jäljellä. Suunnittele viimeinen valmistuskerta tai merkitse pussi tyhjäksi.</string>
+    <string name="action_inventory_complete_details">Täydennä tiedot</string>
+    <string name="action_inventory_review_bag">Tarkista pussi</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">Tavallisella annoksellasi riittää vielä noin %1$d valmistuskertaan</item>
+        <item quantity="other">Tavallisella annoksellasi riittää vielä noin %1$d valmistuskertaan</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Jäljitettävyystiedot</string>
+    <string name="format_inventory_brews">Valmistuskerrat: %1$d</string>
+    <string name="format_inventory_rated_brews">Arvioidut valmistuskerrat: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">+%1$d lisää</string>
+    <string name="format_inventory_remaining_doses">Arvio jäljellä olevista annoksista: %1$d · %2$.0f g annosta kohden</string>
+    <string name="label_inventory_opened">Avaamispäivä</string>
+    <string name="label_inventory_price">Hinta</string>
+    <string name="label_inventory_status">Tila</string>
+    <string name="warning_inventory_detail_low_stock">Kahvi on vähissä. Harkitse uuden erän tilaamista.</string>
+    <string name="msg_inventory_freshness_coach_degassing">Hieman pidempi lepo voi tuoda esiin selkeyttä ja makeutta.</string>
+    <string name="msg_inventory_freshness_coach_peak">Nyt on hyvä hetki hienosäätää valmistusta.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Säädä jauhatusta ja annosta korostaaksesi makua.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Käytä kahvi pian tai pakasta ylimääräinen kahvi.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Lisää paahtopäivä, niin saat vinkkejä tuoreudesta.</string>
+    <string name="msg_inventory_freshness_peak_window">Paras aika: 7–21 päivää paahtamisen jälkeen.</string>
+    <string name="msg_inventory_freshness_past_peak">Huippu on ohi, mutta kahvi voi maistua edelleen hyvältä.</string>
+    <string name="msg_inventory_freshness_beyond_peak">Paras aika on jo kaukana takana.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Yleensä parhaimmillaan 7–21 päivää paahtamisen jälkeen.</string>
+    <string name="format_inventory_grind_balanced">Viimeisin tasapainoinen kuppi valmistui asetuksella %1$s.</string>
+    <string name="format_inventory_grind_best">Paras asetus tähän mennessä: %1$s</string>
+    <string name="format_inventory_grind_coarser">Viimeisin kuppi oli raskas. Kokeile asetusta %1$s karkeampaa jauhatusta.</string>
+    <string name="format_inventory_grind_finer">Viimeisin kuppi oli hapan. Kokeile asetusta %1$s hienompaa jauhatusta.</string>
+    <string name="format_inventory_grind_last">Viimeksi käytetty: %1$s</string>
+    <string name="format_inventory_grind_start">Aloita asetuksen %1$s tienoilta ja säädä maun mukaan.</string>
+    <string name="label_inventory_grind_too_coarse">Liian karkea</string>
+    <string name="label_inventory_grind_too_fine">Liian hieno</string>
+    <string name="label_inventory_grind_untested">Ei kokeiltu</string>
+    <string name="msg_inventory_no_grind_history">Ei vielä jauhatushistoriaa</string>
+</resources>

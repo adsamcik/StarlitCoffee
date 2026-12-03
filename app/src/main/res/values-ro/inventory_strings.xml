@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Pungi deschise: %1$d</string>
+
+    <string name="label_inventory_unknown">Necunoscut</string>
+    <string name="label_inventory_resting">În repaus</string>
+    <string name="label_inventory_peak">La apogeu</string>
+    <string name="label_inventory_mellowing">Devine mai blândă</string>
+    <string name="label_inventory_past_peak">După apogeu</string>
+    <string name="msg_inventory_resting">Cafeaua încă se odihnește</string>
+    <string name="msg_inventory_peak">Momentul ideal pentru preparare</string>
+    <string name="msg_inventory_mellowing">Cafeaua se prepară încă bine</string>
+    <string name="msg_inventory_past_peak">Perioada cea mai bună a trecut</string>
+    <string name="action_inventory_add_roast_date">Adaugă data prăjirii</string>
+    <string name="format_inventory_roasted_on">Prăjită la %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · ziua %2$d</string>
+    <string name="label_inventory_needs_roast_date">Lipsește data prăjirii</string>
+    <string name="label_inventory_unknown_weight">Greutate necunoscută</string>
+    <string name="format_inventory_stock_fraction">%1$d%% din cele %2$.0f g inițiale</string>
+    <string name="msg_inventory_add_weight">Adaugă greutatea pungii pentru a urmări stocul.</string>
+    <string name="msg_inventory_update_weight">Actualizează greutatea cafelei rămase pe măsură ce o folosești.</string>
+    <string name="label_inventory_full_bag">Pungă plină</string>
+    <string name="msg_inventory_missing_roast_and_weight">Adaugă data prăjirii și greutatea pentru a urmări prospețimea și stocul.</string>
+    <string name="msg_inventory_missing_roast">Adaugă data prăjirii pentru a urmări prospețimea.</string>
+    <string name="msg_inventory_low_coffee">A rămas puțină cafea. Planifică o ultimă preparare sau marchează punga ca terminată.</string>
+    <string name="action_inventory_complete_details">Completează detaliile</string>
+    <string name="action_inventory_review_bag">Verifică punga</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">A mai rămas aproximativ %1$d preparare la doza obișnuită</item>
+        <item quantity="few">Au mai rămas aproximativ %1$d preparări la doza obișnuită</item>
+        <item quantity="other">Au mai rămas aproximativ %1$d de preparări la doza obișnuită</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Informații despre trasabilitate</string>
+    <string name="format_inventory_brews">Preparări: %1$d</string>
+    <string name="format_inventory_rated_brews">Preparări evaluate: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">Încă %1$d</string>
+    <string name="format_inventory_remaining_doses">Doze rămase, estimativ: %1$d · %2$.0f g pe doză</string>
+    <string name="label_inventory_opened">Data deschiderii</string>
+    <string name="label_inventory_price">Preț</string>
+    <string name="label_inventory_status">Stare</string>
+    <string name="warning_inventory_detail_low_stock">Cafeaua este pe terminate. Luați în considerare o nouă comandă.</string>
+    <string name="msg_inventory_freshness_coach_degassing">Puțin mai mult repaus poate scoate în evidență claritatea și dulceața.</string>
+    <string name="msg_inventory_freshness_coach_peak">Este un moment bun pentru a regla fin prepararea.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Ajustați măcinarea și doza pentru a evidenția gustul.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Folosiți cafeaua curând sau congelați surplusul.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Adăugați data prăjirii pentru sfaturi despre prospețime.</string>
+    <string name="msg_inventory_freshness_peak_window">Perioada optimă: la 7–21 de zile după prăjire.</string>
+    <string name="msg_inventory_freshness_past_peak">Vârful a trecut, dar cafeaua poate avea încă un gust bun.</string>
+    <string name="msg_inventory_freshness_beyond_peak">Perioada optimă a trecut de mult.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">De obicei, este optimă la 7–21 de zile după prăjire.</string>
+    <string name="format_inventory_grind_balanced">Ultima ceașcă echilibrată a fost preparată la setarea %1$s.</string>
+    <string name="format_inventory_grind_best">Cea mai bună setare de până acum: %1$s</string>
+    <string name="format_inventory_grind_coarser">Ultima ceașcă a fost greoaie. Încercați să măcinați mai grosier decât %1$s.</string>
+    <string name="format_inventory_grind_finer">Ultima ceașcă a fost acră. Încercați să măcinați mai fin decât %1$s.</string>
+    <string name="format_inventory_grind_last">Ultima setare: %1$s</string>
+    <string name="format_inventory_grind_start">Porniți de la o setare apropiată de %1$s și ajustați după gust.</string>
+    <string name="label_inventory_grind_too_coarse">Prea grosieră</string>
+    <string name="label_inventory_grind_too_fine">Prea fină</string>
+    <string name="label_inventory_grind_untested">Netestată</string>
+    <string name="msg_inventory_no_grind_history">Încă nu există un istoric al măcinării</string>
+</resources>

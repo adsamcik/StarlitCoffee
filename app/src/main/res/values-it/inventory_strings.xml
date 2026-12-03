@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Confezioni aperte: %1$d</string>
+
+    <string name="label_inventory_unknown">Sconosciuto</string>
+    <string name="label_inventory_resting">A riposo</string>
+    <string name="label_inventory_peak">Al meglio</string>
+    <string name="label_inventory_mellowing">Si addolcisce</string>
+    <string name="label_inventory_past_peak">Oltre il picco</string>
+    <string name="msg_inventory_resting">Il caffè è ancora a riposo</string>
+    <string name="msg_inventory_peak">Momento ideale per prepararlo</string>
+    <string name="msg_inventory_mellowing">Il caffè si prepara ancora bene</string>
+    <string name="msg_inventory_past_peak">Il momento migliore è passato</string>
+    <string name="action_inventory_add_roast_date">Aggiungi la data di tostatura</string>
+    <string name="format_inventory_roasted_on">Tostato il %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · giorno %2$d</string>
+    <string name="label_inventory_needs_roast_date">Manca la data di tostatura</string>
+    <string name="label_inventory_unknown_weight">Peso sconosciuto</string>
+    <string name="format_inventory_stock_fraction">%1$d%% dei %2$.0f g iniziali</string>
+    <string name="msg_inventory_add_weight">Aggiungi il peso del sacchetto per tenere traccia delle scorte.</string>
+    <string name="msg_inventory_update_weight">Aggiorna il peso del caffè rimasto man mano che lo usi.</string>
+    <string name="label_inventory_full_bag">Sacchetto pieno</string>
+    <string name="msg_inventory_missing_roast_and_weight">Aggiungi la data di tostatura e il peso per controllare freschezza e scorte.</string>
+    <string name="msg_inventory_missing_roast">Aggiungi la data di tostatura per controllare la freschezza.</string>
+    <string name="msg_inventory_low_coffee">Rimane poco caffè. Programma un’ultima preparazione o segna il sacchetto come finito.</string>
+    <string name="action_inventory_complete_details">Completa i dati</string>
+    <string name="action_inventory_review_bag">Controlla il sacchetto</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">Rimane circa %1$d preparazione con la dose abituale</item>
+        <item quantity="many">Rimangono circa %1$d di preparazioni con la dose abituale</item>
+        <item quantity="other">Rimangono circa %1$d preparazioni con la dose abituale</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Informazioni sulla tracciabilità</string>
+    <string name="format_inventory_brews">Preparazioni: %1$d</string>
+    <string name="format_inventory_rated_brews">Preparazioni valutate: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">Altri %1$d</string>
+    <string name="format_inventory_remaining_doses">Dosi rimanenti stimate: %1$d · %2$.0f g per dose</string>
+    <string name="label_inventory_opened">Data di apertura</string>
+    <string name="label_inventory_price">Prezzo</string>
+    <string name="label_inventory_status">Stato</string>
+    <string name="warning_inventory_detail_low_stock">Il caffè sta finendo. Valuta se ordinarne altro.</string>
+    <string name="msg_inventory_freshness_coach_degassing">Un po’ più di riposo può far risaltare la nitidezza e la dolcezza.</string>
+    <string name="msg_inventory_freshness_coach_peak">È un buon momento per affinare la preparazione.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Regola macinatura e dose per far risaltare il gusto.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Usa presto il caffè o congela quello che avanza.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Aggiungi la data di tostatura per ricevere consigli sulla freschezza.</string>
+    <string name="msg_inventory_freshness_peak_window">Periodo migliore: 7–21 giorni dopo la tostatura.</string>
+    <string name="msg_inventory_freshness_past_peak">Il momento migliore è passato, ma il caffè può essere ancora buono.</string>
+    <string name="msg_inventory_freshness_beyond_peak">Il periodo migliore è passato da tempo.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Di solito è al meglio 7–21 giorni dopo la tostatura.</string>
+    <string name="format_inventory_grind_balanced">L’ultima tazza equilibrata è stata preparata con l’impostazione %1$s.</string>
+    <string name="format_inventory_grind_best">Migliore impostazione finora: %1$s</string>
+    <string name="format_inventory_grind_coarser">L’ultima tazza era pesante. Prova a macinare più grosso di %1$s.</string>
+    <string name="format_inventory_grind_finer">L’ultima tazza era acida. Prova a macinare più fine di %1$s.</string>
+    <string name="format_inventory_grind_last">Ultima impostazione: %1$s</string>
+    <string name="format_inventory_grind_start">Parti da un valore vicino a %1$s e regola a piacere.</string>
+    <string name="label_inventory_grind_too_coarse">Troppo grossa</string>
+    <string name="label_inventory_grind_too_fine">Troppo fine</string>
+    <string name="label_inventory_grind_untested">Non provata</string>
+    <string name="msg_inventory_no_grind_history">Nessuna cronologia di macinatura</string>
+</resources>

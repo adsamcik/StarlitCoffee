@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Atvērtie iepakojumi: %1$d</string>
+
+    <string name="label_inventory_unknown">Nav zināms</string>
+    <string name="label_inventory_resting">Atpūšas</string>
+    <string name="label_inventory_peak">Labākais brīdis</string>
+    <string name="label_inventory_mellowing">Kļūst maigāka</string>
+    <string name="label_inventory_past_peak">Pēc labākā brīža</string>
+    <string name="msg_inventory_resting">Kafija vēl atpūšas</string>
+    <string name="msg_inventory_peak">Labākais brīdis kafijas pagatavošanai</string>
+    <string name="msg_inventory_mellowing">Kafija joprojām labi pagatavojama</string>
+    <string name="msg_inventory_past_peak">Labākais brīdis ir pagājis</string>
+    <string name="action_inventory_add_roast_date">Pievienot grauzdēšanas datumu</string>
+    <string name="format_inventory_roasted_on">Grauzdēta %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · %2$d. diena</string>
+    <string name="label_inventory_needs_roast_date">Nav grauzdēšanas datuma</string>
+    <string name="label_inventory_unknown_weight">Svars nav zināms</string>
+    <string name="format_inventory_stock_fraction">%1$d %% no sākotnējiem %2$.0f g</string>
+    <string name="msg_inventory_add_weight">Pievienojiet iepakojuma svaru, lai sekotu krājumam.</string>
+    <string name="msg_inventory_update_weight">Lietojot kafiju, atjauniniet atlikuma svaru.</string>
+    <string name="label_inventory_full_bag">Pilns iepakojums</string>
+    <string name="msg_inventory_missing_roast_and_weight">Pievienojiet grauzdēšanas datumu un svaru, lai sekotu svaigumam un krājumam.</string>
+    <string name="msg_inventory_missing_roast">Pievienojiet grauzdēšanas datumu, lai sekotu svaigumam.</string>
+    <string name="msg_inventory_low_coffee">Kafijas atlicis maz. Ieplānojiet pēdējo pagatavošanu vai atzīmējiet iepakojumu kā izlietotu.</string>
+    <string name="action_inventory_complete_details">Papildināt informāciju</string>
+    <string name="action_inventory_review_bag">Pārbaudīt iepakojumu</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="zero">Ar ierasto devu vēl aptuveni %1$d pagatavošanas reizes</item>
+        <item quantity="one">Ar ierasto devu vēl aptuveni %1$d pagatavošanas reize</item>
+        <item quantity="other">Ar ierasto devu vēl aptuveni %1$d pagatavošanas reizes</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Izsekojamības informācija</string>
+    <string name="format_inventory_brews">Pagatavošanas reizes: %1$d</string>
+    <string name="format_inventory_rated_brews">Novērtētās pagatavošanas reizes: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">Vēl %1$d</string>
+    <string name="format_inventory_remaining_doses">Aptuvenais atlikušo devu skaits: %1$d · %2$.0f g devā</string>
+    <string name="label_inventory_opened">Atvēršanas datums</string>
+    <string name="label_inventory_price">Cena</string>
+    <string name="label_inventory_status">Statuss</string>
+    <string name="warning_inventory_detail_low_stock">Kafijas atlicis maz. Apsveriet iespēju pasūtīt vēl.</string>
+    <string name="msg_inventory_freshness_coach_degassing">Nedaudz ilgāka atpūta var izcelt garšas tīrību un saldumu.</string>
+    <string name="msg_inventory_freshness_coach_peak">Tagad ir piemērots brīdis precizēt pagatavošanu.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Pielāgojiet malumu un devu, lai izceltu garšu.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Izlietojiet kafiju drīz vai sasaldējiet pārpalikumu.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Ievadiet grauzdēšanas datumu, lai saņemtu svaiguma ieteikumus.</string>
+    <string name="msg_inventory_freshness_peak_window">Labākais periods: 7–21 diena pēc grauzdēšanas.</string>
+    <string name="msg_inventory_freshness_past_peak">Garšas kulminācija ir garām, bet kafija vēl var būt garšīga.</string>
+    <string name="msg_inventory_freshness_beyond_peak">Labākais periods jau sen ir pagājis.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Parasti vislabāk garšo 7–21 dienu pēc grauzdēšanas.</string>
+    <string name="format_inventory_grind_balanced">Pēdējā līdzsvarotā kafija pagatavota ar maluma iestatījumu %1$s.</string>
+    <string name="format_inventory_grind_best">Labākais iestatījums līdz šim: %1$s</string>
+    <string name="format_inventory_grind_coarser">Pēdējā kafija bija smagnēja. Izmēģiniet rupjāku malumu nekā %1$s.</string>
+    <string name="format_inventory_grind_finer">Pēdējā kafija bija skāba. Izmēģiniet smalkāku malumu nekā %1$s.</string>
+    <string name="format_inventory_grind_last">Pēdējais iestatījums: %1$s</string>
+    <string name="format_inventory_grind_start">Sāciet ar iestatījumu tuvu %1$s un pielāgojiet pēc garšas.</string>
+    <string name="label_inventory_grind_too_coarse">Pārāk rupjš</string>
+    <string name="label_inventory_grind_too_fine">Pārāk smalks</string>
+    <string name="label_inventory_grind_untested">Nav izmēģināts</string>
+    <string name="msg_inventory_no_grind_history">Maluma vēstures vēl nav</string>
+</resources>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Geopende zakken: %1$d</string>
+
+    <string name="label_inventory_unknown">Onbekend</string>
+    <string name="label_inventory_resting">In rust</string>
+    <string name="label_inventory_peak">Op zijn best</string>
+    <string name="label_inventory_mellowing">Wordt milder</string>
+    <string name="label_inventory_past_peak">Voorbij de piek</string>
+    <string name="msg_inventory_resting">De koffie rust nog</string>
+    <string name="msg_inventory_peak">Dit is het beste moment om te zetten</string>
+    <string name="msg_inventory_mellowing">De koffie is nog goed om te zetten</string>
+    <string name="msg_inventory_past_peak">De beste periode is voorbij</string>
+    <string name="action_inventory_add_roast_date">Branddatum toevoegen</string>
+    <string name="format_inventory_roasted_on">Gebrand op %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · dag %2$d</string>
+    <string name="label_inventory_needs_roast_date">Branddatum ontbreekt</string>
+    <string name="label_inventory_unknown_weight">Gewicht onbekend</string>
+    <string name="format_inventory_stock_fraction">%1$d%% van de oorspronkelijke %2$.0f g</string>
+    <string name="msg_inventory_add_weight">Voeg het gewicht van de zak toe om je voorraad bij te houden.</string>
+    <string name="msg_inventory_update_weight">Werk het gewicht van de resterende koffie bij naarmate je hem gebruikt.</string>
+    <string name="label_inventory_full_bag">Volle zak</string>
+    <string name="msg_inventory_missing_roast_and_weight">Voeg de branddatum en het gewicht toe om versheid en voorraad bij te houden.</string>
+    <string name="msg_inventory_missing_roast">Voeg de branddatum toe om de versheid bij te houden.</string>
+    <string name="msg_inventory_low_coffee">Er is weinig koffie over. Plan nog één zetbeurt of markeer de zak als leeg.</string>
+    <string name="action_inventory_complete_details">Gegevens aanvullen</string>
+    <string name="action_inventory_review_bag">Zak controleren</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">Bij je gebruikelijke dosis nog ongeveer %1$d zetbeurt</item>
+        <item quantity="other">Bij je gebruikelijke dosis nog ongeveer %1$d zetbeurten</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Informatie over herkomst en traceerbaarheid</string>
+    <string name="format_inventory_brews">Zetbeurten: %1$d</string>
+    <string name="format_inventory_rated_brews">Beoordeelde zetbeurten: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">Nog %1$d</string>
+    <string name="format_inventory_remaining_doses">Geschat aantal resterende dosissen: %1$d · %2$.0f g per dosis</string>
+    <string name="label_inventory_opened">Geopend op</string>
+    <string name="label_inventory_price">Prijs</string>
+    <string name="label_inventory_status">Status</string>
+    <string name="warning_inventory_detail_low_stock">De koffie is bijna op. Overweeg bij te bestellen.</string>
+    <string name="msg_inventory_freshness_coach_degassing">Wat langer rusten kan de helderheid en zoetheid versterken.</string>
+    <string name="msg_inventory_freshness_coach_peak">Dit is een goed moment om je bereiding af te stellen.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Pas maling en dosering aan om de smaak beter naar voren te laten komen.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Gebruik de koffie binnenkort of vries het overschot in.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Voeg de branddatum toe voor tips over versheid.</string>
+    <string name="msg_inventory_freshness_peak_window">Beste periode: 7–21 dagen na het branden.</string>
+    <string name="msg_inventory_freshness_past_peak">Over zijn hoogtepunt heen, maar de koffie kan nog steeds goed smaken.</string>
+    <string name="msg_inventory_freshness_beyond_peak">De beste periode is al lang voorbij.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Meestal op zijn best 7–21 dagen na het branden.</string>
+    <string name="format_inventory_grind_balanced">De laatste evenwichtige kop was met instelling %1$s gezet.</string>
+    <string name="format_inventory_grind_best">Beste instelling tot nu toe: %1$s</string>
+    <string name="format_inventory_grind_coarser">De laatste kop viel zwaar uit. Probeer grover te malen dan %1$s.</string>
+    <string name="format_inventory_grind_finer">De laatste kop was zuur. Probeer fijner te malen dan %1$s.</string>
+    <string name="format_inventory_grind_last">Laatst gebruikt: %1$s</string>
+    <string name="format_inventory_grind_start">Begin rond %1$s en pas aan naar smaak.</string>
+    <string name="label_inventory_grind_too_coarse">Te grof</string>
+    <string name="label_inventory_grind_too_fine">Te fijn</string>
+    <string name="label_inventory_grind_untested">Niet geprobeerd</string>
+    <string name="msg_inventory_no_grind_history">Nog geen maalgeschiedenis</string>
+</resources>

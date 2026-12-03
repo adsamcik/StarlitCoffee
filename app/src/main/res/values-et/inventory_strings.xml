@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Avatud pakid: %1$d</string>
+
+    <string name="label_inventory_unknown">Teadmata</string>
+    <string name="label_inventory_resting">Puhkab</string>
+    <string name="label_inventory_peak">Parimas eas</string>
+    <string name="label_inventory_mellowing">Muutub mahedamaks</string>
+    <string name="label_inventory_past_peak">Parim aeg möödas</string>
+    <string name="msg_inventory_resting">Kohv veel puhkab</string>
+    <string name="msg_inventory_peak">Parim aeg kohvi valmistada</string>
+    <string name="msg_inventory_mellowing">Kohv sobib endiselt valmistamiseks</string>
+    <string name="msg_inventory_past_peak">Parim aeg on möödas</string>
+    <string name="action_inventory_add_roast_date">Lisa röstimiskuupäev</string>
+    <string name="format_inventory_roasted_on">Röstitud %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · päev %2$d</string>
+    <string name="label_inventory_needs_roast_date">Röstimiskuupäev puudub</string>
+    <string name="label_inventory_unknown_weight">Kaal teadmata</string>
+    <string name="format_inventory_stock_fraction">%1$d%% algsest %2$.0f grammist</string>
+    <string name="msg_inventory_add_weight">Varu jälgimiseks lisa paki kaal.</string>
+    <string name="msg_inventory_update_weight">Uuenda järelejäänud kohvi kaalu kasutamise käigus.</string>
+    <string name="label_inventory_full_bag">Täis pakk</string>
+    <string name="msg_inventory_missing_roast_and_weight">Värskuse ja varu jälgimiseks lisa röstimiskuupäev ja kaal.</string>
+    <string name="msg_inventory_missing_roast">Värskuse jälgimiseks lisa röstimiskuupäev.</string>
+    <string name="msg_inventory_low_coffee">Kohvi on vähe. Kavanda viimane valmistuskord või märgi pakk tühjaks.</string>
+    <string name="action_inventory_complete_details">Täienda andmeid</string>
+    <string name="action_inventory_review_bag">Kontrolli pakki</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">Tavapärase annusega jagub veel umbes %1$d valmistuskorraks</item>
+        <item quantity="other">Tavapärase annusega jagub veel umbes %1$d valmistuskorraks</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Jälgitavuse teave</string>
+    <string name="format_inventory_brews">Valmistuskordi: %1$d</string>
+    <string name="format_inventory_rated_brews">Hinnatud valmistuskordi: %1$d</string>
+    <string name="format_inventory_label_value">%1$s: %2$s</string>
+    <string name="format_inventory_more_insights">Veel %1$d</string>
+    <string name="format_inventory_remaining_doses">Allesjäänud annuseid hinnanguliselt: %1$d · %2$.0f g annuse kohta</string>
+    <string name="label_inventory_opened">Avamise kuupäev</string>
+    <string name="label_inventory_price">Hind</string>
+    <string name="label_inventory_status">Olek</string>
+    <string name="warning_inventory_detail_low_stock">Kohv hakkab otsa saama. Kaalu juurde tellimist.</string>
+    <string name="msg_inventory_freshness_coach_degassing">Veidi pikem puhkeaeg võib tuua esile maitse puhtuse ja magususe.</string>
+    <string name="msg_inventory_freshness_coach_peak">Praegu on hea aeg valmistust peenhäälestada.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Maitse esiletoomiseks kohanda jahvatust ja annust.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Kasuta kohv peagi ära või külmuta ülejääk.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Värskusnõuannete nägemiseks lisa röstimiskuupäev.</string>
+    <string name="msg_inventory_freshness_peak_window">Parim aeg: 7–21 päeva pärast röstimist.</string>
+    <string name="msg_inventory_freshness_past_peak">Parim aeg on möödas, kuid kohv võib veel hea maitsega olla.</string>
+    <string name="msg_inventory_freshness_beyond_peak">Parim aeg on ammu möödas.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Tavaliselt parim 7–21 päeva pärast röstimist.</string>
+    <string name="format_inventory_grind_balanced">Viimase tasakaalus tassi jahvatusseadistus oli %1$s.</string>
+    <string name="format_inventory_grind_best">Seni parim seadistus: %1$s</string>
+    <string name="format_inventory_grind_coarser">Viimane tass jäi raskeks. Proovi seadistusest %1$s jämedamat jahvatust.</string>
+    <string name="format_inventory_grind_finer">Viimane tass jäi hapuks. Proovi seadistusest %1$s peenemat jahvatust.</string>
+    <string name="format_inventory_grind_last">Viimati kasutatud: %1$s</string>
+    <string name="format_inventory_grind_start">Alusta seadistuse %1$s lähedalt ja kohanda maitse järgi.</string>
+    <string name="label_inventory_grind_too_coarse">Liiga jäme</string>
+    <string name="label_inventory_grind_too_fine">Liiga peen</string>
+    <string name="label_inventory_grind_untested">Proovimata</string>
+    <string name="msg_inventory_no_grind_history">Jahvatuse ajalugu veel puudub</string>
+</resources>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_inventory_open_bags">Sachets ouverts : %1$d</string>
+
+    <string name="label_inventory_unknown">Inconnu</string>
+    <string name="label_inventory_resting">Au repos</string>
+    <string name="label_inventory_peak">À son apogée</string>
+    <string name="label_inventory_mellowing">S’adoucit</string>
+    <string name="label_inventory_past_peak">Après l’apogée</string>
+    <string name="msg_inventory_resting">Le café repose encore</string>
+    <string name="msg_inventory_peak">Moment idéal pour le préparer</string>
+    <string name="msg_inventory_mellowing">Le café se prépare encore bien</string>
+    <string name="msg_inventory_past_peak">La meilleure période est passée</string>
+    <string name="action_inventory_add_roast_date">Ajouter la date de torréfaction</string>
+    <string name="format_inventory_roasted_on">Torréfié le %1$s · %2$s</string>
+    <string name="format_inventory_freshness_day">%1$s · jour %2$d</string>
+    <string name="label_inventory_needs_roast_date">Date de torréfaction manquante</string>
+    <string name="label_inventory_unknown_weight">Poids inconnu</string>
+    <string name="format_inventory_stock_fraction">%1$d %% des %2$.0f g d’origine</string>
+    <string name="msg_inventory_add_weight">Ajoutez le poids du sachet pour suivre le stock.</string>
+    <string name="msg_inventory_update_weight">Mettez à jour le poids du café restant à mesure que vous l’utilisez.</string>
+    <string name="label_inventory_full_bag">Sachet plein</string>
+    <string name="msg_inventory_missing_roast_and_weight">Ajoutez la date de torréfaction et le poids pour suivre la fraîcheur et le stock.</string>
+    <string name="msg_inventory_missing_roast">Ajoutez la date de torréfaction pour suivre la fraîcheur.</string>
+    <string name="msg_inventory_low_coffee">Il reste peu de café. Prévoyez une dernière préparation ou marquez le sachet comme terminé.</string>
+    <string name="action_inventory_complete_details">Compléter les informations</string>
+    <string name="action_inventory_review_bag">Vérifier le sachet</string>
+    <plurals name="format_inventory_brews_remaining">
+        <item quantity="one">Environ %1$d préparation restante à votre dose habituelle</item>
+        <item quantity="many">Environ %1$d de préparations restantes à votre dose habituelle</item>
+        <item quantity="other">Environ %1$d préparations restantes à votre dose habituelle</item>
+    </plurals>
+
+    <string name="action_inventory_traceability">Informations de traçabilité</string>
+    <string name="format_inventory_brews">Préparations : %1$d</string>
+    <string name="format_inventory_rated_brews">Préparations évaluées : %1$d</string>
+    <string name="format_inventory_label_value">%1$s : %2$s</string>
+    <string name="format_inventory_more_insights">+%1$d autres</string>
+    <string name="format_inventory_remaining_doses">Doses restantes estimées : %1$d · %2$.0f g par dose</string>
+    <string name="label_inventory_opened">Date d’ouverture</string>
+    <string name="label_inventory_price">Prix</string>
+    <string name="label_inventory_status">État</string>
+    <string name="warning_inventory_detail_low_stock">Il reste peu de café. Pensez à en recommander.</string>
+    <string name="msg_inventory_freshness_coach_degassing">Un peu plus de repos peut faire ressortir la netteté et la douceur.</string>
+    <string name="msg_inventory_freshness_coach_peak">C’est le bon moment pour affiner la préparation.</string>
+    <string name="msg_inventory_freshness_coach_mellowing">Ajustez la mouture et la dose pour faire ressortir les saveurs.</string>
+    <string name="msg_inventory_freshness_coach_vintage">Utilisez le café rapidement ou congelez le surplus.</string>
+    <string name="msg_inventory_freshness_coach_unknown">Ajoutez la date de torréfaction pour obtenir des conseils de fraîcheur.</string>
+    <string name="msg_inventory_freshness_peak_window">Période optimale : 7 à 21 jours après la torréfaction.</string>
+    <string name="msg_inventory_freshness_past_peak">Le pic est passé, mais le café peut encore être savoureux.</string>
+    <string name="msg_inventory_freshness_beyond_peak">La période optimale est largement dépassée.</string>
+    <string name="msg_inventory_freshness_usual_peak_window">Généralement optimal de 7 à 21 jours après la torréfaction.</string>
+    <string name="format_inventory_grind_balanced">La dernière tasse équilibrée utilisait le réglage %1$s.</string>
+    <string name="format_inventory_grind_best">Meilleur réglage jusqu’ici : %1$s</string>
+    <string name="format_inventory_grind_coarser">La dernière tasse était lourde. Essayez une mouture plus grossière que %1$s.</string>
+    <string name="format_inventory_grind_finer">La dernière tasse était acide. Essayez une mouture plus fine que %1$s.</string>
+    <string name="format_inventory_grind_last">Dernier réglage : %1$s</string>
+    <string name="format_inventory_grind_start">Commencez près de %1$s et ajustez selon le goût.</string>
+    <string name="label_inventory_grind_too_coarse">Trop grossière</string>
+    <string name="label_inventory_grind_too_fine">Trop fine</string>
+    <string name="label_inventory_grind_untested">Non testé</string>
+    <string name="msg_inventory_no_grind_history">Pas encore d’historique de mouture</string>
+</resources>

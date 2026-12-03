@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -88,7 +89,6 @@ import com.adsamcik.starlitcoffee.util.ScanFieldSupport
 import com.adsamcik.starlitcoffee.viewmodel.BrewViewModel
 import java.text.SimpleDateFormat
 import java.util.HashMap
-import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -154,7 +154,10 @@ fun BagInventoryScreen(
     val bagAnalysisPreview by brewViewModel.bagAnalysisPreview.collectAsStateWithLifecycle()
     val bagPhotoRetryResult by brewViewModel.bagPhotoRetryResult.collectAsStateWithLifecycle()
     val recognitionPreference by brewViewModel.recognitionPreference.collectAsStateWithLifecycle()
-    val dateFormat = remember { SimpleDateFormat("MMM d, yyyy", Locale.getDefault()) }
+    val locale = LocalLocale.current.platformLocale
+    val dateFormat = remember(locale) {
+        SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, "yMMMd"), locale)
+    }
 
     val activeBags = remember(bags) { bags.filter { it.status != "FINISHED" } }
     val archivedBags = remember(bags) { bags.filter { it.status == "FINISHED" } }
@@ -593,10 +596,10 @@ fun BagInventoryScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         val openCount = bags.count { it.status == "OPEN" }
-                        val subtitle = when {
-                            openCount > 1 -> "$openCount bags open — freshest first"
-                            openCount == 1 -> "1 bag open"
-                            else -> "Add beans to start tracking freshness"
+                        val subtitle = if (openCount > 0) {
+                            stringResource(R.string.format_inventory_open_bags, openCount)
+                        } else {
+                            stringResource(R.string.msg_beans_subtitle)
                         }
                         Text(
                             text = subtitle,
