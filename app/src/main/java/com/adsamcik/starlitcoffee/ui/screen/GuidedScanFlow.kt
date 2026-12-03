@@ -188,7 +188,7 @@ fun GuidedScanFlow(
         BagScanPhase.CAPTURING -> GuidedCaptureScreen(
             captureViewModel = captureViewModel,
             onBack = ::discardAndExit,
-            backReturnsToReview = returningToDraft,
+            returningToDraft = returningToDraft,
         )
 
         BagScanPhase.REVIEWING -> Unit

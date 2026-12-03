@@ -85,7 +85,7 @@ fun GuidedCaptureScreen(
     captureViewModel: BagScanCaptureViewModel,
     onBack: () -> Unit,
     onBarcodeScanned: ((String) -> Unit)? = null,
-    backReturnsToReview: Boolean = false,
+    returningToDraft: Boolean = false,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -102,7 +102,7 @@ fun GuidedCaptureScreen(
     var busy by remember { mutableStateOf(false) }
     var resultDelivered by remember { mutableStateOf(false) }
     var acceptingResults by remember { mutableStateOf(true) }
-    var autoEnabled by rememberSaveable { mutableStateOf(true) }
+    var autoEnabled by rememberSaveable { mutableStateOf(!returningToDraft) }
     var errorResId by remember { mutableStateOf<Int?>(null) }
     var showDiscardDialog by remember { mutableStateOf(false) }
     var photoPendingRemoval by remember { mutableStateOf<String?>(null) }
@@ -193,7 +193,7 @@ fun GuidedCaptureScreen(
     }
     fun handleBack() {
         when {
-            backReturnsToReview -> reviewPhotos()
+            returningToDraft -> reviewPhotos()
             state.hasPhotos -> showDiscardDialog = true
             else -> leaveScan()
         }
