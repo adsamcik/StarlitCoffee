@@ -15,6 +15,10 @@
 | Kotlin | `gradle/libs.versions.toml` | Managed by the version catalog. |
 | GitHub CLI | optional | `settings.gradle.kts` can use its stored login for Mindlayer and Tracebox GitHub Packages. |
 
+Live AI integration requires an existing device or AVD with at least 8 GB of
+kernel-reported RAM. Choose the highest stable API among eligible targets and exclude
+the 4 GB Android 17 AVD from AI runs. See [the validation rules](../../AGENTS.md#validation-budget-on-this-workstation).
+
 ## Environment
 
 | Name | Required | Purpose |

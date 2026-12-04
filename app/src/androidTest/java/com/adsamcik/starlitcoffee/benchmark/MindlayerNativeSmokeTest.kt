@@ -32,6 +32,7 @@ class MindlayerNativeSmokeTest {
             "Native inference is opt-in: pass starlit.quality.required=true.",
             QualityTestSupport.isRequiredMode(),
         )
+        QualityTestSupport.requireMindlayerDevice(InstrumentationRegistry.getInstrumentation().targetContext)
     }
 
     @Test

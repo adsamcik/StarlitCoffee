@@ -5,7 +5,14 @@ description: "Instrumented bag-scan benchmark conventions for Starlit Coffee"
 
 # Instrumented scan benchmark (androidTest)
 
-The bag-scan LLM benchmark is a **two-step instrumented flow** on a real device/emulator:
+The bag-scan LLM benchmark requires an existing target with at least **8 GB of
+kernel-reported total RAM** at the highest stable API level among eligible
+targets. The 4 GB emulator is excluded from all Mindlayer validation. The Gradle task installs
+the app and test APKs, then checks the target before staging the corpus,
+setting debug consent, or launching inference. Under the floor, use bundled
+OCR or JVM/replay checks.
+
+The benchmark runs two passes on an eligible Android target.
 
 1. `OcrFixtureCaptureTest` runs the full OCR pipeline once and writes per-bag OCR
    text to the app's external files dir (`coffee-bags-fixtures/`).
@@ -35,12 +42,14 @@ back-to-back `connectedAndroidTest` runs.
 
 - The on-device Mindlayer AI service needs consent; the `scanBenchmark` task
   enables the debug auto-accept receiver automatically. Manual runs must send
-  that broadcast first or the OCR/LLM passes will block on a consent prompt.
+  that broadcast after `:app:validateScanBenchmarkDevice` succeeds so the
+  Mindlayer OCR and LLM passes can proceed.
 - The debug app id is `com.adsamcik.starlitcoffee.debug` (test id
   `…debug.test`); fixtures and the report live under
   `/sdcard/Android/data/com.adsamcik.starlitcoffee.debug/files/coffee-bags-fixtures/`.
 - Re-capture OCR fixtures only when OCR/preprocessing changes; prompt- or
   extraction-only changes can reuse fixtures with `-PskipCapture`.
-- The benchmark produces **numbers, not a verdict** — it asserts only run
-  validity. On-device inference is slow (~30 min, ~1–2 LLM calls/bag) and noisy
-  at low temperature; trust only large A/B deltas.
+- The benchmark reports measurements and asserts run validity. Gradle requires
+  an executed, passing instrumentation test for each phase. On-device
+  inference is slow (~30 min, ~1–2 LLM calls/bag) and noisy at low temperature.
+  Treat small A/B differences as noise.

@@ -66,6 +66,8 @@ class LlmCorpusBenchmarkTest {
 
     @Test
     fun benchmarkLlmAgainstCorpus() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        QualityTestSupport.requireMindlayerDevice(context)
         val corpus = CorpusFixture.load()
         assumeTrue(
             "Corpus sidecar metadata not present at ${CorpusFixture.CORPUS_DIR}/*.metadata.json — " +
@@ -73,7 +75,6 @@ class LlmCorpusBenchmarkTest {
             corpus != null,
         )
 
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val llm = MindlayerLlmInferenceProvider(context)
         assumeTrue(
             "Mindlayer LLM not available — start the service and approve com.adsamcik.starlitcoffee " +

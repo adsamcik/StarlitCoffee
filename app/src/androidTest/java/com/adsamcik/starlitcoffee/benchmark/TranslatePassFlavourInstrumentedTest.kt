@@ -91,6 +91,7 @@ class TranslatePassFlavourInstrumentedTest {
     @Test
     fun translatePassRendersFlavourNotesInEnglish() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        QualityTestSupport.requireMindlayerDevice(context)
         val llm = MindlayerLlmInferenceProvider(context)
         assumeTrue(
             "Mindlayer LLM not available — start the service and approve the app, then retry.",

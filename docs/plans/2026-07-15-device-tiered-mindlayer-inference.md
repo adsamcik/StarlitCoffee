@@ -4,6 +4,10 @@
 **Date:** 2026-07-15  
 **Scope:** Planning only; no implementation is authorized by this document.
 
+The current [AI support policy](../../AGENTS.md#recognition-and-optional-intelligence)
+sets a hard minimum of 8 GB of device RAM. Any profiles proposed here apply
+only within the supported fleet, including smaller models.
+
 ## Objective
 
 Support faster coffee-bag extraction and a wider range of Android devices by

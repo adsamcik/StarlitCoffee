@@ -57,6 +57,7 @@ class VisionDoubleInferenceReproTest {
     @Test
     fun secondVisionInferenceInSameProcess() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        QualityTestSupport.requireMindlayerDevice(context)
         val log = File(CorpusFixture.fixturesDir(context), "repro-2028.log")
         log.writeText("") // fresh
         fun mark(line: String) {

@@ -69,6 +69,7 @@ class BagLiveScanSaveTest {
         assumeTrue("Pass -e starlit.live.save mindlayer or ocr", mode in setOf("mindlayer", "ocr"))
         val captureTracebox = arguments.getString("starlit.live.save.tracebox") == "true"
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as StarlitCoffeeApp
+        if (mode == "mindlayer") QualityTestSupport.requireMindlayerDevice(app, required = true)
         check(app.packageName.endsWith(".scanvalidation")) { "Live save requires a disposable .scanvalidation app ID" }
 
         val bagDao = AppDatabase.getInstance(app).coffeeBagDao()

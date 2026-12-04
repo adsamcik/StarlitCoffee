@@ -358,7 +358,7 @@
 
     <!-- MindlayerSettingsCard -->
     <string name="action_open_mindlayer">Otvoriť Mindlayer</string>
-    <string name="msg_mindlayer_requires_android">Vyžaduje Android 12 alebo novší.</string>
+    <string name="msg_mindlayer_requires_android">Vyžaduje Android 12 alebo novší a aspoň 8 GB pamäte RAM.</string>
     <string name="label_ai_service">Služba AI (Mindlayer)</string>
     <string name="action_mindlayer_google_play">Získať Mindlayer z Google Play</string>
     <string name="action_test_connection">Otestovať pripojenie</string>

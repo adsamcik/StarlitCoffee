@@ -1,6 +1,7 @@
 package com.adsamcik.starlitcoffee.util
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -13,6 +14,7 @@ import dev.tracebox.Tracebox
 import dev.tracebox.api.LogTemplate
 
 private object MindlayerStartupTraceboxTemplates {
+    val MINDLAYER_MEMORY_LOOKUP_FAILED = LogTemplate.of("Mindlayer device memory lookup failed")
     val MINDLAYER_PACKAGE_LOOKUP_WAS_BLOCKED = LogTemplate.of("Mindlayer package lookup was blocked")
     val MINDLAYER_PACKAGE_LOOKUP_FAILED = LogTemplate.of("Mindlayer package lookup failed")
     val MINDLAYER_MARKET_LINK_RESOLUTION_WAS_BLOCKED = LogTemplate.of("Mindlayer market link resolution was blocked")
@@ -23,6 +25,11 @@ private object MindlayerStartupTraceboxTemplates {
 }
 
 object MindlayerAvailability {
+    private const val MINIMUM_RAM_BYTES = 8_000_000_000L
+
+    @Volatile
+    private var knownMemorySupport: Boolean? = null
+
     private val packageNames: List<String>
         get() = buildList {
             add(MindlayerInstallLink.PACKAGE_NAME)
@@ -32,24 +39,40 @@ object MindlayerAvailability {
             }
         }
 
-    fun isSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-
-    fun isInstalled(context: Context): Boolean =
-        isSupported() && packageNames.any { packageName ->
-        try {
-            context.packageManager.getPackageInfo(packageName, 0)
-            true
-        } catch (_: PackageManager.NameNotFoundException) {
-            false
-        } catch (error: SecurityException) {
-            Tracebox.log.error(error, MindlayerStartupTraceboxTemplates.MINDLAYER_PACKAGE_LOOKUP_WAS_BLOCKED)
-            false
+    fun isSupported(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        knownMemorySupport?.let { return it }
+        return try {
+            val activityManager = context.getSystemService(ActivityManager::class.java) ?: return false
+            val memory = ActivityManager.MemoryInfo()
+            activityManager.getMemoryInfo(memory)
+            // Android can round advertised capacity upward when OEM data is absent.
+            val supported = meetsMemoryRequirement(memory.totalMem)
+            if (memory.totalMem > 0L) knownMemorySupport = supported
+            supported
         } catch (error: RuntimeException) {
-            Tracebox.log.error(error, MindlayerStartupTraceboxTemplates.MINDLAYER_PACKAGE_LOOKUP_FAILED)
+            Tracebox.log.error(error, MindlayerStartupTraceboxTemplates.MINDLAYER_MEMORY_LOOKUP_FAILED)
             false
         }
     }
 
+    internal fun meetsMemoryRequirement(totalBytes: Long): Boolean = totalBytes >= MINIMUM_RAM_BYTES
+
+    fun isInstalled(context: Context): Boolean =
+        isSupported(context) && packageNames.any { packageName ->
+            try {
+                context.packageManager.getPackageInfo(packageName, 0)
+                true
+            } catch (_: PackageManager.NameNotFoundException) {
+                false
+            } catch (error: SecurityException) {
+                Tracebox.log.error(error, MindlayerStartupTraceboxTemplates.MINDLAYER_PACKAGE_LOOKUP_WAS_BLOCKED)
+                false
+            } catch (error: RuntimeException) {
+                Tracebox.log.error(error, MindlayerStartupTraceboxTemplates.MINDLAYER_PACKAGE_LOOKUP_FAILED)
+                false
+            }
+        }
 }
 
 object MindlayerInstallLink {
@@ -60,6 +83,7 @@ object MindlayerInstallLink {
     private val webStoreUri: Uri = "https://play.google.com/store/apps/details?id=$PACKAGE_NAME".toUri()
 
     fun open(context: Context): Boolean {
+        if (!MindlayerAvailability.isSupported(context)) return false
         val marketIntent = Intent(Intent.ACTION_VIEW, playStoreUri)
         try {
             if (marketIntent.resolveActivity(context.packageManager) != null &&

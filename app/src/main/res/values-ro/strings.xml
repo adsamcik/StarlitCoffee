@@ -359,7 +359,7 @@
 
     <!-- MindlayerSettingsCard -->
     <string name="action_open_mindlayer">Deschide Mindlayer</string>
-    <string name="msg_mindlayer_requires_android">Necesită Android 12 sau o versiune ulterioară.</string>
+    <string name="msg_mindlayer_requires_android">Necesită Android 12 sau o versiune ulterioară și cel puțin 8 GB de memorie RAM.</string>
     <string name="label_ai_service">Serviciu AI (Mindlayer)</string>
     <string name="action_mindlayer_google_play">Obțineți Mindlayer de pe Google Play</string>
     <string name="action_test_connection">Testați conexiunea</string>

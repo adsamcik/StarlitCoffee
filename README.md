@@ -29,6 +29,12 @@ pass its automated localization and release validation. See
 - Git
 - Access to the public Mindlayer and Tracebox GitHub Packages dependencies
 
+Optional AI integration requires Android 12 or later and at least **8 GB of
+kernel-reported device RAM** (8,000,000,000 bytes). The same strict floor
+applies to live AI tests. Hardware reserves can put a device marketed as 8 GB
+below the floor. Bundled OCR and manual entry remain available on supported
+Android versions. [Android memory fields](https://developer.android.com/reference/android/app/ActivityManager.MemoryInfo#totalMem)
+
 GitHub Packages requires authentication even for public Maven packages. The
 build uses a classic token with `read:packages` or an authenticated GitHub CLI
 session. Credential precedence is Gradle properties (including `-P`), environment

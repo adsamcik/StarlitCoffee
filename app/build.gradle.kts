@@ -172,51 +172,72 @@ tasks.withType<Test> {
     }
 }
 
-// Push the committed synthetic coffee-bag corpus (sidecar metadata + images) to a
-// connected device/emulator for the instrumented OCR/LLM benchmark + Q0 gate.
+private fun pushSyntheticCoffeeCorpus(adb: String, corpusDir: File) {
+    val metadataFiles = corpusDir.listFiles()
+        ?.filter { it.isFile && it.name.endsWith(".metadata.json") }
+        ?.sortedBy { it.name }
+        .orEmpty()
+    val images = corpusDir.listFiles()
+        ?.filter { it.isFile && it.extension.lowercase() in listOf("webp", "png", "jpg", "jpeg") }
+        ?.sortedBy { it.name }
+        .orEmpty()
+    require(metadataFiles.isNotEmpty() && images.isNotEmpty()) {
+        "Synthetic corpus not found at testdata/synthetic-coffee-bag-corpus/ " +
+            "(expected *.metadata.json + sibling image files). See testdata/README.md."
+    }
+
+    val deviceDir = "/data/local/tmp/coffee-bags"
+    fun adb(vararg args: String) {
+        val cmd = listOf(adb) + args.toList()
+        val proc = ProcessBuilder(cmd).inheritIO().start()
+        require(proc.waitFor() == 0) { "adb command failed: ${cmd.joinToString(" ")}" }
+    }
+
+    // Clean first so a stale flat-JPEG layout can never mask a broken push.
+    adb("shell", "rm", "-rf", deviceDir)
+    adb("shell", "mkdir", "-p", deviceDir)
+    (metadataFiles + images).forEach { file ->
+        adb("push", file.absolutePath, "$deviceDir/${file.name}")
+    }
+    println("Pushed ${metadataFiles.size} sidecars + ${images.size} images to $deviceDir")
+}
+
+// The standalone push also supports bundled OCR-only runs.
 tasks.register("pushTestImages") {
     group = "verification"
     description = "Push the synthetic coffee-bag corpus to a connected device/emulator"
-
-    // Capture providers at configuration time so doLast doesn't reach into
-    // configuration-only extensions during the execution phase.
     val adbProvider = androidComponents.sdkComponents.adb
     val corpusDir = rootProject.file("testdata/synthetic-coffee-bag-corpus")
+    doLast { pushSyntheticCoffeeCorpus(adbProvider.get().asFile.absolutePath, corpusDir) }
+}
 
+private fun runRequiredScanInstrumentation(adb: String, testClass: String, vararg extraArgs: String) {
+    val instrumentation = "com.adsamcik.starlitcoffee.debug.test/androidx.test.runner.AndroidJUnitRunner"
+    val command = listOf(adb, "shell", "am", "instrument", "-w", "-r") + extraArgs.toList() + listOf(
+        "-e", "starlit.quality.required", "true",
+        "-e", "class", "com.adsamcik.starlitcoffee.benchmark.$testClass",
+        instrumentation,
+    )
+    val process = ProcessBuilder(command).redirectErrorStream(true).start()
+    val output = process.inputStream.bufferedReader().use { it.readText() }
+    val exitCode = process.waitFor()
+    print(output)
+
+    // adb can exit successfully after an assertion failure or an assumption skip.
+    val successfulTests = Regex("(?m)^INSTRUMENTATION_STATUS_CODE: 0\\r?$").findAll(output).count()
+    val finished = Regex("(?m)^OK \\(1 test\\)\\r?$").containsMatchIn(output)
+    check(exitCode == 0 && successfulTests == 1 && finished) {
+        "$testClass did not execute one passing test on the selected device. See the instrumentation output above."
+    }
+}
+
+val validateScanBenchmarkDevice = tasks.register("validateScanBenchmarkDevice") {
+    group = "verification"
+    description = "Check Mindlayer device eligibility before staging the live scan benchmark"
+    dependsOn("installDebug", "installDebugAndroidTest")
+    val adbProvider = androidComponents.sdkComponents.adb
     doLast {
-        val metadataFiles = corpusDir.listFiles()
-            ?.filter { it.isFile && it.name.endsWith(".metadata.json") }
-            ?.sortedBy { it.name }
-            .orEmpty()
-        val images = corpusDir.listFiles()
-            ?.filter { it.isFile && it.extension.lowercase() in listOf("webp", "png", "jpg", "jpeg") }
-            ?.sortedBy { it.name }
-            .orEmpty()
-        require(metadataFiles.isNotEmpty() && images.isNotEmpty()) {
-            "Synthetic corpus not found at testdata/synthetic-coffee-bag-corpus/ " +
-                "(expected *.metadata.json + sibling image files). See testdata/README.md."
-        }
-
-        val adb = adbProvider.get().asFile.absolutePath
-        val deviceDir = "/data/local/tmp/coffee-bags"
-
-        fun adb(vararg args: String) {
-            val cmd = listOf(adb) + args.toList()
-            val proc = ProcessBuilder(cmd).inheritIO().start()
-            require(proc.waitFor() == 0) { "adb command failed: ${cmd.joinToString(" ")}" }
-        }
-
-        // Clean first so a stale flat-JPEG layout can never mask a broken push.
-        adb("shell", "rm", "-rf", deviceDir)
-        adb("shell", "mkdir", "-p", deviceDir)
-        metadataFiles.forEach { file ->
-            adb("push", file.absolutePath, "$deviceDir/${file.name}")
-        }
-        images.forEach { file ->
-            adb("push", file.absolutePath, "$deviceDir/${file.name}")
-        }
-
-        println("Pushed ${metadataFiles.size} sidecars + ${images.size} images to $deviceDir")
+        runRequiredScanInstrumentation(adbProvider.get().asFile.absolutePath, "MindlayerBenchmarkDeviceGateTest")
     }
 }
 
@@ -245,7 +266,7 @@ tasks.register("pushTestImages") {
 tasks.register("scanBenchmark") {
     group = "verification"
     description = "Install once + run OCR capture and the LLM benchmark via am instrument (no uninstall between runs)"
-    dependsOn("pushTestImages", "installDebug", "installDebugAndroidTest")
+    dependsOn(validateScanBenchmarkDevice)
 
     val adbProvider = androidComponents.sdkComponents.adb
     val skipCapture = project.hasProperty("skipCapture")
@@ -267,9 +288,8 @@ tasks.register("scanBenchmark") {
 
     doLast {
         val adb = adbProvider.get().asFile.absolutePath
+        pushSyntheticCoffeeCorpus(adb, corpusDir)
         val appId = "com.adsamcik.starlitcoffee.debug"
-        val instrumentation = "$appId.test/androidx.test.runner.AndroidJUnitRunner"
-        val benchmarkPkg = "com.adsamcik.starlitcoffee.benchmark"
         val deviceFixturesDir = "/sdcard/Android/data/$appId/files/coffee-bags-fixtures"
 
         fun adb(vararg args: String, allowFailure: Boolean = false): Int {
@@ -280,13 +300,7 @@ tasks.register("scanBenchmark") {
         }
 
         fun instrument(testClass: String, vararg extraArgs: String) {
-            // am instrument exits 0 even when individual tests fail (the
-            // benchmark only asserts run validity), so a non-zero here means the
-            // instrumentation itself could not start, e.g. the app is not installed.
-            adb(
-                "shell", "am", "instrument", "-w",
-                *extraArgs, "-e", "class", "$benchmarkPkg.$testClass", instrumentation,
-            )
+            runRequiredScanInstrumentation(adb, testClass, *extraArgs)
         }
 
         // Let the on-device Mindlayer AI service run unattended (debug builds

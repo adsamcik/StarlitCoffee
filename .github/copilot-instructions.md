@@ -32,7 +32,7 @@ Use the [version catalog](../gradle/libs.versions.toml), [Gradle wrapper configu
 - **Compose screens:** collect state with `collectAsStateWithLifecycle()`, receive navigation callbacks, and use `MaterialTheme` colors/typography.
 - **Calculator:** `CalculatorViewModel` owns token input; sync derived ratio/dose into `BrewViewModel` immediately before save/start actions.
 - **Brew math:** keep deterministic brew calculations in `domain/BrewCalculator.kt`; `BrewViewModel.recalculate()` wires app-specific state around it.
-- **Scanning:** Follow the [user-owned draft contract](../docs/adr/0004-user-owned-label-recognition-drafts.md) for still-photo review and save. Keep bundled recognition and manual entry available when optional Mindlayer enrichment is unavailable.
+- **Scanning:** Follow the [user-owned draft contract](../docs/adr/0004-user-owned-label-recognition-drafts.md) for still-photo review and save. AI integration and live AI tests require at least 8 GB of kernel-reported device RAM. Keep bundled recognition and manual entry available when optional Mindlayer enrichment is unavailable.
 - **Localization:** Maintain aggregate resource parity for every supported locale and follow the [translation guide](instructions/translations.instructions.md).
 
 ## Domain Knowledge

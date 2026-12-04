@@ -385,7 +385,7 @@ fun ScanAddBagReview(
                 unresolvedCount = durableDraft.fields.values.count {
                     it.reviewState == BagDraftReviewState.NEEDS_REVIEW || it.pendingSuggestion != null
                 },
-                mindlayerSupported = MindlayerAvailability.isSupported(),
+                mindlayerSupported = MindlayerAvailability.isSupported(context),
                 mindlayerInstalled = mindlayerInstalled,
                 fallbackCapability = durableDraft.recognitionCapability,
                 fallbackRunState = durableDraft.recognitionRunState,
@@ -399,7 +399,7 @@ fun ScanAddBagReview(
                     it.confidence != com.adsamcik.starlitcoffee.util.BagFieldConfidence.HIGH
                 },
                 preference = recognitionPreference,
-                mindlayerSupported = MindlayerAvailability.isSupported(),
+                mindlayerSupported = MindlayerAvailability.isSupported(context),
                 mindlayerInstalled = mindlayerInstalled,
             )
         }
@@ -573,7 +573,7 @@ fun ScanRescanReview(
             it.confidence != com.adsamcik.starlitcoffee.util.BagFieldConfidence.HIGH
         },
         preference = recognitionPreference,
-        mindlayerSupported = MindlayerAvailability.isSupported(),
+        mindlayerSupported = MindlayerAvailability.isSupported(context),
         mindlayerInstalled = mindlayerInstalled,
         fallbackCapability = durableDraft?.recognitionCapability
             ?: com.adsamcik.starlitcoffee.util.RecognitionCapability.READY,

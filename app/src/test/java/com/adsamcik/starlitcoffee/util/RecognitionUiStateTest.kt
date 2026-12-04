@@ -276,6 +276,24 @@ class RecognitionUiStateTest {
     }
 
     @Test
+    fun `unsupported runtime suppresses AI setup from a retained draft`() {
+        listOf(
+            RecognitionCapability.INSTALLATION_REQUIRED,
+            RecognitionCapability.AUTHORIZATION_REQUIRED,
+            RecognitionCapability.ASSET_SETUP_REQUIRED,
+        ).forEach { retainedCapability ->
+            val presentation = fromPipeline(
+                status = LlmEnrichmentStatus.NOT_RUN,
+                supported = false,
+                fallbackCapability = retainedCapability,
+            )
+
+            assertNull(presentation.offer)
+            assertNull(presentation.recoveryAction)
+        }
+    }
+
+    @Test
     fun `temporary unavailability without usable values offers retry rather than retake`() {
         val presentation = fromPipeline(LlmEnrichmentStatus.UNAVAILABLE, hasValues = false)
 

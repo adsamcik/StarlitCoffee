@@ -7,6 +7,7 @@ import com.adsamcik.mindlayer.sdk.Mindlayer
 import com.adsamcik.mindlayer.sdk.MindlayerException
 import com.adsamcik.starlitcoffee.R
 import com.adsamcik.starlitcoffee.data.network.llm.mindlayerInferenceGate
+import com.adsamcik.starlitcoffee.util.MindlayerAvailability
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -88,6 +89,7 @@ object MindlayerConnectionTester {
     private const val CONNECTION_TIMEOUT_MS = 10_000L
 
     suspend fun testConnection(context: Context): ConnectionTestResult {
+        if (!MindlayerAvailability.isSupported(context)) return unsupportedDeviceResult(context)
         val mindlayer = Mindlayer.connect(context.applicationContext)
         return try {
             val connected = withTimeoutOrNull(CONNECTION_TIMEOUT_MS) {
@@ -128,14 +130,23 @@ object MindlayerConnectionTester {
         }
     }
 
-    suspend fun runTestPrompt(context: Context): ConnectionTestResult =
-        mindlayerInferenceGate.withLeaseWithin(CONNECTION_TIMEOUT_MS) { runTestPromptOwned(context) }
+    suspend fun runTestPrompt(context: Context): ConnectionTestResult {
+        if (!MindlayerAvailability.isSupported(context)) return unsupportedDeviceResult(context)
+        return mindlayerInferenceGate.withLeaseWithin(CONNECTION_TIMEOUT_MS) { runTestPromptOwned(context) }
             ?: ConnectionTestResult(
                 status = ConnectionStatus.ERROR,
                 engineInfo = null,
                 testResult = null,
                 errorMessage = "NATIVE_LEASE_TIMEOUT · ${context.getString(R.string.action_try_label_again)}",
             )
+    }
+
+    private fun unsupportedDeviceResult(context: Context) = ConnectionTestResult(
+        status = ConnectionStatus.ERROR,
+        engineInfo = null,
+        testResult = null,
+        errorMessage = context.getString(R.string.msg_mindlayer_requires_android),
+    )
 
     private fun connectionTimeoutResult() = ConnectionTestResult(
         status = ConnectionStatus.DISCONNECTED,

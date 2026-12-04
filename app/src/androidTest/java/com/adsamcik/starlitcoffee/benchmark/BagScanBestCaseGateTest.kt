@@ -66,6 +66,8 @@ class BagScanBestCaseGateTest {
 
     @Test
     fun q0BestCaseBagsPassTheGate() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        QualityTestSupport.requireMindlayerDevice(context)
         val corpus = CorpusFixture.load()
         QualityTestSupport.requireOrAssume(
             "Corpus sidecar metadata not present at ${CorpusFixture.CORPUS_DIR}/*.metadata.json — " +
@@ -76,7 +78,6 @@ class BagScanBestCaseGateTest {
         val q0Bags = corpus!!.bags.filter { it.captureTier == "Q0" }
         assertTrue("Corpus must contain at least one Q0 best-case bag", q0Bags.isNotEmpty())
 
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val runName = "q0-best-case-gate-report-${UUID.randomUUID()}"
         val journal = CorpusFixture.fixturesDir(context).resolve("$runName.jsonl")
         Log.i(CorpusFixture.BENCHMARK_TAG, "Q0 outcome journal: ${journal.absolutePath}")

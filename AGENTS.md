@@ -245,6 +245,10 @@ and the inventory, usage, grind memory, and brew log repositories.
   and a user-owned review before a consequential change. Give the standard
   journey the same useful entry, correction, and save paths regardless of
   which provider is available.
+- AI integrations require at least 8 GB of kernel-reported device RAM
+  (8,000,000,000 bytes). This is a hard support floor for production, debug,
+  and validation. Block AI setup and inference below the floor or when the
+  capacity cannot be verified. Preserve bundled OCR and manual review.
 - Mindlayer is optional on-device enrichment. Respect its consent, client
   signing, capability, readiness, and revocation contracts. Handle unavailable,
   unapproved, unready, timed-out, or resource-constrained service states with
@@ -341,10 +345,12 @@ of a decision and distinguish engineering review from usability evidence.
 Coordinate access to the shared AVD with other active chats before restarts,
 installs, or UI actions, and respect reserved native-test windows. When runtime
 testing is warranted, use only an existing configured AVD or available device
-at the highest stable Android API level already available in the test
-environment. Do not create, clone, or substitute an older AVD or run a cross-API
-matrix. Use permitted build and static checks if the target is unavailable and
-report the runtime gap.
+at the highest stable Android API level among eligible targets. For AI
+integration, eligibility requires the 8 GB RAM floor. Exclude the 4 GB
+Android 17 AVD from AI validation, including short smoke runs. The RAM floor
+does not set an allocation for ordinary Android work. Do not create, clone,
+or substitute an older eligible AVD or run a cross-API matrix. Use permitted
+build and static checks if the target is unavailable and report the runtime gap.
 
 On this Windows PC, do not undertake expensive or long-running local Mindlayer
 inference, model conversion, or corpus work without explicit authorization for

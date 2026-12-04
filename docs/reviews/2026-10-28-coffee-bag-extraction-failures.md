@@ -1,5 +1,8 @@
 # Coffee bag extraction failures — 2026-10-28
 
+This report records historical test conditions. The current [validation policy](../../AGENTS.md#validation-budget-on-this-workstation)
+excludes all devices and emulators below 8 GB of RAM from AI integration.
+
 The production Q0 extraction gate failed **all four bags**. Real Mindlayer OCR
 and CPU generation worked, but those readiness checks do not establish accurate
 or timely coffee extraction. Heavy local verification is stopped at the user's
@@ -25,9 +28,9 @@ back to Tracker for its reserved acceptance window, and the StarlitCoffee UI
 chat was notified. Coordinate shared access before any future restart, install
 or UI action; no further emulator actions are needed for this report.
 
-Keep ordinary local Android work within 4 GB. Use existing reports and focused,
-resource-light checks. Further full-model quality/performance verification needs
-suitable hardware and separate authorization for its resource cost.
+The recorded 4 GB limit applied to ordinary local Android work at the time.
+Further full-model quality and performance verification needs eligible hardware
+and separate authorization for its resource cost.
 
 ## Final production gate
 
@@ -105,7 +108,8 @@ Local evidence is retained outside regenerable build output at
   the passing checks, kept separate from quality acceptance.
 
 The sibling `provisioning.json` records model/APK hashes and historical test
-conditions. The sibling `SETUP.txt` records the current 4 GB workstation limit.
+conditions. The sibling `SETUP.txt` records the 4 GB workstation limit in effect
+at the time of this review.
 
 The next investigation should distinguish name/roaster role assignment, roast
 normalization and the cost/cancellation of repeated enrichment passes. Start

@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import com.adsamcik.starlitcoffee.test.corpus.QualityReport
+import com.adsamcik.starlitcoffee.util.MindlayerAvailability
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import java.io.File
@@ -73,12 +74,20 @@ internal object QualityTestSupport {
      * preconditions (corpus present, Mindlayer available) so the required
      * lane can never go green without exercising the gate.
      */
-    fun requireOrAssume(message: String, condition: Boolean) {
-        if (isRequiredMode()) {
+    fun requireOrAssume(message: String, condition: Boolean, required: Boolean = isRequiredMode()) {
+        if (required) {
             assertTrue("[required] $message", condition)
         } else {
             assumeTrue(message, condition)
         }
+    }
+
+    fun requireMindlayerDevice(context: Context, required: Boolean = isRequiredMode()) {
+        requireOrAssume(
+            "Mindlayer validation requires a supported Android version and at least 8 GB of kernel-reported total RAM.",
+            MindlayerAvailability.isSupported(context),
+            required,
+        )
     }
 
     /**

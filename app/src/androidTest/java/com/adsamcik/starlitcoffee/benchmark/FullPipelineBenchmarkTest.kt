@@ -105,6 +105,7 @@ class FullPipelineBenchmarkTest {
         assumeTrue("Bag '$bagId' not in the automation-ready corpus.", bag != null)
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        QualityTestSupport.requireMindlayerDevice(context, required = true)
         Log.i(
             CorpusFixture.BENCHMARK_TAG,
             "REPORT ONLY: independent model passes and overlays; production acceptance uses BagScanBestCaseGateTest.",

@@ -359,7 +359,7 @@
 
     <!-- MindlayerSettingsCard -->
     <string name="action_open_mindlayer">Avaa Mindlayer</string>
-    <string name="msg_mindlayer_requires_android">Vaatii Android 12:n tai uudemman.</string>
+    <string name="msg_mindlayer_requires_android">Vaatii Android 12:n tai uudemman ja vähintään 8 Gt RAM-muistia.</string>
     <string name="label_ai_service">Tekoälypalvelu (Mindlayer)</string>
     <string name="action_mindlayer_google_play">Hanki Mindlayer Google Playsta</string>
     <string name="action_test_connection">Testaa yhteys</string>

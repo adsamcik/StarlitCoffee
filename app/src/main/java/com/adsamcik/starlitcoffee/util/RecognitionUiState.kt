@@ -157,9 +157,9 @@ object RecognitionUiStateMapper {
         mindlayerInstalled: Boolean,
         fallback: RecognitionCapability = RecognitionCapability.READY,
     ): RecognitionCapability = when {
+        !mindlayerSupported -> RecognitionCapability.UNSUPPORTED
         pipelineStatus == LlmEnrichmentStatus.SUCCEEDED -> RecognitionCapability.READY
         pipelineStatus == LlmEnrichmentStatus.NOT_RUN -> fallback
-        !mindlayerSupported -> RecognitionCapability.UNSUPPORTED
         !mindlayerInstalled -> RecognitionCapability.INSTALLATION_REQUIRED
         pipelineStatus == LlmEnrichmentStatus.AUTHORIZATION_REQUIRED -> RecognitionCapability.AUTHORIZATION_REQUIRED
         pipelineStatus == LlmEnrichmentStatus.SETUP_REQUIRED -> RecognitionCapability.ASSET_SETUP_REQUIRED

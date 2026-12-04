@@ -359,7 +359,7 @@
 
     <!-- MindlayerSettingsCard -->
     <string name="action_open_mindlayer">Atidaryti Mindlayer</string>
-    <string name="msg_mindlayer_requires_android">Reikia Android 12 arba naujesnės versijos.</string>
+    <string name="msg_mindlayer_requires_android">Reikia „Android 12“ arba naujesnės versijos ir bent 8 GB operatyviosios atminties.</string>
     <string name="label_ai_service">DI paslauga (Mindlayer)</string>
     <string name="action_mindlayer_google_play">Gaukite Mindlayer iš Google Play</string>
     <string name="action_test_connection">Tikrinti ryšį</string>

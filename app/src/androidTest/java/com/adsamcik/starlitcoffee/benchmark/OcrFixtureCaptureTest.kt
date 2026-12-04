@@ -57,6 +57,8 @@ class OcrFixtureCaptureTest {
 
     @Test
     fun captureOcrForEveryBagInCorpus() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        QualityTestSupport.requireMindlayerDevice(context)
         val corpus = CorpusFixture.load()
         assumeTrue(
             "Corpus sidecar metadata not present at ${CorpusFixture.CORPUS_DIR}/*.metadata.json. " +
@@ -64,7 +66,6 @@ class OcrFixtureCaptureTest {
             corpus != null,
         )
 
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val fixturesDir = CorpusFixture.fixturesDir(context)
         assertTrue("Fixtures dir must be creatable", fixturesDir.isDirectory)
 

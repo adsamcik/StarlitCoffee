@@ -121,6 +121,11 @@ class TranslateMultilingualEvalTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val testContext = instrumentation.context
         val targetContext = instrumentation.targetContext
+        val pairedProbeArgument = InstrumentationRegistry.getArguments().getString("translate.eval.singlePassProbes")
+        QualityTestSupport.requireMindlayerDevice(
+            targetContext,
+            required = pairedProbeArgument != null || QualityTestSupport.isRequiredMode(),
+        )
 
         val loadedSeed = loadSeed(testContext)
         QualityTestSupport.requireOrAssume(
@@ -128,7 +133,6 @@ class TranslateMultilingualEvalTest {
             loadedSeed != null,
         )
         val seed = checkNotNull(loadedSeed)
-        val pairedProbeArgument = InstrumentationRegistry.getArguments().getString("translate.eval.singlePassProbes")
         if (pairedProbeArgument != null) {
             compareSingleGemmaPass(targetContext, seed, pairedProbeArgument)
             return@runBlocking

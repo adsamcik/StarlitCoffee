@@ -713,7 +713,7 @@ fun BagInventoryScreen(
                 it.confidence != com.adsamcik.starlitcoffee.util.BagFieldConfidence.HIGH
             },
             preference = recognitionPreference,
-            mindlayerSupported = MindlayerAvailability.isSupported(),
+            mindlayerSupported = MindlayerAvailability.isSupported(context),
             mindlayerInstalled = mindlayerInstalled,
         )
         AddBagSheet(

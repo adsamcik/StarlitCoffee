@@ -359,7 +359,7 @@
 
     <!-- MindlayerSettingsCard -->
     <string name="action_open_mindlayer">Otvori Mindlayer</string>
-    <string name="msg_mindlayer_requires_android">Potreban je Android 12 ili noviji.</string>
+    <string name="msg_mindlayer_requires_android">Potreban je Android 12 ili noviji i najmanje 8 GB RAM-a.</string>
     <string name="label_ai_service">AI usluga (Mindlayer)</string>
     <string name="action_mindlayer_google_play">Preuzmite Mindlayer na Google Playu</string>
     <string name="action_test_connection">Testirajte vezu</string>

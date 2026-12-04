@@ -359,7 +359,7 @@
 
     <!-- MindlayerSettingsCard -->
     <string name="action_open_mindlayer">Apri Mindlayer</string>
-    <string name="msg_mindlayer_requires_android">Richiede Android 12 o versioni successive.</string>
+    <string name="msg_mindlayer_requires_android">Richiede Android 12 o versioni successive e almeno 8 GB di RAM.</string>
     <string name="label_ai_service">Servizio AI (Mindlayer)</string>
     <string name="action_mindlayer_google_play">Scarica Mindlayer da Google Play</string>
     <string name="action_test_connection">Testa la connessione</string>

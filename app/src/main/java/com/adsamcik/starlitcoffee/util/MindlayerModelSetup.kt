@@ -59,6 +59,7 @@ private suspend fun recordSetupFailure(error: Exception, onFailure: (Exception) 
 
 /** Uses launch intents for installed, visible Mindlayer apps rather than internal component names. */
 internal fun openInstalledMindlayerApp(context: Context): Boolean {
+    if (!MindlayerAvailability.isSupported(context)) return false
     val packages = buildList {
         add(MindlayerInstallLink.PACKAGE_NAME)
         if (BuildConfig.DEBUG) {

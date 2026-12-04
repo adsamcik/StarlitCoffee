@@ -359,7 +359,7 @@
 
     <!-- MindlayerSettingsCard -->
     <string name="action_open_mindlayer">Отваряне на Mindlayer</string>
-    <string name="msg_mindlayer_requires_android">Изисква Android 12 или по-нова версия.</string>
+    <string name="msg_mindlayer_requires_android">Изисква Android 12 или по-нова версия и поне 8 GB оперативна памет.</string>
     <string name="label_ai_service">ИИ услуга (Mindlayer)</string>
     <string name="action_mindlayer_google_play">Вземете Mindlayer от Google Play</string>
     <string name="action_test_connection">Тествайте връзката</string>

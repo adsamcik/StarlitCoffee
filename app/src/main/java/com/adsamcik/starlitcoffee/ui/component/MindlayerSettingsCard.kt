@@ -89,7 +89,7 @@ fun MindlayerSettingsRow(
         preference = preference,
         enabled = enabled,
         installed = rememberMindlayerInstalled(),
-        supported = MindlayerAvailability.isSupported(),
+        supported = MindlayerAvailability.isSupported(context),
         integration = integration,
         onDisable = {
             val app = context.applicationContext as? StarlitCoffeeApp
@@ -122,17 +122,19 @@ internal fun MindlayerSettingsContent(
     onOpenMindlayer: () -> Unit,
     onOpenGooglePlay: () -> Unit,
 ) {
-    val recognitionEnabled = preference == RecognitionPreference.ENABLED
-    val messageRes = integration.messageRes?.takeUnless {
-        !recognitionEnabled && (it == R.string.consent_granted || it == R.string.consent_still_unavailable)
+    val recognitionEnabled = supported && preference == RecognitionPreference.ENABLED
+    val messageRes = if (supported) {
+        integration.messageRes?.takeUnless {
+            !recognitionEnabled && (it == R.string.consent_granted || it == R.string.consent_still_unavailable)
+        } ?: R.string.msg_enhanced_label_recognition
+    } else {
+        R.string.msg_mindlayer_requires_android
     }
     SettingsSwitchRow(
         title = stringResource(R.string.label_enhanced_label_recognition),
-        summary = stringResource(
-            messageRes ?: if (supported) R.string.msg_enhanced_label_recognition else R.string.msg_mindlayer_requires_android,
-        ),
+        summary = stringResource(messageRes),
         checked = recognitionEnabled,
-        enabled = enabled && !integration.inProgress && (supported || recognitionEnabled),
+        enabled = enabled && supported && !integration.inProgress,
         onCheckedChange = { if (it) integration.request() else onDisable() },
     )
     if (supported) {
@@ -174,6 +176,7 @@ private enum class MindlayerDiagnosticTest { CONNECTION, PROMPT }
 @Composable
 fun MindlayerDiagnosticsCard(enableRecognition: suspend () -> Boolean, enabled: Boolean = true) {
     val context = LocalContext.current
+    if (!MindlayerAvailability.isSupported(context)) return
     MindlayerDiagnosticsContent(
         enabled = enabled,
         integrationFlow = { ready, stopped -> rememberMindlayerIntegrationFlow(enableRecognition, ready, stopped) },

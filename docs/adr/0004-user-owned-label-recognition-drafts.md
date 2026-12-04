@@ -21,7 +21,9 @@ immediately and remains editable while recognition publishes partial results.
 The recognition baseline is bundled ML Kit OCR. Mindlayer OCR and structured
 LLM passes are optional on-device enrichment selected through one preference
 and contextual setup actions. Provider state maps through a provider-neutral UI
-model before reaching Compose.
+model before reaching Compose. AI integration and validation require at least
+8 GB of kernel-reported device RAM. The bundled baseline remains available below that
+floor. See [the recognition and validation rules](../../AGENTS.md#recognition-and-optional-intelligence).
 
 Recognition may fill only empty fields that have no user revision and are not
 currently focused, using accepted evidence. Uncertain readings and replacements

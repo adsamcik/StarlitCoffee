@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.adsamcik.mindlayer.sdk.ConsentRequestResult
 import com.adsamcik.mindlayer.sdk.MindlayerConsent
 import com.adsamcik.starlitcoffee.R
+import com.adsamcik.starlitcoffee.util.MindlayerAvailability
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -105,7 +106,10 @@ fun rememberMindlayerConsentFlow(onOutcome: (ConsentOutcome) -> Unit): Mindlayer
             inProgress.value = true
             scope.launch {
                 try {
-                    val result = withContext(Dispatchers.IO) { MindlayerConsent.requestConsent(appContext) }
+                    val result = withContext(Dispatchers.IO) {
+                        if (MindlayerAvailability.isSupported(appContext)) MindlayerConsent.requestConsent(appContext)
+                        else ConsentRequestResult.ServiceUnavailable
+                    }
                     when (result) {
                         // Keep inProgress = true until the launcher result arrives.
                         is ConsentRequestResult.Available ->

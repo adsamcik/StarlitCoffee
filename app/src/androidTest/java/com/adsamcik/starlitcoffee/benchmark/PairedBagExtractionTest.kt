@@ -82,6 +82,7 @@ class PairedBagExtractionTest {
         assumeTrue("Pass $CASES_ARG with a comma-separated case list or all.", selection != null)
         val requested = requireNotNull(selection)
         val context = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as StarlitCoffeeApp
+        QualityTestSupport.requireMindlayerDevice(context, required = true)
         val file = File(CorpusFixture.fixturesDir(context), "paired-bag-${UUID.randomUUID()}.jsonl")
         check(file.createNewFile()) { "Paired benchmark output must be new." }
         Log.i(CorpusFixture.BENCHMARK_TAG, "Paired extraction journal: ${file.absolutePath}")

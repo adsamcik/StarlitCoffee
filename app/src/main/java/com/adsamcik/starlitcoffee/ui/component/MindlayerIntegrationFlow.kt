@@ -40,7 +40,7 @@ internal fun rememberMindlayerIntegrationFlow(
     val context = LocalContext.current
     val app = context.applicationContext as? StarlitCoffeeApp
     return rememberMindlayerIntegrationFlow(
-        supported = MindlayerAvailability.isSupported(),
+        supported = MindlayerAvailability.isSupported(context),
         isInstalled = { MindlayerAvailability.isInstalled(context) },
         openInstall = { MindlayerInstallLink.open(context) },
         enableRecognition = {

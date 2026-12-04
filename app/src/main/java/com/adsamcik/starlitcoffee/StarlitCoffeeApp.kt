@@ -127,7 +127,7 @@ class StarlitCoffeeApp : Application() {
     }
 
     internal fun isMindlayerEnrichmentEnabled(): Boolean =
-        recognitionPreference == RecognitionPreference.ENABLED
+        recognitionPreference == RecognitionPreference.ENABLED && MindlayerAvailability.isSupported(this)
 
     override fun onCreate() {
         super.onCreate()
