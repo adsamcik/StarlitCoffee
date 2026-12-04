@@ -21,4 +21,5 @@
     <string name="msg_review_qr_approval">Да се извлекат ли данни за кафето от този уебсайт?</string>
     <string name="label_review_reading">Разчетени данни</string>
     <string name="action_review_choose_date">Избор на дата</string>
+    <string name="label_decaf_process">Метод на декофеинизиране</string>
 </resources>

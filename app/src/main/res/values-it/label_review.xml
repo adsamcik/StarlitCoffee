@@ -21,4 +21,5 @@
     <string name="msg_review_qr_approval">Recuperare i dettagli del caffè da questo sito web?</string>
     <string name="label_review_reading">Dato letto</string>
     <string name="action_review_choose_date">Scegli data</string>
+    <string name="label_decaf_process">Metodo di decaffeinazione</string>
 </resources>

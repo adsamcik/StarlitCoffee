@@ -1,7 +1,10 @@
 package com.adsamcik.starlitcoffee.ui.component
 
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
+import com.adsamcik.starlitcoffee.data.model.CoffeeBagStatus
 import com.adsamcik.starlitcoffee.util.WeightParser
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 
 data class BagFormSnapshot(
     val name: String = "",
@@ -85,6 +88,10 @@ internal fun mergeBagFormEnrichment(
     ),
     weight = mergeIfUnchanged("weight", protectedFields, current.weight, previousEnrichment.weight, incomingEnrichment.weight),
     isDecaf = mergeIfUnchanged("isDecaf", protectedFields, current.isDecaf, previousEnrichment.isDecaf, incomingEnrichment.isDecaf),
+    decafProcess = mergeIfUnchanged("decafProcess", protectedFields, current.decafProcess,
+        previousEnrichment.decafProcess,
+        incomingEnrichment.decafProcess,
+    ),
     roastDateMillis = mergeIfUnchanged("roastDate", protectedFields, current.roastDateMillis,
         previousEnrichment.roastDateMillis,
         incomingEnrichment.roastDateMillis,
@@ -111,8 +118,25 @@ internal data class BagWeightValidation(
 
 internal fun validateBagWeightInput(input: String): BagWeightValidation {
     if (input.isBlank()) return BagWeightValidation(valueGrams = null, isValid = true)
-    val parsed = WeightParser.parseToGrams(input)?.takeIf { it > 0f }
+    val parsed = WeightParser.parseToGrams(input)?.takeIf { it.isFinite() && it > 0f }
     return BagWeightValidation(valueGrams = parsed, isValid = parsed != null)
+}
+
+internal fun bagWeightSuggestions(bags: List<CoffeeBagEntity>): List<Float> = bags.asSequence()
+    .mapNotNull { bag ->
+        bag.initialWeightG ?: bag.weightG.takeIf { bag.status == CoffeeBagStatus.SEALED.name }
+    }
+    .filter { it.isFinite() && it > 0f }
+    .plus(sequenceOf(250f, 500f, 1000f))
+    .distinct()
+    .take(3)
+    .sorted()
+    .toList()
+
+internal fun bagWeightInputText(grams: Float, locale: Locale): String {
+    if (!grams.isFinite()) return grams.toString()
+    val separator = if (DecimalFormatSymbols.getInstance(locale).decimalSeparator == ',') ',' else '.'
+    return grams.toBigDecimal().stripTrailingZeros().toPlainString().replace('.', separator)
 }
 
 internal fun applyValidatedBagWeight(

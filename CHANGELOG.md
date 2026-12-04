@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Add coffee** — type directly into coffee fields, choose a pack weight in one
   tap, and open the calendar from a date field. Label readings stay available
   alongside the fields they describe.
+- Coffee suggestions search the full saved history. Weight shortcuts reuse
+  previous pack sizes, and the decaffeination method accepts saved, standard,
+  or custom entries.
 
 ## [1.6.1] — 2026-11-28
 

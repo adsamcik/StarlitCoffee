@@ -21,4 +21,5 @@
     <string name="msg_review_qr_approval">Gauti kavos informaciją iš šios svetainės?</string>
     <string name="label_review_reading">Nuskaityta reikšmė</string>
     <string name="action_review_choose_date">Pasirinkti datą</string>
+    <string name="label_decaf_process">Kofeino šalinimo metodas</string>
 </resources>

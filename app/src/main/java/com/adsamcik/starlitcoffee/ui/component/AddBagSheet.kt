@@ -76,6 +76,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.adsamcik.starlitcoffee.R
 import androidx.compose.ui.Alignment
@@ -104,6 +105,9 @@ import com.adsamcik.starlitcoffee.data.model.CoffeeRoastLevel
 import com.adsamcik.starlitcoffee.data.model.CoffeeVariety
 import com.adsamcik.starlitcoffee.data.model.DecafProcess
 import com.adsamcik.starlitcoffee.data.network.QrCoffeeMetadata
+import com.adsamcik.starlitcoffee.ui.util.bagDecafProcessDisplay
+import com.adsamcik.starlitcoffee.ui.util.displayNameRes
+import com.adsamcik.starlitcoffee.ui.util.shortLabelRes
 import com.adsamcik.starlitcoffee.util.BagFieldEvidence
 import com.adsamcik.starlitcoffee.util.BagPhotoReviewHint
 import com.adsamcik.starlitcoffee.util.BagPhotoReviewUris
@@ -243,42 +247,50 @@ fun AddBagSheet(
     val editBagMetadata = remember(bagToEdit, locale) {
         bagToEdit?.let { bag -> CoffeeMetadataNormalizer.resolveBagMetadata(bag, locale) }
     }
-    // History suggestions from existing bags (already sorted newest-first by DAO)
+    // History is newest first. The suggestion menu limits the displayed matches.
     val recentNames = remember(existingBags) {
-        existingBags.map { it.name }.distinct().take(10)
+        existingBags.map { it.name }.distinct()
     }
     val recentRoasters = remember(existingBags) {
-        existingBags.mapNotNull { it.roaster }.distinct().take(10)
+        existingBags.mapNotNull { it.roaster }.distinct()
     }
     val recentOrigins = remember(localizedExistingMetadata) {
-        localizedExistingMetadata.values.mapNotNull { it.origin }.distinct().take(10)
+        localizedExistingMetadata.values.mapNotNull { it.origin }.distinct()
     }
     val recentRegions = remember(localizedExistingMetadata) {
-        localizedExistingMetadata.values.mapNotNull { it.region }.distinct().take(10)
+        localizedExistingMetadata.values.mapNotNull { it.region }.distinct()
+    }
+    val recentRegionsByOrigin = remember(localizedExistingMetadata, vocabulary, locale) {
+        localizedExistingMetadata.values.mapNotNull { metadata ->
+            val origin = metadata.origin ?: return@mapNotNull null
+            val region = metadata.region ?: return@mapNotNull null
+            val canonicalOrigin = CoffeeInputSuggestionEngine.resolveCanonicalOrigin(origin, vocabulary.origins, locale)
+            CoffeeMetadataNormalizer.normalizeSearch(canonicalOrigin ?: origin) to region
+        }.groupBy({ it.first }, { it.second })
     }
     val recentFarms = remember(existingBags) {
-        existingBags.mapNotNull { it.farm }.distinct().take(10)
+        existingBags.mapNotNull { it.farm }.distinct()
     }
     val recentAltitudes = remember(existingBags) {
-        existingBags.mapNotNull { it.altitude }.distinct().take(10)
+        existingBags.mapNotNull { it.altitude }.distinct()
     }
     val recentVarieties = remember(localizedExistingMetadata) {
         localizedExistingMetadata.values.mapNotNull { it.variety }
             .flatMap { it.split(",").map { part -> part.trim() } }
-            .filter { it.isNotBlank() }.distinct().take(10)
+            .filter { it.isNotBlank() }.distinct()
     }
     val recentProcesses = remember(localizedExistingMetadata) {
-        localizedExistingMetadata.values.mapNotNull { it.processType }.distinct().take(10)
+        localizedExistingMetadata.values.mapNotNull { it.processType }.distinct()
     }
     val recentRoastLevels = remember(localizedExistingMetadata) {
         localizedExistingMetadata.values.mapNotNull { it.roastLevel }
             .flatMap { it.split(",").map { part -> part.trim() } }
-            .filter { it.isNotBlank() }.distinct().take(10)
+            .filter { it.isNotBlank() }.distinct()
     }
     val recentTastingNotes = remember(localizedExistingMetadata) {
         localizedExistingMetadata.values.mapNotNull { it.tastingNotes }
             .flatMap { it.split(",").map { part -> part.trim() } }
-            .filter { it.isNotBlank() }.distinct().take(12)
+            .filter { it.isNotBlank() }.distinct()
     }
     val nameSuggestions = remember(recentNames) {
         CoffeeInputSuggestionEngine.merge(recentNames, emptyList())
@@ -362,6 +374,25 @@ fun AddBagSheet(
             libraryValues = vocabulary.tastingNotes.map { it.toInputSuggestion() },
         )
     }
+    val weightSuggestions = remember(existingBags) { bagWeightSuggestions(existingBags) }
+    val resources = LocalResources.current
+    val namedDecafProcesses = remember(resources, locale) {
+        DecafProcess.entries.filterNot { it == DecafProcess.UNKNOWN }.associateBy {
+            resources.getString(it.displayNameRes())
+        }
+    }
+    val decafProcessSuggestions = remember(existingBags, namedDecafProcesses, resources) {
+        CoffeeInputSuggestionEngine.merge(
+            recentValues = existingBags.filter { it.decafStatus == true }
+                .mapNotNull { resources.bagDecafProcessDisplay(it.decafProcess) }.distinct(),
+            libraryValues = namedDecafProcesses.map { (label, process) ->
+                CoffeeInputSuggestion(
+                    value = label,
+                    aliases = listOf(process.displayName, resources.getString(process.shortLabelRes())),
+                )
+            },
+        )
+    }
 
     val isEditMode = bagToEdit != null
     val correctionScope = rememberCoroutineScope()
@@ -373,6 +404,7 @@ fun AddBagSheet(
         bagToEdit,
         editBagMetadata,
         initialFormOverride,
+        locale,
     ) {
         initialFormOverride ?: BagFormSnapshot(
             name = bagToEdit?.name ?: ocrPrefill?.name ?: initialName ?: "",
@@ -386,7 +418,7 @@ fun AddBagSheet(
             processType = editBagMetadata?.processType ?: ocrPrefill?.processType ?: "",
             tastingNotes = editBagMetadata?.tastingNotes ?: ocrPrefill?.tastingNotes ?: "",
             barcode = bagToEdit?.barcode ?: initialBarcode.orEmpty(),
-            weight = bagToEdit?.weightG?.let { "%.0f".format(it) } ?: ocrPrefill?.weight ?: "",
+            weight = bagToEdit?.weightG?.let { bagWeightInputText(it, locale) } ?: ocrPrefill?.weight ?: "",
             notes = bagToEdit?.notes ?: "",
             isDecaf = if (bagToEdit != null) bagToEdit.decafStatus else ocrPrefill?.isDecaf,
             decafProcess = bagToEdit?.decafProcess,
@@ -446,7 +478,7 @@ fun AddBagSheet(
     val regionSuggestions = remember(
         originCountry,
         recentRegions,
-        localizedExistingMetadata,
+        recentRegionsByOrigin,
         vocabulary,
         locale,
     ) {
@@ -455,19 +487,11 @@ fun AddBagSheet(
             vocabularyOrigins = vocabulary.origins,
             locale = locale,
         )
-        val recentForOrigin = if (canonicalOrigin == null) {
+        val recentForOrigin = if (originCountry.isBlank()) {
             recentRegions
         } else {
-            localizedExistingMetadata
-                .filter { (bag, _) ->
-                    CoffeeInputSuggestionEngine.resolveCanonicalOrigin(
-                        input = bag.origin.orEmpty(),
-                        vocabularyOrigins = vocabulary.origins,
-                        locale = locale,
-                    )?.equals(canonicalOrigin, ignoreCase = true) == true
-                }
-                .mapNotNull { (_, metadata) -> metadata.region }
-                .distinct()
+            val originKey = CoffeeMetadataNormalizer.normalizeSearch(canonicalOrigin ?: originCountry)
+            recentRegionsByOrigin[originKey].orEmpty()
         }
         val knownRegions = if (canonicalOrigin == null) {
             CoffeeRegion.Known.entries.toList()
@@ -565,6 +589,7 @@ fun AddBagSheet(
         barcode = merged.barcode
         weight = merged.weight
         isDecaf = merged.isDecaf
+        decafProcess = merged.decafProcess
         roastDateMillis = merged.roastDateMillis
         expiryDateMillis = merged.expiryDateMillis
         previousEnrichmentForm = initialForm
@@ -633,13 +658,18 @@ fun AddBagSheet(
         LabelFormField("barcode", R.string.label_barcode_ean, { barcode }),
         LabelFormField("notes", R.string.label_notes, { notes }),
     )
-    val optionalChecks = optionalFields.count { needsCheck(it.key, it.value) } +
+    val showDecafProcess = isDecaf == true
+    val decafProcessValue = resources.bagDecafProcessDisplay(decafProcess).orEmpty()
+    val decafProcessNeedsCheck = showDecafProcess && needsCheck("decafProcess", decafProcessValue)
+    val optionalChecks = optionalFields.count { needsCheck(it.key, it.value) } + (if (decafProcessNeedsCheck) 1 else 0) +
         listOf("expiryDate", "isDecaf").count { key ->
             needsCheck(key, if (key == "expiryDate") expiryDateMillis?.let(DateParser::format).orEmpty()
                 else isDecaf?.toString().orEmpty())
         }
     val visibleKeys = listOf("photos") + fields.map { it.key } + listOf("weight", "roastDate", "more") +
-        (if (showMoreDetails) optionalFields.map { it.key } + listOf("expiryDate", "isDecaf", "sourceNotes") else emptyList())
+        (if (showMoreDetails) {
+            optionalFields.map { it.key } + listOfNotNull("expiryDate", "isDecaf", "decafProcess".takeIf { showDecafProcess }, "sourceNotes")
+        } else emptyList())
     val keyboardFieldKeys = fields.map { it.key } + "weight"
     val fieldFocus = remember(keyboardFieldKeys) { keyboardFieldKeys.associateWith { FocusRequester() } }
 
@@ -787,10 +817,11 @@ fun AddBagSheet(
                                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                listOf(250, 500, 1000).forEach { preset ->
-                                    FilterChip(weightValidation.valueGrams == preset.toFloat(),
-                                        { changeField("weight", preset.toString()) }, enabled = !isSaving,
-                                        label = { Text("$preset $grams") })
+                                weightSuggestions.forEach { preset ->
+                                    val input = bagWeightInputText(preset, locale)
+                                    FilterChip(weightValidation.valueGrams == preset,
+                                        { changeField("weight", input) }, enabled = !isSaving,
+                                        label = { Text("$input $grams") })
                                 }
                             }
                         }
@@ -841,21 +872,35 @@ fun AddBagSheet(
                                 evidence = fieldEvidence["isDecaf"], capturedPhotoUris = capturedPhotoUris,
                                 suggestion = pendingSuggestions["isDecaf"], onAcceptSuggestion = { accept("isDecaf") },
                                 onKeepMine = { changeField("isDecaf", isDecaf?.toString()) },
-                                shape = labelReviewGroupShape(last = true),
+                                shape = labelReviewGroupShape(last = !showDecafProcess),
                                 needsReview = needsCheck("isDecaf", isDecaf?.toString().orEmpty())) {
                                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                                     Text(stringResource(R.string.label_decaf_coffee), style = MaterialTheme.typography.labelLarge)
                                     CoffeeCaffeineChoices(isDecaf, enabled = !isSaving, tagPrefix = "label-review-decaf") {
                                         changeField("isDecaf", it?.toString())
                                     }
-                                    if (isDecaf == true) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        DecafProcess.entries.forEach { process ->
-                                            FilterChip(decafProcess == process.name || decafProcess == null && process == DecafProcess.UNKNOWN,
-                                                { changeField("decafProcess", process.name.takeUnless { process == DecafProcess.UNKNOWN }) },
-                                                enabled = !isSaving, label = { Text(process.shortLabel) })
-                                        }
-                                    }
                                 }
+                            }
+                        }
+                        if (showDecafProcess) item(key = "decafProcess") {
+                            val label = stringResource(R.string.label_decaf_process)
+                            LabelReviewField(
+                                fieldName = "decafProcess", label = label, value = decafProcessValue,
+                                expanded = "decafProcess" in expandedFields,
+                                onExpandedChange = { expand("decafProcess", it) }, enabled = !isSaving,
+                                evidence = fieldEvidence["decafProcess"], capturedPhotoUris = capturedPhotoUris,
+                                suggestion = pendingSuggestions["decafProcess"], onAcceptSuggestion = { accept("decafProcess") },
+                                onKeepMine = { changeField("decafProcess", decafProcess) },
+                                shape = labelReviewGroupShape(last = true), needsReview = decafProcessNeedsCheck,
+                            ) {
+                                SuggestingTextField(
+                                    readFormValue = { resources.bagDecafProcessDisplay(decafProcess).orEmpty() },
+                                    onValueChange = { value ->
+                                        changeField("decafProcess", namedDecafProcesses[value]?.name ?: DecafProcess.customStorageValue(value))
+                                    },
+                                    label = label, suggestions = decafProcessSuggestions, enabled = !isSaving,
+                                    onFocusChanged = { reportFocus("decafProcess", it) },
+                                )
                             }
                         }
                         item(key = "sourceNotes") {

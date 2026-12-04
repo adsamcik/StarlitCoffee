@@ -56,6 +56,7 @@ import com.adsamcik.starlitcoffee.data.model.CoffeeBagStatus
 import com.adsamcik.starlitcoffee.data.model.FlavorDescriptor
 import com.adsamcik.starlitcoffee.data.model.TasteFeedback
 import com.adsamcik.starlitcoffee.ui.util.displayNameRes
+import com.adsamcik.starlitcoffee.ui.util.bagDecafProcessDisplay
 import com.adsamcik.starlitcoffee.ui.util.localizedBrewMethodLabel
 import com.adsamcik.starlitcoffee.util.CoffeeBagInsights
 import com.adsamcik.starlitcoffee.util.CoffeeMetadataNormalizer
@@ -419,6 +420,9 @@ fun BagDetailSheet(
                         null -> R.string.decaf_short_unknown
                     }
                     DetailRow(stringResource(R.string.label_coffee_type), stringResource(typeLabel))
+                    if (bag.decafStatus == true) {
+                        DetailRowIfPresent(R.string.label_decaf_process, resources.bagDecafProcessDisplay(bag.decafProcess))
+                    }
                     // Weight section with progress bar, estimated doses, and adjust button
                     if (bag.weightG != null) {
                         val remaining = bag.weightG

@@ -21,4 +21,5 @@
     <string name="msg_review_qr_approval">从此网站获取咖啡详情？</string>
     <string name="label_review_reading">识别结果</string>
     <string name="action_review_choose_date">选择日期</string>
+    <string name="label_decaf_process">脱咖啡因方法</string>
 </resources>

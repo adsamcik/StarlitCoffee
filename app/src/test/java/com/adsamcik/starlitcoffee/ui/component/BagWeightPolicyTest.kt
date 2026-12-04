@@ -1,5 +1,6 @@
 package com.adsamcik.starlitcoffee.ui.component
 
+import java.util.Locale
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,6 +9,29 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BagWeightPolicyTest {
+    @Test
+    fun `weight suggestions use original pack sizes and skip legacy remaining weights`() {
+        val bags = listOf(
+            CoffeeBagEntity(name = "Open", status = "OPEN", weightG = 80f),
+            CoffeeBagEntity(name = "Used", status = "FINISHED", weightG = 0f, initialWeightG = 125f),
+            CoffeeBagEntity(name = "Duplicate", weightG = 90f, initialWeightG = 125f),
+            CoffeeBagEntity(name = "Sealed legacy pack", weightG = 340f),
+        )
+
+        assertEquals(listOf(125f, 250f, 340f), bagWeightSuggestions(bags))
+        assertEquals(listOf(250f, 500f, 1000f), bagWeightSuggestions(emptyList()))
+    }
+
+    @Test
+    fun `custom weights round-trip through the localized editor without rounding`() {
+        val text = bagWeightInputText(226.75f, Locale.forLanguageTag("cs"))
+
+        assertEquals("226,75", text)
+        assertEquals(BagWeightValidation(226.75f, isValid = true), validateBagWeightInput(text))
+        val fallback = bagWeightInputText(226.75f, Locale.forLanguageTag("ar"))
+        assertEquals(BagWeightValidation(226.75f, isValid = true), validateBagWeightInput(fallback))
+    }
+
 
     @Test
     fun `clearing existing weight persists null for current and initial weight`() {

@@ -5,6 +5,19 @@ import org.junit.Test
 
 class BagReviewEnrichmentTest {
     @Test
+    fun `late enrichment fills an untouched decaf method and preserves a custom method`() {
+        val initial = BagFormSnapshot(name = "Coffee", isDecaf = true)
+        val incoming = initial.copy(decafProcess = "SWISS_WATER")
+        val custom = initial.copy(decafProcess = "Cold-water steep")
+
+        assertEquals("SWISS_WATER", mergeBagFormEnrichment(initial, initial, incoming).decafProcess)
+        assertEquals(
+            "Cold-water steep",
+            mergeBagFormEnrichment(custom, initial, incoming, setOf("decafProcess")).decafProcess,
+        )
+    }
+
+    @Test
     fun `explicitly leaving an already blank field empty protects it from late recognition`() {
         val initial = BagFormSnapshot(name = "Coffee")
         val incoming = initial.copy(originCountry = "Brazil", roaster = "Roaster")

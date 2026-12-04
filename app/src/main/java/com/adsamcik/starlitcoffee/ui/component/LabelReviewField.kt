@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.adsamcik.starlitcoffee.R
+import com.adsamcik.starlitcoffee.ui.util.bagDecafProcessDisplay
 import com.adsamcik.starlitcoffee.util.BagFieldConfidence
 import com.adsamcik.starlitcoffee.util.BagFieldEvidence
 import com.adsamcik.starlitcoffee.util.DateParser
@@ -187,6 +189,8 @@ private fun labelReviewReadingText(fieldName: String, rawValue: String): String 
         "false" -> stringResource(R.string.label_review_not_decaf)
         else -> rawValue
     }
+    "decafProcess" -> LocalResources.current.bagDecafProcessDisplay(rawValue)
+        ?: stringResource(R.string.label_review_not_set)
     "roastDate", "expiryDate" -> (rawValue.trim().toLongOrNull() ?: DateParser.parse(rawValue))
         ?.let(DateParser::format) ?: rawValue
     else -> rawValue

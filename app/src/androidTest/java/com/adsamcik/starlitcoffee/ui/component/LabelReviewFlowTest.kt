@@ -39,9 +39,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.adsamcik.starlitcoffee.R
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
+import com.adsamcik.starlitcoffee.data.model.DecafProcess
 import com.adsamcik.starlitcoffee.data.network.QrCoffeeMetadata
 import com.adsamcik.starlitcoffee.data.work.BagDraftReviewLocation
 import com.adsamcik.starlitcoffee.ui.theme.StarlitCoffeeTheme
+import com.adsamcik.starlitcoffee.ui.util.displayNameRes
 import com.adsamcik.starlitcoffee.util.BagFieldConfidence
 import com.adsamcik.starlitcoffee.util.BagFieldEvidence
 import com.adsamcik.starlitcoffee.util.BagFieldSourceType
@@ -127,6 +129,69 @@ class LabelReviewFlowTest {
         capture("label-review-populated-dark")
         rule.runOnIdle { harness.dynamicColor.value = true }
         capture("label-review-populated-dynamic-dark")
+    }
+
+    @Test
+    fun olderHistoryAndPackSizesAreOfferedWithoutRestrictingCustomText() {
+        val harness = ReviewHarness(BagFormSnapshot(name = "Coffee"))
+        harness.existingBags = (1..11).map { CoffeeBagEntity(name = "Coffee $it", roaster = "Recent $it") } +
+            CoffeeBagEntity(
+                name = "Older coffee", roaster = "Northstar Roasters", origin = "North Bluff",
+                region = "Cairn Valley", weightG = 60f, initialWeightG = 125f,
+            )
+        show(harness)
+        editor("roaster").performTextReplacement("Northstar")
+        rule.onNodeWithText("Northstar Roasters").performClick()
+        editor("origin").performTextReplacement("North Bluff")
+        editor("region").performClick()
+        rule.onNodeWithText("Cairn Valley").performClick()
+        editor("region").performTextReplacement("Cairn Ridge")
+        val preset = "125 ${label(R.string.unit_grams)}"
+        scrollTo(hasText(preset))
+        rule.onNodeWithText(preset).performClick().assertIsSelected()
+        save()
+        rule.runOnIdle {
+            assertEquals(SavedValues("Coffee", "Northstar Roasters", "North Bluff", "Cairn Ridge", 125f), harness.saved.single())
+        }
+        editor("weight").performTextReplacement("130,5")
+        save()
+        rule.runOnIdle { assertEquals(130.5f, harness.saved.last().weight) }
+    }
+
+    @Test
+    fun decafMethodCanUseAReadingAHistoryValueOrCustomText() {
+        val harness = ReviewHarness(BagFormSnapshot(name = "Coffee", isDecaf = true))
+        val known = DecafProcess.SWISS_WATER
+        val historical = "Cold-water steep"
+        harness.suggestions.value = mapOf("decafProcess" to known.name)
+        harness.existingBags = listOf(CoffeeBagEntity(name = "Earlier coffee", isDecaf = true, decafProcess = historical))
+        show(harness)
+        val more = context.getString(R.string.format_review_more_details, 1)
+        scrollTo(hasText(more))
+        rule.onNodeWithText(more).performClick()
+        openSource("decafProcess")
+        scrollTo(hasText(label(R.string.action_review_use_reading)))
+        rule.onNodeWithText(label(R.string.action_review_use_reading)).performClick()
+        editor("decafProcess").assertTextContains(label(known.displayNameRes()))
+        save()
+        rule.runOnIdle { assertEquals(known.name, harness.saved.last().decafProcess) }
+
+        editor("decafProcess").performTextReplacement("Cold-water")
+        rule.onNodeWithText(historical).assertIsDisplayed()
+        capture("label-review-decaf-history")
+        rule.onNodeWithText(historical).performClick()
+        save()
+        rule.runOnIdle { assertEquals(historical, harness.saved.last().decafProcess) }
+
+        val custom = "UNKNOWN"
+        editor("decafProcess").performTextReplacement(custom)
+        editor("decafProcess").assertTextContains(custom)
+        save()
+        rule.runOnIdle {
+            val stored = harness.saved.last().decafProcess
+            assertNull(DecafProcess.fromStorageKey(stored))
+            assertEquals(custom, DecafProcess.customText(stored))
+        }
     }
 
     @Test
@@ -464,8 +529,8 @@ class LabelReviewFlowTest {
                         initialReviewLocation = harness.location.value,
                         onReviewLocationChange = { harness.location.value = it },
                         preserveDraftOnDismiss = true,
-                        onSave = { name, roaster, origin, region, _, _, _, _, weight, _, _, _, _, isDecaf, _, roastDate, _ ->
-                            harness.saved += SavedValues(name, roaster, origin, region, weight, roastDate, isDecaf)
+                        onSave = { name, roaster, origin, region, _, _, _, _, weight, _, _, _, _, isDecaf, decafProcess, roastDate, _ ->
+                            harness.saved += SavedValues(name, roaster, origin, region, weight, roastDate, isDecaf, decafProcess)
                             harness.saveError.value = if (harness.failFirstSave && harness.saved.size == 1)
                                 R.string.msg_review_save_failed else null
                         },
@@ -580,6 +645,7 @@ class LabelReviewFlowTest {
         val weight: Float?,
         val roastDate: Long? = null,
         val isDecaf: Boolean? = null,
+        val decafProcess: String? = null,
     )
 
     private class ReviewHarness(initial: BagFormSnapshot, dark: Boolean = false) {

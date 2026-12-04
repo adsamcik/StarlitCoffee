@@ -21,4 +21,5 @@
     <string name="msg_review_qr_approval">Preluați detaliile cafelei de pe acest site?</string>
     <string name="label_review_reading">Valoare citită</string>
     <string name="action_review_choose_date">Alege data</string>
+    <string name="label_decaf_process">Metodă de decofeinizare</string>
 </resources>

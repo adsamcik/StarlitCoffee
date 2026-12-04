@@ -1,5 +1,6 @@
 package com.adsamcik.starlitcoffee.ui.util
 
+import android.content.res.Resources
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.adsamcik.starlitcoffee.R
@@ -194,6 +195,13 @@ fun DecafProcess.displayNameRes(): Int = when (this) {
     DecafProcess.MC_DIRECT -> R.string.decaf_mc_direct
     DecafProcess.EA_DIRECT -> R.string.decaf_ea_direct
 }
+
+internal fun Resources.bagDecafProcessDisplay(value: String?): String? =
+    when (val process = DecafProcess.fromStorageKey(value)) {
+        null -> DecafProcess.customText(value)
+        DecafProcess.UNKNOWN -> null
+        else -> getString(process.displayNameRes())
+    }
 
 @StringRes
 fun DecafProcess.shortLabelRes(): Int = when (this) {

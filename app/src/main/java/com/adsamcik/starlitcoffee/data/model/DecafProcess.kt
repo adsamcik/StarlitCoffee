@@ -19,7 +19,22 @@ enum class DecafProcess(val displayName: String, val shortLabel: String) {
     EA_DIRECT("Ethyl Acetate (direct solvent)", "EA (solvent)");
 
     companion object {
+        private const val CustomPrefix = "custom:"
+
         fun fromStorageKey(key: String?): DecafProcess? =
-            key?.let { runCatching { valueOf(it) }.getOrNull() }
+            entries.firstOrNull { it.name == key }
+
+        fun customStorageValue(text: String): String? = text.takeIf(String::isNotBlank)?.let {
+            if (needsCustomEscape(it)) CustomPrefix + it else it
+        }
+
+        fun customText(stored: String?): String? = stored?.takeIf(String::isNotBlank)?.let {
+            val unescaped = it.removePrefix(CustomPrefix)
+            if (unescaped != it && needsCustomEscape(unescaped)) unescaped else it
+        }
+
+        // Existing enum keys and ordinary saved text keep their storage format.
+        private fun needsCustomEscape(text: String): Boolean =
+            text.startsWith(CustomPrefix) || fromStorageKey(text) != null
     }
 }
