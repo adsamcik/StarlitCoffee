@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffees">Cafés</string>
+    <string name="msg_coffees_subtitle">Tus cafés, valoraciones y notas</string>
+    <string name="action_add_coffee_bag">Añadir una bolsa manualmente</string>
+    <string name="action_add_coffee_feedback">Añadir valoración o notas</string>
+    <string name="action_edit_coffee_feedback">Editar valoración y notas</string>
+    <string name="screen_edit_coffee">Editar café</string>
+    <string name="msg_no_coffees">Aún no hay cafés</string>
+    <string name="msg_could_not_load_coffees">No se pudieron cargar los cafés</string>
+    <string name="msg_coffee_record_missing">Este registro de café ya no está disponible.</string>
+    <string name="dialog_delete_coffee_feedback">¿Eliminar la valoración y las notas?</string>
+    <string name="dialog_delete_coffee_record">¿Eliminar el café?</string>
+    <string name="msg_delete_coffee_record">Esta acción no se puede deshacer.</string>
+    <string name="action_link_saved_coffee_bag">Vincular con una bolsa guardada</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffees">Kaffees</string>
+    <string name="msg_coffees_subtitle">Deine Kaffees, Bewertungen und Notizen</string>
+    <string name="action_add_coffee_bag">Packung manuell hinzufügen</string>
+    <string name="action_add_coffee_feedback">Bewertung oder Notizen hinzufügen</string>
+    <string name="action_edit_coffee_feedback">Bewertung und Notizen bearbeiten</string>
+    <string name="screen_edit_coffee">Kaffee bearbeiten</string>
+    <string name="msg_no_coffees">Noch keine Kaffees</string>
+    <string name="msg_could_not_load_coffees">Kaffees konnten nicht geladen werden</string>
+    <string name="msg_coffee_record_missing">Dieser Kaffee-Eintrag ist nicht mehr verfügbar.</string>
+    <string name="dialog_delete_coffee_feedback">Bewertung und Notizen löschen?</string>
+    <string name="dialog_delete_coffee_record">Kaffee löschen?</string>
+    <string name="msg_delete_coffee_record">Dies lässt sich nicht rückgängig machen.</string>
+    <string name="action_link_saved_coffee_bag">Mit gespeicherter Packung verknüpfen</string>
+</resources>

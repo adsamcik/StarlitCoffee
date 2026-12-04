@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffees">Kahvit</string>
+    <string name="msg_coffees_subtitle">Kahvisi, arvosanasi ja muistiinpanosi</string>
+    <string name="action_add_coffee_bag">Lisää pussi käsin</string>
+    <string name="action_add_coffee_feedback">Lisää arvosana tai muistiinpanoja</string>
+    <string name="action_edit_coffee_feedback">Muokkaa arvosanaa ja muistiinpanoja</string>
+    <string name="screen_edit_coffee">Muokkaa kahvia</string>
+    <string name="msg_no_coffees">Ei vielä kahveja</string>
+    <string name="msg_could_not_load_coffees">Kahveja ei voitu ladata</string>
+    <string name="msg_coffee_record_missing">Tämä kahvimerkintä ei ole enää saatavilla.</string>
+    <string name="dialog_delete_coffee_feedback">Poistetaanko arvosana ja muistiinpanot?</string>
+    <string name="dialog_delete_coffee_record">Poistetaanko kahvi?</string>
+    <string name="msg_delete_coffee_record">Tätä ei voi kumota.</string>
+    <string name="action_link_saved_coffee_bag">Yhdistä tallennettuun pussiin</string>
+</resources>

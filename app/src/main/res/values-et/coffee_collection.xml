@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffees">Kohvid</string>
+    <string name="msg_coffees_subtitle">Sinu kohvid, hinnangud ja märkmed</string>
+    <string name="action_add_coffee_bag">Lisa pakk käsitsi</string>
+    <string name="action_add_coffee_feedback">Lisa hinnang või märkmed</string>
+    <string name="action_edit_coffee_feedback">Muuda hinnangut ja märkmeid</string>
+    <string name="screen_edit_coffee">Muuda kohvi</string>
+    <string name="msg_no_coffees">Kohve veel pole</string>
+    <string name="msg_could_not_load_coffees">Kohve ei õnnestunud laadida</string>
+    <string name="msg_coffee_record_missing">See kohvikirje pole enam saadaval.</string>
+    <string name="dialog_delete_coffee_feedback">Kas kustutada hinnang ja märkmed?</string>
+    <string name="dialog_delete_coffee_record">Kas kustutada kohv?</string>
+    <string name="msg_delete_coffee_record">Seda ei saa tagasi võtta.</string>
+    <string name="action_link_saved_coffee_bag">Seo salvestatud pakiga</string>
+</resources>

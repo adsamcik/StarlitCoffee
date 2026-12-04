@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffees">Kaffe</string>
+    <string name="msg_coffees_subtitle">Dina kaffesorter, betyg och anteckningar</string>
+    <string name="action_add_coffee_bag">Lägg till en påse manuellt</string>
+    <string name="action_add_coffee_feedback">Lägg till betyg eller anteckningar</string>
+    <string name="action_edit_coffee_feedback">Redigera betyg och anteckningar</string>
+    <string name="screen_edit_coffee">Redigera kaffe</string>
+    <string name="msg_no_coffees">Inget kaffe ännu</string>
+    <string name="msg_could_not_load_coffees">Kunde inte läsa in dina kaffen</string>
+    <string name="msg_coffee_record_missing">Den här kaffeposten finns inte längre.</string>
+    <string name="dialog_delete_coffee_feedback">Ta bort betyg och anteckningar?</string>
+    <string name="dialog_delete_coffee_record">Ta bort kaffet?</string>
+    <string name="msg_delete_coffee_record">Det går inte att ångra.</string>
+    <string name="action_link_saved_coffee_bag">Koppla till sparad påse</string>
+</resources>

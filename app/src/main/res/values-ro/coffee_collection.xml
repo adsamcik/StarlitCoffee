@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffees">Cafele</string>
+    <string name="msg_coffees_subtitle">Cafelele, evaluările și notițele tale</string>
+    <string name="action_add_coffee_bag">Adaugă manual o pungă</string>
+    <string name="action_add_coffee_feedback">Adaugă o evaluare sau notițe</string>
+    <string name="action_edit_coffee_feedback">Editează evaluarea și notițele</string>
+    <string name="screen_edit_coffee">Editează cafeaua</string>
+    <string name="msg_no_coffees">Nicio cafea încă</string>
+    <string name="msg_could_not_load_coffees">Cafelele nu au putut fi încărcate</string>
+    <string name="msg_coffee_record_missing">Această înregistrare nu mai este disponibilă.</string>
+    <string name="dialog_delete_coffee_feedback">Ștergi evaluarea și notițele?</string>
+    <string name="dialog_delete_coffee_record">Ștergi cafeaua?</string>
+    <string name="msg_delete_coffee_record">Această acțiune nu poate fi anulată.</string>
+    <string name="action_link_saved_coffee_bag">Asociază cu o pungă salvată</string>
+</resources>

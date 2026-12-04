@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material3.CardDefaults
@@ -41,7 +40,6 @@ fun MoreScreen(
     onNavigateToLearning: () -> Unit,
     onNavigateToRecipes: () -> Unit,
     onNavigateToBags: () -> Unit,
-    onNavigateToTastings: () -> Unit,
     onNavigateToSettings: () -> Unit,
 ) {
     Scaffold { innerPadding ->
@@ -82,15 +80,9 @@ fun MoreScreen(
                 )
                 MoreItem(
                     icon = Icons.Filled.ShoppingBag,
-                    title = stringResource(R.string.label_your_beans),
-                    subtitle = stringResource(R.string.msg_beans_subtitle),
+                    title = stringResource(R.string.screen_coffees),
+                    subtitle = stringResource(R.string.msg_coffees_subtitle),
                     onClick = onNavigateToBags,
-                )
-                MoreItem(
-                    icon = Icons.Filled.Star,
-                    title = stringResource(R.string.screen_coffee_tastings),
-                    subtitle = stringResource(R.string.msg_coffee_tastings_subtitle),
-                    onClick = onNavigateToTastings,
                 )
                 MoreItem(
                     icon = Icons.Filled.Settings,

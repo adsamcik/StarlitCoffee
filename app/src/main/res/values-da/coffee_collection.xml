@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffees">Kaffer</string>
+    <string name="msg_coffees_subtitle">Dine kaffer, bedømmelser og noter</string>
+    <string name="action_add_coffee_bag">Tilføj en pose manuelt</string>
+    <string name="action_add_coffee_feedback">Tilføj bedømmelse eller noter</string>
+    <string name="action_edit_coffee_feedback">Rediger bedømmelse og noter</string>
+    <string name="screen_edit_coffee">Rediger kaffe</string>
+    <string name="msg_no_coffees">Ingen kaffer endnu</string>
+    <string name="msg_could_not_load_coffees">Kunne ikke indlæse kaffer</string>
+    <string name="msg_coffee_record_missing">Denne kaffepost er ikke længere tilgængelig.</string>
+    <string name="dialog_delete_coffee_feedback">Slet bedømmelse og noter?</string>
+    <string name="dialog_delete_coffee_record">Slet kaffe?</string>
+    <string name="msg_delete_coffee_record">Du kan ikke fortryde dette.</string>
+    <string name="action_link_saved_coffee_bag">Knyt til gemt pose</string>
+</resources>

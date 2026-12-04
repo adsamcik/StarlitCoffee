@@ -135,7 +135,7 @@ fun CoffeeBagSelector(
                 )
                 if (bags.isEmpty()) {
                     Text(
-                        text = stringResource(R.string.msg_no_active_bags),
+                        text = stringResource(R.string.msg_no_active_bags_yet),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 24.dp),

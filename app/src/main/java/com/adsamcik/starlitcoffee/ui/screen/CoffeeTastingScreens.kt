@@ -4,222 +4,176 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adsamcik.starlitcoffee.R
+import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
+import com.adsamcik.starlitcoffee.data.db.entity.CoffeeIdentityEntity
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeTastingEntity
 import com.adsamcik.starlitcoffee.data.model.BrewRating
 import com.adsamcik.starlitcoffee.data.repository.CoffeeTastingRepository
-import com.adsamcik.starlitcoffee.ui.component.BrewRatingBadge
 import com.adsamcik.starlitcoffee.ui.component.BrewRatingRow
 import com.adsamcik.starlitcoffee.ui.component.DestructiveActionDialog
 import com.adsamcik.starlitcoffee.ui.component.ScreenTopBar
+import com.adsamcik.starlitcoffee.ui.component.SuggestingTextField
+import com.adsamcik.starlitcoffee.util.CoffeeInputSuggestionEngine
+import com.adsamcik.starlitcoffee.viewmodel.BrewViewModel
 import com.adsamcik.starlitcoffee.viewmodel.CoffeeTastingEditorViewModel
 import com.adsamcik.starlitcoffee.viewmodel.TastingEditError
 import com.adsamcik.starlitcoffee.viewmodel.TastingEditorState
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
-import java.text.DateFormat
-import java.util.Date
 
-private val TastingContentWidth = 600.dp
-
-@Composable
-internal fun CoffeeTastingsScreen(
-    repository: CoffeeTastingRepository,
-    onAdd: () -> Unit,
-    onEdit: (String) -> Unit,
-    onBack: () -> Unit,
-) {
-    var attempt by remember { mutableIntStateOf(0) }
-    val result by remember(repository, attempt) {
-        repository.tastings
-            .map { Result.success(it) }
-            .catch { emit(Result.failure(it)) }
-    }.collectAsStateWithLifecycle(initialValue = null)
-    val entries = result?.getOrNull()
-    Column(Modifier.fillMaxSize()) {
-        ScreenTopBar(title = stringResource(R.string.screen_coffee_tastings), onBack = onBack)
-        Box(
-            Modifier.weight(1f).fillMaxWidth(),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            when {
-                result == null -> TastingProgress()
-                entries == null -> TastingLoadError(onRetry = { attempt++ })
-                entries.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(R.string.msg_no_coffee_tastings),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(24.dp),
-                    )
-                }
-                else -> TastingList(entries, onEdit)
-            }
-        }
-        Button(
-            onClick = onAdd,
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .widthIn(max = TastingContentWidth)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = null)
-            Text(stringResource(R.string.action_log_coffee_tasting), Modifier.padding(start = 8.dp))
-        }
-    }
-}
-
-@Composable
-private fun TastingList(entries: List<CoffeeTastingEntity>, onEdit: (String) -> Unit) {
-    val locale = LocalLocale.current.platformLocale
-    val dateFormat = remember(locale) { DateFormat.getDateInstance(DateFormat.MEDIUM, locale) }
-    LazyColumn(
-        modifier = Modifier.widthIn(max = TastingContentWidth).fillMaxWidth(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(entries, key = { it.id }) { entry ->
-            Card(
-                onClick = { onEdit(entry.id) },
-                modifier = Modifier.fillMaxWidth().animateItem(),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(entry.coffeeName, style = MaterialTheme.typography.titleMedium)
-                    entry.roaster?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = dateFormat.format(Date(entry.loggedAt)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f),
-                        )
-                        BrewRatingBadge(entry.rating, showLabel = true)
-                    }
-                    entry.notes?.let {
-                        Text(
-                            text = it,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
+private val CoffeeEditorContentWidth = 600.dp
 
 @Composable
 internal fun CoffeeTastingEditorScreen(
     viewModel: CoffeeTastingEditorViewModel,
+    repository: CoffeeTastingRepository,
+    brewViewModel: BrewViewModel,
     isNew: Boolean,
+    bagId: Long? = null,
     isCurrent: Boolean,
     onBack: () -> Unit,
     onFinished: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val isBagFeedback = bagId != null
     val ready = state as? TastingEditorState.Ready
     val working = ready?.isWorking == true || state == TastingEditorState.Finished
     BackHandler(enabled = isCurrent && working) {}
     LaunchedEffect(state, isCurrent) {
         if (state == TastingEditorState.Finished && isCurrent) onFinished()
     }
-
+    val creating = ready?.isNew ?: isNew
     Column(Modifier.fillMaxSize().imePadding()) {
         ScreenTopBar(
             title = stringResource(
-                if (ready?.isNew ?: isNew) R.string.action_log_coffee_tasting else R.string.screen_edit_coffee_tasting,
+                when {
+                    isBagFeedback && creating -> R.string.action_add_coffee_feedback
+                    isBagFeedback -> R.string.action_edit_coffee_feedback
+                    creating -> R.string.action_add_coffee
+                    else -> R.string.screen_edit_coffee
+                },
             ),
             onBack = onBack,
             backEnabled = !working,
         )
         when (val current = state) {
-            TastingEditorState.Loading, TastingEditorState.Finished -> TastingProgress()
-            TastingEditorState.Missing -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.msg_coffee_tasting_missing), modifier = Modifier.padding(24.dp))
+            TastingEditorState.Loading, TastingEditorState.Finished -> {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
             }
-            TastingEditorState.LoadFailed -> TastingLoadError(onRetry = viewModel::load)
-            is TastingEditorState.Ready -> TastingEditorForm(
-                state = current,
-                onSave = viewModel::save,
-                onDelete = viewModel::delete,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
+            TastingEditorState.Missing -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.msg_coffee_record_missing), modifier = Modifier.padding(24.dp))
+            }
+            TastingEditorState.LoadFailed -> CoffeeCollectionLoadError(onRetry = viewModel::load)
+            is TastingEditorState.Ready -> {
+                val bags by brewViewModel.coffeeBags.collectAsStateWithLifecycle()
+                val identities by brewViewModel.coffeeIdentities.collectAsStateWithLifecycle()
+                val records by remember(repository) {
+                    repository.tastings.catch { emit(emptyList()) }
+                }.collectAsStateWithLifecycle(initialValue = emptyList())
+                val feedbackBag = bags.firstOrNull { it.id == bagId }
+                val feedbackIdentity = identities.firstOrNull { it.id == feedbackBag?.coffeeId }
+                val feedbackHeader = when {
+                    feedbackIdentity != null -> feedbackIdentity.name to feedbackIdentity.roaster
+                    feedbackBag != null -> feedbackBag.name to feedbackBag.roaster
+                    else -> current.initial.coffeeName to current.initial.roaster
+                }
+                CoffeeEditorForm(
+                    state = current,
+                    bags = bags,
+                    identities = identities,
+                    records = records,
+                    feedbackHeader = feedbackHeader.takeIf { isBagFeedback },
+                    isCurrent = isCurrent,
+                    onSave = viewModel::save,
+                    onDelete = viewModel::delete,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun TastingEditorForm(
+private fun CoffeeEditorForm(
     state: TastingEditorState.Ready,
-    onSave: (String, String, BrewRating?, String) -> Unit,
+    bags: List<CoffeeBagEntity>,
+    identities: List<CoffeeIdentityEntity>,
+    records: List<CoffeeTastingEntity>,
+    feedbackHeader: Pair<String, String?>?,
+    isCurrent: Boolean,
+    onSave: (String, String, BrewRating?, String, Long?) -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val initial = state.initial
+    val isBagFeedback = feedbackHeader != null
     var name by rememberSaveable(initial.id) { mutableStateOf(initial.coffeeName) }
     var roaster by rememberSaveable(initial.id) { mutableStateOf(initial.roaster.orEmpty()) }
     var rating by rememberSaveable(initial.id) { mutableStateOf(BrewRating.fromStoredValue(initial.rating)) }
     var notes by rememberSaveable(initial.id) { mutableStateOf(initial.notes.orEmpty()) }
+    var linkedCoffeeId by rememberSaveable(initial.id) { mutableStateOf<Long?>(null) }
     var confirmDelete by rememberSaveable(initial.id) { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    val nameFocus = remember { FocusRequester() }
     val enabled = !state.isWorking
+    val canSave = enabled && name.isNotBlank() &&
+        (!isBagFeedback || !state.isNew || rating != null || notes.isNotBlank())
+
+    var focusedNewName by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(isCurrent) {
+        if (isCurrent && !isBagFeedback && state.isNew && name.isEmpty() && !focusedNewName) {
+            focusedNewName = true
+            nameFocus.requestFocus()
+        }
+    }
 
     if (confirmDelete) {
         DestructiveActionDialog(
-            titleRes = R.string.dialog_delete_coffee_tasting,
-            messageRes = R.string.msg_delete_coffee_tasting,
+            titleRes = if (isBagFeedback) R.string.dialog_delete_coffee_feedback else R.string.dialog_delete_coffee_record,
+            messageRes = R.string.msg_delete_coffee_record,
             confirmLabelRes = R.string.action_delete,
             onConfirm = {
                 confirmDelete = false
@@ -230,30 +184,75 @@ private fun TastingEditorForm(
     }
 
     Column(
-        modifier = modifier.widthIn(max = TastingContentWidth).fillMaxSize().padding(horizontal = 16.dp),
+        modifier = modifier.widthIn(max = CoffeeEditorContentWidth).fillMaxSize().padding(horizontal = 16.dp),
     ) {
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(R.string.label_name_required)) },
-                enabled = enabled,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = roaster,
-                onValueChange = { roaster = it },
-                label = { Text(stringResource(R.string.label_roaster)) },
-                enabled = enabled,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            if (feedbackHeader != null) {
+                Text(feedbackHeader.first, style = MaterialTheme.typography.titleLarge)
+                feedbackHeader.second?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            } else {
+                val nameSuggestions = remember(bags, records) {
+                    CoffeeInputSuggestionEngine.merge(
+                        bags.map { it.name } + records.map { it.coffeeName },
+                        emptyList(),
+                    )
+                }
+                val roasterSuggestions = remember(bags, records) {
+                    CoffeeInputSuggestionEngine.merge(
+                        bags.mapNotNull { it.roaster } + records.mapNotNull { it.roaster },
+                        emptyList(),
+                    )
+                }
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Column {
+                        SuggestingTextField(
+                            readFormValue = { name },
+                            onValueChange = {
+                                name = it
+                                linkedCoffeeId = null
+                            },
+                            label = stringResource(R.string.label_name_required),
+                            suggestions = nameSuggestions,
+                            modifier = Modifier.focusRequester(nameFocus),
+                            enabled = enabled,
+                            suggestOnEmpty = false,
+                            onNext = { focusManager.moveFocus(FocusDirection.Next) },
+                        )
+                        SuggestingTextField(
+                            readFormValue = { roaster },
+                            onValueChange = {
+                                roaster = it
+                                linkedCoffeeId = null
+                            },
+                            label = stringResource(R.string.label_roaster),
+                            suggestions = roasterSuggestions,
+                            enabled = enabled,
+                            onNext = { focusManager.moveFocus(FocusDirection.Next) },
+                        )
+                    }
+                }
+                if (!state.isNew && linkedCoffeeId == null && roaster.isBlank()) {
+                    val matchingBags = remember(bags, identities, name) {
+                        val bagIdentityIds = bags.mapNotNull { it.coffeeId }.toSet()
+                        identities
+                            .filter { it.id in bagIdentityIds && it.name.equals(name.trim(), ignoreCase = true) }
+                            .groupBy { it.roaster.orEmpty().trim().lowercase() }
+                            .values.mapNotNull { it.singleOrNull() }
+                    }
+                    if (matchingBags.isNotEmpty()) {
+                        LinkSavedCoffee(matchingBags, enabled) { coffee ->
+                            focusManager.clearFocus()
+                            keyboard?.hide()
+                            name = coffee.name
+                            roaster = coffee.roaster.orEmpty()
+                            linkedCoffeeId = coffee.id
+                        }
+                    }
+                }
+            }
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -261,8 +260,10 @@ private fun TastingEditorForm(
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = { rating = null }, enabled = enabled && rating != null) {
-                        Text(stringResource(R.string.action_clear))
+                    if (rating != null) {
+                        TextButton(onClick = { rating = null }, enabled = enabled) {
+                            Text(stringResource(R.string.action_clear))
+                        }
                     }
                 }
                 BrewRatingRow(rating, { rating = it }, Modifier.fillMaxWidth(), enabled = enabled)
@@ -302,10 +303,11 @@ private fun TastingEditorForm(
         }
         Button(
             onClick = {
+                focusManager.clearFocus()
                 keyboard?.hide()
-                onSave(name, roaster, rating, notes)
+                onSave(name, roaster, rating, notes, linkedCoffeeId)
             },
-            enabled = enabled && name.isNotBlank(),
+            enabled = canSave,
             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
         ) {
             Text(stringResource(R.string.action_save_simple))
@@ -314,24 +316,53 @@ private fun TastingEditorForm(
 }
 
 @Composable
-private fun TastingProgress() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
+private fun LinkSavedCoffee(
+    coffees: List<CoffeeIdentityEntity>,
+    enabled: Boolean,
+    onSelect: (CoffeeIdentityEntity) -> Unit,
+) {
+    val onlyCoffee = coffees.singleOrNull()
+    if (onlyCoffee != null) {
+        TextButton(onClick = { onSelect(onlyCoffee) }, enabled = enabled) {
+            Column {
+                Text(stringResource(R.string.action_link_saved_coffee_bag))
+                onlyCoffee.roaster?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            }
+        }
+        return
+    }
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { expanded = true }, enabled = enabled) {
+            Text(stringResource(R.string.action_link_saved_coffee_bag))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            for (coffee in coffees) {
+                DropdownMenuItem(
+                    text = { Text(coffee.roaster ?: coffee.name) },
+                    onClick = {
+                        expanded = false
+                        onSelect(coffee)
+                    },
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun TastingLoadError(onRetry: () -> Unit) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(stringResource(R.string.msg_could_not_load_coffee_tastings))
-            FilledTonalButton(onClick = onRetry) {
-                Text(stringResource(R.string.action_retry_brewing_set))
-            }
+internal fun CoffeeCollectionLoadError(onRetry: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.msg_could_not_load_coffees),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        FilledTonalButton(onClick = onRetry) {
+            Text(stringResource(R.string.action_retry_brewing_set))
         }
     }
 }

@@ -30,14 +30,37 @@ class MigrationTest {
      * drift (a forgotten column/index) that would crash on app upgrade.
      */
     @Test
-    fun migrateAll10To23_matchesExportedSchema() {
+    fun migrateAll10To24_matchesExportedSchema() {
         helper.createDatabase(MIGRATION_TEST_DB, 10).close()
         helper.runMigrationsAndValidate(
             MIGRATION_TEST_DB,
-            23,
+            24,
             true,
             *AppDatabase.ALL_MIGRATIONS,
         ).close()
+    }
+
+    @Test
+    fun upgradingTheCollectionPreservesNameOnlyAndRatedCoffeeRecords() {
+        val name = "starlit-coffee-collection-v23"
+        helper.createDatabase(name, 23).use { db ->
+            db.execSQL("INSERT INTO coffee_tastings VALUES ('name-only','Limu',NULL,NULL,NULL,100)")
+            db.execSQL("INSERT INTO coffee_tastings VALUES ('rated','Karatu','Roastery',4,'Peach',200)")
+        }
+        helper.runMigrationsAndValidate(name, 24, true, AppDatabase.MIGRATION_23_24).use { db ->
+            db.query("SELECT coffeeName,roaster,rating,notes,coffeeId FROM coffee_tastings ORDER BY loggedAt").use {
+                assertTrue(it.moveToNext())
+                assertEquals("Limu", it.getString(0))
+                assertTrue((1..4).all(it::isNull))
+                assertTrue(it.moveToNext())
+                assertEquals("Karatu", it.getString(0))
+                assertEquals("Roastery", it.getString(1))
+                assertEquals(4, it.getInt(2))
+                assertEquals("Peach", it.getString(3))
+                assertTrue(it.isNull(4))
+                assertEquals(2, it.count)
+            }
+        }
     }
 
     @Test

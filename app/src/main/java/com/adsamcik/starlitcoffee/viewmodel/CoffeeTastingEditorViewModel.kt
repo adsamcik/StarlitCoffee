@@ -31,6 +31,7 @@ internal class CoffeeTastingEditorViewModel(
     private val repository: CoffeeTastingRepository,
     private val id: String,
     private val isNew: Boolean,
+    private val requiresSourceBag: Boolean = false,
     private val loadSourceBag: suspend () -> CoffeeBagEntity?,
 ) : ViewModel() {
     private val _state = MutableStateFlow<TastingEditorState>(TastingEditorState.Loading)
@@ -49,6 +50,10 @@ internal class CoffeeTastingEditorViewModel(
                     saved != null -> TastingEditorState.Ready(saved, isNew = false)
                     isNew -> {
                         val bag = loadSourceBag()
+                        if (requiresSourceBag && bag == null) {
+                            _state.value = TastingEditorState.Missing
+                            return@launch
+                        }
                         TastingEditorState.Ready(
                             initial = CoffeeTastingEntity(
                                 id = id,
@@ -57,6 +62,7 @@ internal class CoffeeTastingEditorViewModel(
                                 rating = null,
                                 notes = null,
                                 loggedAt = 0L,
+                                coffeeId = bag?.coffeeId,
                             ),
                             isNew = true,
                         )
@@ -71,16 +77,21 @@ internal class CoffeeTastingEditorViewModel(
         }
     }
 
-    fun save(coffeeName: String, roaster: String, rating: BrewRating?, notes: String) {
+    fun save(coffeeName: String, roaster: String, rating: BrewRating?, notes: String, linkedCoffeeId: Long?) {
         if (coffeeName.isBlank()) return
         edit(TastingEditError.SAVE) { ready ->
+            val name = coffeeName.trim()
+            val savedRoaster = roaster.trim().takeIf(String::isNotEmpty)
             repository.save(
                 tasting = ready.initial.copy(
-                    coffeeName = coffeeName.trim(),
-                    roaster = roaster.trim().takeIf(String::isNotEmpty),
+                    coffeeName = name,
+                    roaster = savedRoaster,
                     rating = rating?.storedValue,
                     notes = notes.trim().takeIf(String::isNotEmpty),
                     loggedAt = if (ready.isNew) System.currentTimeMillis() else ready.initial.loggedAt,
+                    coffeeId = linkedCoffeeId ?: ready.initial.coffeeId.takeIf {
+                        name == ready.initial.coffeeName && savedRoaster == ready.initial.roaster
+                    },
                 ),
                 isNew = ready.isNew,
             )

@@ -2,30 +2,28 @@ package com.adsamcik.starlitcoffee.ui.screen
 
 import android.content.res.Resources
 import android.widget.Toast
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -37,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,16 +46,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adsamcik.starlitcoffee.R
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
 import com.adsamcik.starlitcoffee.data.inventory.CoffeeUsageRejection
+import com.adsamcik.starlitcoffee.data.repository.CoffeeTastingRepository
 import com.adsamcik.starlitcoffee.data.repository.CoffeeUsageLogResult
 import com.adsamcik.starlitcoffee.navigation.ScanDraftTransfer
 import com.adsamcik.starlitcoffee.data.work.isAddNewBagReview
@@ -66,13 +66,17 @@ import com.adsamcik.starlitcoffee.ui.component.AddBagSheet
 import com.adsamcik.starlitcoffee.ui.component.BagDraftCard
 import com.adsamcik.starlitcoffee.ui.component.BagCard
 import com.adsamcik.starlitcoffee.ui.component.BagDetailSheet
+import com.adsamcik.starlitcoffee.ui.component.CoffeeRecordCard
+import com.adsamcik.starlitcoffee.ui.component.CoffeeRecordFeedback
 import com.adsamcik.starlitcoffee.ui.component.averageLoggedCoffeeAmount
 import com.adsamcik.starlitcoffee.ui.component.DecafFilter
+import com.adsamcik.starlitcoffee.ui.component.DecafFilterChipRow
 import com.adsamcik.starlitcoffee.ui.component.DestructiveActionDialog
 import com.adsamcik.starlitcoffee.ui.component.EmptyStateBox
 import com.adsamcik.starlitcoffee.ui.component.ScannedBagSaveResult
 import com.adsamcik.starlitcoffee.ui.component.ScreenTopBar
 import com.adsamcik.starlitcoffee.ui.component.normalizedForCounts
+import com.adsamcik.starlitcoffee.ui.component.inventoryBagStatusLabel
 import com.adsamcik.starlitcoffee.ui.component.persistScannedBag
 import com.adsamcik.starlitcoffee.ui.component.rememberMindlayerInstalled
 import com.adsamcik.starlitcoffee.ui.component.shouldApplyBagResultToDraft
@@ -88,10 +92,13 @@ import com.adsamcik.starlitcoffee.util.ScanPhotoStorage
 import com.adsamcik.starlitcoffee.util.ScanFieldSupport
 import com.adsamcik.starlitcoffee.viewmodel.BrewViewModel
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.HashMap
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import dev.tracebox.Tracebox
@@ -130,8 +137,11 @@ private val bagPhotoRectSaver: Saver<BagPhotoRect?, ArrayList<Float>> = Saver(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BagInventoryScreen(
+internal fun BagInventoryScreen(
     brewViewModel: BrewViewModel,
+    coffeeRepository: CoffeeTastingRepository,
+    onAddCoffee: () -> Unit,
+    onEditCoffee: (String, Long?) -> Unit,
     onNavigateToScan: () -> Unit,
     onNavigateToBrewWithBag: (Long) -> Unit,
     onLogTasting: (Long) -> Unit,
@@ -148,7 +158,14 @@ fun BagInventoryScreen(
     onScanDraftTransferResultConsumed: () -> Unit = {},
 ){
     val bags by brewViewModel.coffeeBags.collectAsStateWithLifecycle()
+    val identities by brewViewModel.coffeeIdentities.collectAsStateWithLifecycle()
     val inventoryLoaded by brewViewModel.isCoffeeBagInventoryLoaded.collectAsStateWithLifecycle()
+    var retryRecords by remember { mutableIntStateOf(0) }
+    val recordResult by remember(coffeeRepository, retryRecords) {
+        coffeeRepository.tastings
+            .map { Result.success(it) }
+            .catch { emit(Result.failure(it)) }
+    }.collectAsStateWithLifecycle(initialValue = null)
     val allBrewLogs by brewViewModel.brewLogs.collectAsStateWithLifecycle()
     val allCoffeeUsageEntries by brewViewModel.coffeeUsageEntries.collectAsStateWithLifecycle()
     val flavorTags by brewViewModel.flavorTags.collectAsStateWithLifecycle()
@@ -174,30 +191,31 @@ fun BagInventoryScreen(
     val topRecommendedId = rankedBags
         .firstOrNull { it.bag.status == "OPEN" }
         ?.bag?.id
-
-    var decafFilter by remember { mutableStateOf(DecafFilter.ALL) }
-    val decafCounts = remember(activeBags) {
-        mapOf(
-            DecafFilter.ALL to activeBags.size,
-            DecafFilter.REGULAR to activeBags.count { it.decafStatus == false },
-            DecafFilter.DECAF to activeBags.count { it.decafStatus == true },
+    val coffeeEntries = remember(rankedBags, archivedBags, recordResult, identities) {
+        buildCoffeeCollection(
+            rankedBags.map { it.bag } + archivedBags,
+            recordResult?.getOrNull().orEmpty(),
+            identities,
         )
+    }
+    var decafFilter by rememberSaveable { mutableStateOf(DecafFilter.ALL) }
+    val decafCounts = remember(coffeeEntries) {
+        DecafFilter.entries.associateWith { filter -> coffeeEntries.count { it.matches(filter) } }
     }
     val effectiveDecafFilter = normalizeInventoryDecafFilter(
         selected = decafFilter,
         regularCount = decafCounts[DecafFilter.REGULAR] ?: 0,
         decafCount = decafCounts[DecafFilter.DECAF] ?: 0,
-        hasActiveBags = activeBags.isNotEmpty(),
+        hasActiveBags = coffeeEntries.isNotEmpty(),
     )
-    val filteredRankedBags = remember(rankedBags, effectiveDecafFilter) {
-        rankedBags.filter { effectiveDecafFilter.matches(it.bag.decafStatus) }
+    val visibleCoffees = remember(coffeeEntries, effectiveDecafFilter) {
+        coffeeEntries.filter { it.matches(effectiveDecafFilter) }
     }
     LaunchedEffect(effectiveDecafFilter) {
         if (decafFilter != effectiveDecafFilter) decafFilter = effectiveDecafFilter
     }
 
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
-    var archiveExpanded by rememberSaveable { mutableStateOf(false) }
     var selectedBagId by rememberSaveable { mutableStateOf<Long?>(null) }
     val selectedBag = remember(selectedBagId, bags) {
         selectedInventoryBag(bags, selectedBagId)
@@ -226,7 +244,7 @@ fun BagInventoryScreen(
     var isUpdatingBag by remember { mutableStateOf(false) }
     var isDeletingBag by remember { mutableStateOf(false) }
     var showRetakeDialog by remember { mutableStateOf(false) }
-    var fabExpanded by remember { mutableStateOf(false) }
+    var addMenuExpanded by remember { mutableStateOf(false) }
     var bagDraftSessionId by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
     var saveErrorResId by rememberSaveable(bagDraftSessionId) { mutableStateOf<Int?>(null) }
     var editSaveErrorResId by rememberSaveable(editBagId) { mutableStateOf<Int?>(null) }
@@ -264,7 +282,7 @@ fun BagInventoryScreen(
     }
 
     fun openManualBagEntry() {
-        fabExpanded = false
+        addMenuExpanded = false
         bagDraftSessionId = UUID.randomUUID().toString()
         detectedBarcode = null
         detectedQrUrl = null
@@ -280,7 +298,6 @@ fun BagInventoryScreen(
     }
 
     fun openScan() {
-        fabExpanded = false
         bagDraftSessionId = UUID.randomUUID().toString()
         onNavigateToScan()
     }
@@ -474,218 +491,108 @@ fun BagInventoryScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                AnimatedVisibility(
-                    visible = fabExpanded,
-                    enter = fadeIn() + scaleIn(),
-                    exit = fadeOut() + scaleOut(),
-                ) {
-                    val windowWidth = LocalWindowInfo.current.containerSize.width
-                    val actionMaxWidth = (with(LocalDensity.current) { windowWidth.toDp() } - 32.dp).coerceAtLeast(0.dp)
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        // Extended FAB labels are decorative in semantics; their icons name the actions.
-                        ExtendedFloatingActionButton(
-                            onClick = ::openScan,
-                            icon = { Icon(Icons.Filled.CameraAlt, contentDescription = stringResource(R.string.action_scan_coffee)) },
-                            text = {
-                                Text(
-                                    text = stringResource(R.string.action_scan_coffee),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    modifier = Modifier.padding(vertical = 8.dp),
-                                )
-                            },
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.widthIn(max = actionMaxWidth).testTag("fab_scan_coffee"),
-                        )
-                        ExtendedFloatingActionButton(
-                            onClick = ::openManualBagEntry,
-                            icon = { Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.action_add_bag_manual)) },
-                            text = {
-                                Text(
-                                    text = stringResource(R.string.action_add_bag_manual),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    modifier = Modifier.padding(vertical = 8.dp),
-                                )
-                            },
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.widthIn(max = actionMaxWidth).testTag("fab_add_manual"),
-                        )
-                    }
-                }
-                ExtendedFloatingActionButton(
-                    onClick = { fabExpanded = !fabExpanded },
-                    icon = {
-                        Icon(
-                            imageVector = if (fabExpanded) Icons.Filled.Close else Icons.Filled.Add,
-                            contentDescription = stringResource(
-                                if (fabExpanded) R.string.action_close else R.string.action_add_coffee,
-                            ),
-                        )
-                    },
-                    text = {
-                        Text(
-                            stringResource(
-                                if (fabExpanded) R.string.action_close else R.string.action_add_coffee,
-                            ),
-                        )
-                    },
-                    modifier = Modifier.testTag("add_bag_fab"),
-                )
-            }
+            val label = stringResource(R.string.action_add_coffee)
+            ExtendedFloatingActionButton(
+                onClick = onAddCoffee,
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text(label) },
+                modifier = Modifier.semantics { contentDescription = label },
+            )
         },
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            ScreenTopBar(title = stringResource(R.string.label_your_beans), onBack = onBack)
+        Column(Modifier.fillMaxSize().padding(innerPadding)) {
+            ScreenTopBar(title = stringResource(R.string.screen_coffees), onBack = onBack) {
+                IconButton(onClick = ::openScan, modifier = Modifier.testTag("scan_coffee")) {
+                    Icon(Icons.Filled.CameraAlt, contentDescription = stringResource(R.string.action_scan_coffee))
+                }
+                Box {
+                    IconButton(onClick = { addMenuExpanded = true }) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.screen_more_title))
+                    }
+                    DropdownMenu(expanded = addMenuExpanded, onDismissRequest = { addMenuExpanded = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_add_coffee_bag)) },
+                            onClick = ::openManualBagEntry,
+                            modifier = Modifier.testTag("add_coffee_bag"),
+                        )
+                    }
+                }
+            }
 
-            if (bags.isEmpty() && activeDrafts.isEmpty()) {
-                EmptyStateBox(
+            val noEntries = coffeeEntries.isEmpty() && activeDrafts.isEmpty()
+            when {
+                noEntries && (!inventoryLoaded || recordResult == null) -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+                noEntries && recordResult?.isSuccess == true -> EmptyStateBox(
                     icon = Icons.Filled.ShoppingBag,
-                    message = stringResource(R.string.msg_no_beans_yet),
-                    subtitle = stringResource(R.string.msg_scan_first_coffee_hint),
+                    message = stringResource(R.string.msg_no_coffees),
                     modifier = Modifier.fillMaxSize(),
-                    action = {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Button(
-                                onClick = ::openScan,
-                                modifier = Modifier.testTag("empty_scan_bag"),
-                            ) {
-                                Icon(
-                                    Icons.Filled.CameraAlt,
-                                    contentDescription = null,
-                                    modifier = Modifier.padding(end = 8.dp),
-                                )
-                                Text(stringResource(R.string.action_scan_coffee))
-                            }
-                            TextButton(onClick = ::openManualBagEntry) {
-                                Text(stringResource(R.string.action_add_bag_manual))
-                            }
-                        }
-                    },
                 )
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    top = 16.dp,
-                    bottom = 88.dp,
-                ),
-            ) {
-                items(activeDrafts, key = { "bag_draft_${it.sessionId}" }) { draft ->
-                    BagDraftCard(
-                        draft = draft,
-                        onOpen = { onOpenDraft(draft.sessionId) },
-                        onDiscard = { pendingDiscardDraftSessionId = draft.sessionId },
-                    )
-                }
-                item {
-                    Column(
-                        modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        val openCount = bags.count { it.status == "OPEN" }
-                        val subtitle = if (openCount > 0) {
-                            stringResource(R.string.format_inventory_open_bags, openCount)
-                        } else {
-                            stringResource(R.string.msg_beans_subtitle)
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = 88.dp),
+                ) {
+                    if (recordResult?.isFailure == true) {
+                        item(key = "coffee_load_error") {
+                            CoffeeCollectionLoadError(onRetry = { retryRecords++ })
                         }
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    }
+                    items(activeDrafts, key = { "bag_draft_${it.sessionId}" }) { draft ->
+                        BagDraftCard(
+                            draft = draft,
+                            onOpen = { onOpenDraft(draft.sessionId) },
+                            onDiscard = { pendingDiscardDraftSessionId = draft.sessionId },
                         )
                     }
-                }
-                if (decafCounts[DecafFilter.DECAF]!! > 0 &&
-                    decafCounts[DecafFilter.REGULAR]!! > 0) {
-                    item {
-                        com.adsamcik.starlitcoffee.ui.component.DecafFilterChipRow(
-                            selected = effectiveDecafFilter,
-                            counts = decafCounts,
-                            onSelected = { decafFilter = it },
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-                        )
-                    }
-                }
-                items(
-                    items = filteredRankedBags.map { it.bag },
-                    key = { it.id },
-                ) { bag ->
-                    val brewsRemaining = if (bag.weightG != null && bag.weightG > 0f) {
-                        val avgDose = averageLoggedCoffeeAmount(
-                            brewLogs = allBrewLogs.filter { it.coffeeBagId == bag.id },
-                            coffeeUsageEntries = allCoffeeUsageEntries.filter {
-                                it.coffeeBagId == bag.id
-                            },
-                        )
-                        (bag.weightG / avgDose).toInt()
-                    } else null
-
-                    BagCard(
-                        bag = bag,
-                        dateFormat = dateFormat,
-                        onTap = { selectedBagId = bag.id },
-                        modifier = Modifier.animateItem(),
-                        isRecommended = bag.id == topRecommendedId,
-                        brewsRemaining = brewsRemaining,
-                    )
-                }
-                if (filteredRankedBags.isEmpty() && archivedBags.isNotEmpty()) {
-                    item(key = "no_active_bags") {
-                        Text(
-                            text = stringResource(R.string.msg_no_active_bags_yet),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
-                        )
-                    }
-                }
-                if (archivedBags.isNotEmpty()) {
-                    item(key = "bag_archive_toggle") {
-                        TextButton(
-                            onClick = { archiveExpanded = !archiveExpanded },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("bag_archive_toggle"),
-                        ) {
-                            Text(
-                                stringResource(
-                                    R.string.format_bag_archive_count,
-                                    archivedBags.size,
-                                ),
+                    if (effectiveDecafFilter != DecafFilter.ALL ||
+                        (decafCounts.getValue(DecafFilter.DECAF) > 0 && decafCounts.getValue(DecafFilter.REGULAR) > 0)
+                    ) {
+                        item(key = "decaf_filter") {
+                            DecafFilterChipRow(
+                                selected = effectiveDecafFilter,
+                                counts = decafCounts,
+                                onSelected = { decafFilter = it },
+                                modifier = Modifier.padding(horizontal = 4.dp),
                             )
                         }
                     }
-                    if (archiveExpanded) {
-                        items(
-                            items = archivedBags,
-                            key = { "archived_bag_${it.id}" },
-                        ) { bag ->
+                    items(visibleCoffees, key = { it.key }) { coffee ->
+                        val bag = coffee.packs.firstOrNull { effectiveDecafFilter.matches(it.decafStatus) }
+                        if (bag == null) {
+                            val record = coffee.records.single()
+                            CoffeeRecordCard(
+                                record = record,
+                                onClick = { onEditCoffee(record.id, null) },
+                                modifier = Modifier.animateItem(),
+                            )
+                        } else {
+                            val brewsRemaining = bag.weightG?.takeIf { it > 0f }?.let { weight ->
+                                val averageDose = averageLoggedCoffeeAmount(
+                                    brewLogs = allBrewLogs.filter { it.coffeeBagId == bag.id },
+                                    coffeeUsageEntries = allCoffeeUsageEntries.filter { it.coffeeBagId == bag.id },
+                                )
+                                (weight / averageDose).toInt()
+                            }
                             BagCard(
                                 bag = bag,
                                 dateFormat = dateFormat,
                                 onTap = { selectedBagId = bag.id },
                                 modifier = Modifier.animateItem(),
+                                isRecommended = bag.id == topRecommendedId,
+                                brewsRemaining = brewsRemaining,
+                                coffeeFeedback = coffee.records.firstOrNull {
+                                    it.rating != null || it.notes != null
+                                },
+                                coffeeIdentity = coffee.identity,
                             )
                         }
                     }
                 }
             }
-        }
         }
     }
 
@@ -920,6 +827,7 @@ fun BagInventoryScreen(
 
     // Bag detail bottom sheet
     selectedBag?.let { bag ->
+        val coffee = coffeeEntries.firstOrNull { entry -> entry.packs.any { it.id == bag.id } }
         val bagBrewLogs = allBrewLogs.filter { it.coffeeBagId == bag.id }
         val bagCoffeeUsageEntries = allCoffeeUsageEntries.filter { it.coffeeBagId == bag.id }
         val bagFlavorTags by brewViewModel.getFlavorTagsForBag(bag.id).collectAsStateWithLifecycle(
@@ -927,7 +835,21 @@ fun BagInventoryScreen(
         )
         BagDetailSheet(
             bag = bag,
-            onLogTasting = { onLogTasting(bag.id) },
+            coffeeName = coffee?.identity?.name ?: bag.name,
+            coffeeRoaster = if (coffee?.identity == null) bag.roaster else coffee.identity.roaster,
+            coffeeDetails = {
+                if (coffee != null) {
+                    CoffeeDetails(
+                        coffee = coffee,
+                        bag = bag,
+                        dateFormat = dateFormat,
+                        enabled = !isDeletingBag,
+                        onSelectPack = { selectedBagId = it },
+                        onEditCoffee = { onEditCoffee(it, bag.id) },
+                        onAddFeedback = { onLogTasting(bag.id) },
+                    )
+                }
+            },
             brewLogs = bagBrewLogs,
             coffeeUsageEntries = bagCoffeeUsageEntries,
             flavorTags = bagFlavorTags,
@@ -1029,6 +951,65 @@ fun BagInventoryScreen(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun CoffeeDetails(
+    coffee: CoffeeCollectionEntry,
+    bag: CoffeeBagEntity,
+    dateFormat: SimpleDateFormat,
+    enabled: Boolean,
+    onSelectPack: (Long) -> Unit,
+    onEditCoffee: (String) -> Unit,
+    onAddFeedback: () -> Unit,
+) {
+    if (coffee.packs.size > 1) {
+        var showPacks by remember { mutableStateOf(false) }
+        Box {
+            TextButton(onClick = { showPacks = true }, enabled = enabled) {
+                Text(stringResource(R.string.label_select_coffee_bag))
+            }
+            DropdownMenu(expanded = showPacks, onDismissRequest = { showPacks = false }) {
+                coffee.packs.sortedBy { it.packNumber }.forEach { pack ->
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text(stringResource(R.string.prep_pack_number, pack.packNumber))
+                                Text(inventoryBagStatusLabel(pack.status), style = MaterialTheme.typography.bodySmall)
+                            }
+                        },
+                        onClick = {
+                            showPacks = false
+                            onSelectPack(pack.id)
+                        },
+                        enabled = pack.id != bag.id,
+                    )
+                }
+            }
+        }
+    }
+
+    if (coffee.records.isEmpty()) {
+        TextButton(onClick = onAddFeedback, enabled = enabled) {
+            Text(stringResource(R.string.action_add_coffee_feedback))
+        }
+    } else {
+        for (record in coffee.records) {
+            TextButton(onClick = { onEditCoffee(record.id) }, enabled = enabled) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = if (coffee.records.size == 1) {
+                            stringResource(R.string.action_edit_coffee_feedback)
+                        } else {
+                            dateFormat.format(Date(record.loggedAt))
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    CoffeeRecordFeedback(record)
+                }
+            }
+        }
     }
 }
 

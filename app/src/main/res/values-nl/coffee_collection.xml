@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffees">Koffies</string>
+    <string name="msg_coffees_subtitle">Je koffies, beoordelingen en notities</string>
+    <string name="action_add_coffee_bag">Zak handmatig toevoegen</string>
+    <string name="action_add_coffee_feedback">Beoordeling of notities toevoegen</string>
+    <string name="action_edit_coffee_feedback">Beoordeling en notities bewerken</string>
+    <string name="screen_edit_coffee">Koffie bewerken</string>
+    <string name="msg_no_coffees">Nog geen koffies</string>
+    <string name="msg_could_not_load_coffees">Koffies konden niet worden geladen</string>
+    <string name="msg_coffee_record_missing">Deze koffie is niet meer beschikbaar.</string>
+    <string name="dialog_delete_coffee_feedback">Beoordeling en notities verwijderen?</string>
+    <string name="dialog_delete_coffee_record">Koffie verwijderen?</string>
+    <string name="msg_delete_coffee_record">Je kunt dit niet ongedaan maken.</string>
+    <string name="action_link_saved_coffee_bag">Koppelen aan opgeslagen zak</string>
+</resources>

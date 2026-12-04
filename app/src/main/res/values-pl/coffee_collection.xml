@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffees">Kawy</string>
+    <string name="msg_coffees_subtitle">Twoje kawy, oceny i notatki</string>
+    <string name="action_add_coffee_bag">Dodaj opakowanie ręcznie</string>
+    <string name="action_add_coffee_feedback">Dodaj ocenę lub notatki</string>
+    <string name="action_edit_coffee_feedback">Edytuj ocenę i notatki</string>
+    <string name="screen_edit_coffee">Edytuj kawę</string>
+    <string name="msg_no_coffees">Nie ma jeszcze kaw</string>
+    <string name="msg_could_not_load_coffees">Nie udało się wczytać kaw</string>
+    <string name="msg_coffee_record_missing">Ten wpis o kawie nie jest już dostępny.</string>
+    <string name="dialog_delete_coffee_feedback">Usunąć ocenę i notatki?</string>
+    <string name="dialog_delete_coffee_record">Usunąć kawę?</string>
+    <string name="msg_delete_coffee_record">Tej czynności nie można cofnąć.</string>
+    <string name="action_link_saved_coffee_bag">Połącz z zapisanym opakowaniem</string>
+</resources>

@@ -79,7 +79,7 @@ internal fun BarcodeBrewEntry(
                 TextButton(onClick = {
                     pendingBarcode = null
                     onViewBeans()
-                }) { Text(stringResource(R.string.label_your_beans)) }
+                }) { Text(stringResource(R.string.screen_coffees)) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingBarcode = null }) {

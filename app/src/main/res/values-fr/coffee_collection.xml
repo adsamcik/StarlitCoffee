@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffees">Cafés</string>
+    <string name="msg_coffees_subtitle">Vos cafés, évaluations et notes</string>
+    <string name="action_add_coffee_bag">Ajouter un sachet manuellement</string>
+    <string name="action_add_coffee_feedback">Ajouter une évaluation ou des notes</string>
+    <string name="action_edit_coffee_feedback">Modifier l’évaluation et les notes</string>
+    <string name="screen_edit_coffee">Modifier le café</string>
+    <string name="msg_no_coffees">Aucun café pour le moment</string>
+    <string name="msg_could_not_load_coffees">Impossible de charger les cafés</string>
+    <string name="msg_coffee_record_missing">Cette fiche café n’est plus disponible.</string>
+    <string name="dialog_delete_coffee_feedback">Supprimer l’évaluation et les notes ?</string>
+    <string name="dialog_delete_coffee_record">Supprimer le café ?</string>
+    <string name="msg_delete_coffee_record">Cette action est irréversible.</string>
+    <string name="action_link_saved_coffee_bag">Associer à un sachet enregistré</string>
+</resources>

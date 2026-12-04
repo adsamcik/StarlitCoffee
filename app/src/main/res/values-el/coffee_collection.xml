@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffees">Καφέδες</string>
+    <string name="msg_coffees_subtitle">Οι καφέδες, οι αξιολογήσεις και οι σημειώσεις σας</string>
+    <string name="action_add_coffee_bag">Χειροκίνητη προσθήκη συσκευασίας</string>
+    <string name="action_add_coffee_feedback">Προσθήκη αξιολόγησης ή σημειώσεων</string>
+    <string name="action_edit_coffee_feedback">Επεξεργασία αξιολόγησης και σημειώσεων</string>
+    <string name="screen_edit_coffee">Επεξεργασία καφέ</string>
+    <string name="msg_no_coffees">Δεν υπάρχουν ακόμη καφέδες</string>
+    <string name="msg_could_not_load_coffees">Δεν ήταν δυνατή η φόρτωση των καφέδων</string>
+    <string name="msg_coffee_record_missing">Αυτή η καταχώριση καφέ δεν είναι πλέον διαθέσιμη.</string>
+    <string name="dialog_delete_coffee_feedback">Να διαγραφούν η αξιολόγηση και οι σημειώσεις;</string>
+    <string name="dialog_delete_coffee_record">Να διαγραφεί ο καφές;</string>
+    <string name="msg_delete_coffee_record">Η ενέργεια δεν μπορεί να αναιρεθεί.</string>
+    <string name="action_link_saved_coffee_bag">Σύνδεση με αποθηκευμένη συσκευασία</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffees">Kave</string>
+    <string name="msg_coffees_subtitle">Vaše kave, ocjene i bilješke</string>
+    <string name="action_add_coffee_bag">Ručno dodaj pakiranje</string>
+    <string name="action_add_coffee_feedback">Dodaj ocjenu ili bilješke</string>
+    <string name="action_edit_coffee_feedback">Uredi ocjenu i bilješke</string>
+    <string name="screen_edit_coffee">Uredi kavu</string>
+    <string name="msg_no_coffees">Još nema kava</string>
+    <string name="msg_could_not_load_coffees">Nije moguće učitati kave</string>
+    <string name="msg_coffee_record_missing">Ovaj zapis o kavi više nije dostupan.</string>
+    <string name="dialog_delete_coffee_feedback">Izbrisati ocjenu i bilješke?</string>
+    <string name="dialog_delete_coffee_record">Izbrisati kavu?</string>
+    <string name="msg_delete_coffee_record">Ovu radnju nije moguće poništiti.</string>
+    <string name="action_link_saved_coffee_bag">Poveži sa spremljenim pakiranjem</string>
+</resources>

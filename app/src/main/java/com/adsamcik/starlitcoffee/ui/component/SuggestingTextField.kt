@@ -58,6 +58,7 @@ fun SuggestingTextField(
     onFocusChanged: (Boolean) -> Unit = {},
     isError: Boolean = false,
     textStyle: TextStyle? = null,
+    suggestOnEmpty: Boolean = true,
     onNext: (() -> Unit)? = null,
 ) {
     var hasFocus by remember { mutableStateOf(false) }
@@ -94,8 +95,10 @@ fun SuggestingTextField(
         suggestions,
         maxSuggestions,
         multiValue,
+        suggestOnEmpty,
     ) {
         derivedStateOf {
+            if (!suggestOnEmpty && text.isBlank()) return@derivedStateOf emptyList()
             CoffeeInputSuggestionEngine.rank(
                 input = text,
                 suggestions = suggestions,

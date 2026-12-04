@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffees">Kávy</string>
+    <string name="msg_coffees_subtitle">Vaše kávy, hodnocení a poznámky</string>
+    <string name="action_add_coffee_bag">Přidat balení ručně</string>
+    <string name="action_add_coffee_feedback">Přidat hodnocení nebo poznámky</string>
+    <string name="action_edit_coffee_feedback">Upravit hodnocení a poznámky</string>
+    <string name="screen_edit_coffee">Upravit kávu</string>
+    <string name="msg_no_coffees">Zatím žádné kávy</string>
+    <string name="msg_could_not_load_coffees">Kávy se nepodařilo načíst</string>
+    <string name="msg_coffee_record_missing">Tento záznam o kávě už není dostupný.</string>
+    <string name="dialog_delete_coffee_feedback">Smazat hodnocení a poznámky?</string>
+    <string name="dialog_delete_coffee_record">Smazat kávu?</string>
+    <string name="msg_delete_coffee_record">Tuto akci nelze vrátit.</string>
+    <string name="action_link_saved_coffee_bag">Propojit s uloženým balením</string>
+</resources>

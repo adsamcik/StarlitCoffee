@@ -84,7 +84,9 @@ fun BagDetailSheet(
     onDelete: () -> Unit,
     isDeleting: Boolean = false,
     onEdit: () -> Unit,
-    onLogTasting: () -> Unit,
+    coffeeDetails: @Composable () -> Unit,
+    coffeeName: String = bag.name,
+    coffeeRoaster: String? = bag.roaster,
     onRescan: () -> Unit = {},
     onWeightAdjust: (Long, Float) -> Unit = { _, _ -> },
     onLogCoffeeUsed: ((Long, Float) -> Unit)? = null,
@@ -167,16 +169,16 @@ fun BagDetailSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = bag.name,
+                        text = coffeeName,
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.padding(bottom = 4.dp, top = 16.dp),
                     )
-                    if (bag.roaster != null) {
+                    if (coffeeRoaster != null) {
                         Text(
                             text = stringResource(
                                 R.string.format_inventory_label_value,
                                 stringResource(R.string.label_roaster),
-                                bag.roaster,
+                                coffeeRoaster,
                             ),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -195,10 +197,6 @@ fun BagDetailSheet(
                         contentDescription = stringResource(R.string.action_edit_bag),
                     )
                 }
-            }
-
-            TextButton(onClick = onLogTasting, enabled = !isDeleting) {
-                Text(stringResource(R.string.action_log_coffee_tasting))
             }
 
             // Photo gallery
@@ -232,6 +230,7 @@ fun BagDetailSheet(
                     .fillMaxWidth()
                 .weight(1f),
             ) {
+                item(key = "coffee_details") { coffeeDetails() }
                 // Bag details
                 item {
                     ElevatedCard(

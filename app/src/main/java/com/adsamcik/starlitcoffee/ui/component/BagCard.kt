@@ -36,6 +36,8 @@ import com.adsamcik.starlitcoffee.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
+import com.adsamcik.starlitcoffee.data.db.entity.CoffeeIdentityEntity
+import com.adsamcik.starlitcoffee.data.db.entity.CoffeeTastingEntity
 import com.adsamcik.starlitcoffee.ui.util.PresetIcon
 import com.adsamcik.starlitcoffee.util.CoffeeBagInsights
 import com.adsamcik.starlitcoffee.util.CoffeeMetadataNormalizer
@@ -52,6 +54,8 @@ fun BagCard(
     modifier: Modifier = Modifier,
     isRecommended: Boolean = false,
     brewsRemaining: Int? = null,
+    coffeeFeedback: CoffeeTastingEntity? = null,
+    coffeeIdentity: CoffeeIdentityEntity? = null,
 ) {
     val freshness = remember(bag.roastDate) {
         CoffeeBagInsights.freshnessInsight(bag.roastDate)
@@ -63,7 +67,8 @@ fun BagCard(
         )
     }
     val locale = LocalLocale.current.platformLocale
-    val subtitle = bag.roaster ?: CoffeeMetadataNormalizer.bagDisplayOrigin(bag, locale)
+    val roaster = if (coffeeIdentity == null) bag.roaster else coffeeIdentity.roaster
+    val subtitle = roaster ?: CoffeeMetadataNormalizer.bagDisplayOrigin(bag, locale)
         ?: CoffeeMetadataNormalizer.bagDisplayRegion(bag, locale)
     val supportingText = bag.roastDate?.let { roastDate ->
         stringResource(
@@ -144,7 +149,7 @@ fun BagCard(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = bag.name,
+                        text = coffeeIdentity?.name ?: bag.name,
                         style = MaterialTheme.typography.titleMedium,
                     )
                     subtitle?.let {
@@ -175,6 +180,8 @@ fun BagCard(
                     }
                 }
             }
+
+            coffeeFeedback?.let { CoffeeRecordFeedback(it) }
 
             summary.warningRes?.let { warningRes ->
                 Surface(

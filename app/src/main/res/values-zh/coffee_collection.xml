@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffees">咖啡</string>
+    <string name="msg_coffees_subtitle">你的咖啡、评分和笔记</string>
+    <string name="action_add_coffee_bag">手动添加一袋咖啡</string>
+    <string name="action_add_coffee_feedback">添加评分或笔记</string>
+    <string name="action_edit_coffee_feedback">编辑评分和笔记</string>
+    <string name="screen_edit_coffee">编辑咖啡</string>
+    <string name="msg_no_coffees">还没有咖啡记录</string>
+    <string name="msg_could_not_load_coffees">无法加载咖啡记录</string>
+    <string name="msg_coffee_record_missing">此咖啡记录已不可用。</string>
+    <string name="dialog_delete_coffee_feedback">删除评分和笔记？</string>
+    <string name="dialog_delete_coffee_record">删除咖啡？</string>
+    <string name="msg_delete_coffee_record">此操作无法撤销。</string>
+    <string name="action_link_saved_coffee_bag">关联已保存的咖啡袋</string>
+</resources>

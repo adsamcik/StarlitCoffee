@@ -79,7 +79,6 @@ import com.adsamcik.starlitcoffee.ui.screen.BrewLogScreen
 import com.adsamcik.starlitcoffee.ui.screen.BrewLogDetailScreen
 import com.adsamcik.starlitcoffee.ui.screen.CalculatorBrewScreen
 import com.adsamcik.starlitcoffee.ui.screen.CoffeeTastingEditorScreen
-import com.adsamcik.starlitcoffee.ui.screen.CoffeeTastingsScreen
 import com.adsamcik.starlitcoffee.ui.screen.BrewTimerScreen
 import com.adsamcik.starlitcoffee.ui.screen.BrewSessionScreen
 import com.adsamcik.starlitcoffee.ui.screen.ColdBrewStartSheet
@@ -781,6 +780,13 @@ fun StarlitNavHost() {
                     }
                     BagInventoryScreen(
                         brewViewModel = brewViewModel,
+                        coffeeRepository = tastingRepository,
+                        onAddCoffee = {
+                            navController.navigate(CoffeeTastingEditor(UUID.randomUUID().toString(), isNew = true))
+                        },
+                        onEditCoffee = { id, bagId ->
+                            navController.navigate(CoffeeTastingEditor(id, bagId = bagId))
+                        },
                         onNavigateToScan = { navController.navigate(GuidedScan) },
                         onBack = { navController.popBackStack() },
                         onNavigateToBrewWithBag = { bagId ->
@@ -827,34 +833,38 @@ fun StarlitNavHost() {
                         },
                     )
                 }
-                composable<CoffeeTastings> {
-                    CoffeeTastingsScreen(
-                        repository = tastingRepository,
-                        onAdd = {
-                            navController.navigate(CoffeeTastingEditor(UUID.randomUUID().toString(), isNew = true))
-                        },
-                        onEdit = { id -> navController.navigate(CoffeeTastingEditor(id)) },
-                        onBack = { navController.popBackStack() },
-                    )
+                // Forward a back stack restored from the former Tastings destination.
+                composable<CoffeeTastings> { entry ->
+                    val isCurrent = navBackStackEntry == entry
+                    LaunchedEffect(isCurrent) {
+                        if (isCurrent) {
+                            navController.navigate(BagInventory) {
+                                popUpTo<CoffeeTastings> { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    }
                 }
                 composable<CoffeeTastingEditor> { entry ->
                     val route = entry.toRoute<CoffeeTastingEditor>()
                     val editor: CoffeeTastingEditorViewModel = viewModel(viewModelStoreOwner = entry) {
-                        CoffeeTastingEditorViewModel(tastingRepository, route.tastingId, route.isNew) {
+                        CoffeeTastingEditorViewModel(
+                            tastingRepository, route.tastingId, route.isNew,
+                            requiresSourceBag = route.bagId != null,
+                        ) {
                             route.bagId?.let { database.coffeeBagDao().getByIdOnce(it) }
                         }
                     }
                     CoffeeTastingEditorScreen(
                         viewModel = editor,
+                        repository = tastingRepository,
+                        brewViewModel = brewViewModel,
                         isNew = route.isNew,
+                        bagId = route.bagId,
                         isCurrent = navBackStackEntry == entry,
                         onBack = { navController.popBackStack() },
                         onFinished = {
-                            if (navController.currentBackStackEntry == entry &&
-                                navController.popBackStack() && route.bagId != null
-                            ) {
-                                Toast.makeText(context, R.string.msg_coffee_tasting_saved, Toast.LENGTH_SHORT).show()
-                            }
+                            if (navController.currentBackStackEntry == entry) navController.popBackStack()
                         },
                     )
                 }
@@ -885,7 +895,6 @@ fun StarlitNavHost() {
                         },
                         onNavigateToRecipes = { navController.navigate(SavedRecipes) },
                         onNavigateToBags = { navController.navigate(BagInventory) },
-                        onNavigateToTastings = { navController.navigate(CoffeeTastings) },
                         onNavigateToSettings = { navController.navigate(Settings) },
                     )
                 }

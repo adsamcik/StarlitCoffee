@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffees">Coffees</string>
+    <string name="msg_coffees_subtitle">Your coffees, ratings, and notes</string>
+    <string name="action_add_coffee_bag">Add a bag manually</string>
+    <string name="action_add_coffee_feedback">Add rating or notes</string>
+    <string name="action_edit_coffee_feedback">Edit rating and notes</string>
+    <string name="screen_edit_coffee">Edit coffee</string>
+    <string name="msg_no_coffees">No coffees yet</string>
+    <string name="msg_could_not_load_coffees">Couldn’t load coffees</string>
+    <string name="msg_coffee_record_missing">This coffee entry is no longer available.</string>
+    <string name="dialog_delete_coffee_feedback">Delete rating and notes?</string>
+    <string name="dialog_delete_coffee_record">Delete coffee?</string>
+    <string name="msg_delete_coffee_record">You can’t undo this.</string>
+    <string name="action_link_saved_coffee_bag">Link to saved bag</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffees">Caffè</string>
+    <string name="msg_coffees_subtitle">I tuoi caffè, valutazioni e note</string>
+    <string name="action_add_coffee_bag">Aggiungi una confezione a mano</string>
+    <string name="action_add_coffee_feedback">Aggiungi valutazione o note</string>
+    <string name="action_edit_coffee_feedback">Modifica valutazione e note</string>
+    <string name="screen_edit_coffee">Modifica caffè</string>
+    <string name="msg_no_coffees">Non ci sono ancora caffè</string>
+    <string name="msg_could_not_load_coffees">Impossibile caricare i caffè</string>
+    <string name="msg_coffee_record_missing">Questa scheda del caffè non è più disponibile.</string>
+    <string name="dialog_delete_coffee_feedback">Eliminare la valutazione e le note?</string>
+    <string name="dialog_delete_coffee_record">Eliminare il caffè?</string>
+    <string name="msg_delete_coffee_record">Non puoi annullare questa azione.</string>
+    <string name="action_link_saved_coffee_bag">Collega a una confezione salvata</string>
+</resources>

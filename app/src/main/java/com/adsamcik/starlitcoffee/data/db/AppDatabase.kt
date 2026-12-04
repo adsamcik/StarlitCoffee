@@ -59,7 +59,7 @@ import com.adsamcik.starlitcoffee.data.db.entity.UserBarcodeStemEntity
         UserBarcodeStemEntity::class,
         CupPresetEntity::class,
     ],
-    version = 23,
+    version = 24,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -421,6 +421,15 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_23_24 = object : Migration(23, 24) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE coffee_tastings ADD COLUMN coffeeId INTEGER REFERENCES coffee_identities(id) ON DELETE SET NULL",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_coffee_tastings_coffeeId ON coffee_tastings(coffeeId)")
+            }
+        }
+
         // Single source of truth for the migration set, shared by the
         // production builder and MigrationTest so the two cannot drift.
         internal val ALL_MIGRATIONS: Array<Migration> = arrayOf(
@@ -442,6 +451,7 @@ abstract class AppDatabase : RoomDatabase() {
             CoffeeMemoryMigration,
             CoffeeCaffeineStatusMigration,
             MIGRATION_22_23,
+            MIGRATION_23_24,
         )
 
         /**
