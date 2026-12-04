@@ -1,5 +1,6 @@
 package com.adsamcik.starlitcoffee.scan
 
+import com.adsamcik.starlitcoffee.data.model.DecafProcess
 import com.adsamcik.starlitcoffee.util.OcrFieldExtractor.OcrTextBlock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,6 +9,99 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BagOcrDraftFieldsTest {
+    @Test
+    fun `reads pipe captions and separates processing from decaffeination with the original evidence`() {
+        val process = line("Process | Washed Sugar Cane EA Decaf", 10, 52, 140)
+        val elevation = line("Elevation | 1\u202f350–1\u00a0850 m. a. s. I.", 10, 24, 140)
+        val fields = BagOcrDraftFields.read(listOf(
+            line("Roastery | North Axis", 40, 12, 80),
+            elevation,
+            line("Variety ｜ Bourbon", 44, 38, 72),
+            process,
+        )).associateBy { it.field }
+
+        assertEquals("North Axis", fields.getValue("roaster").value)
+        assertEquals("Bourbon", fields.getValue("variety").value)
+        assertEquals("1350-1850 m", fields.getValue("altitude").value)
+        assertEquals(elevation, fields.getValue("altitude").source)
+        for ((key, expected) in mapOf("processType" to "Washed", "isDecaf" to "true", "decafProcess" to DecafProcess.EA_SUGARCANE.name)) {
+            assertEquals(expected, fields.getValue(key).value)
+            assertEquals(process, fields.getValue(key).source)
+        }
+    }
+
+    @Test
+    fun `does not map isolated numbers malformed elevation or negated decaf`() {
+        val fields = BagOcrDraftFields.read(listOf(
+            line("8", 74, 5, 12, height = 20),
+            line("Elevation | 1 4 mm", 12, 40, 82),
+            line("Process | Not sugarcane decaf", 15, 55, 120),
+            line("Lot | 1850 m", 49, 70, 61),
+            line("Contact | Quinn Morgan", 26, 85, 78),
+        ))
+
+        assertTrue(fields.isEmpty())
+        assertTrue(BagOcrDraftFields.read(listOf(line("Process | Sugarcane", 25, 10, 87))).isEmpty())
+    }
+
+    @Test
+    fun `binds a leading country and prominent display title to the captioned panel below`() {
+        val title = line("Alder Terrace", 34, 48, 92, height = 22)
+        val country = line("Peru", 60, 25, 40, height = 20)
+        val roaster = line("Roastery | North Axis", 35, 75, 90)
+        val variety = line("Variety | Bourbon", 39, 88, 82)
+        val elevation = line("Altitude | 1 350–1 850 m", 20, 101, 120)
+        val label = listOf(line("8", 74, 3, 12, height = 20), country, title, roaster, variety, elevation)
+
+        val originalReadings = BagOcrDraftFields.read(label)
+        val layout = BagOcrTitles.readCountryLedTitle(label, originalReadings)
+        assertEquals(title, layout?.name?.source)
+        assertEquals(country, layout?.origin?.source)
+        assertEquals("Alder Terrace", BagOcrTitles.readUncaptionedName(label.reversed())?.value)
+        assertNull(BagOcrTitles.readUncaptionedName(label - roaster))
+        assertNull(BagOcrTitles.readUncaptionedName(label - elevation))
+        assertNull(BagOcrTitles.readUncaptionedName(label - country))
+        assertNull(BagOcrTitles.readUncaptionedName(label - title + title.copy(heightPx = 10)))
+        assertNull(BagOcrTitles.readUncaptionedName(label + line("Producer | Alder Terrace", 21, 114, 118)))
+    }
+
+    @Test
+    fun `explicit origin anywhere in the scan defeats an original country heading`() {
+        val label = listOf(
+            line("Peru", 60, 25, 40, height = 20),
+            line("Alder Terrace", 34, 48, 92, height = 22),
+            line("Roastery | North Axis", 35, 75, 90),
+            line("Variety | Bourbon", 39, 88, 82),
+            line("Altitude | 1 350–1 850 m", 20, 101, 120),
+        )
+        val original = BagOcrDraftFields.read(label)
+        val enhanced = label + line("Origin | Brazil", 45, 114, 70)
+        val back = listOf(line("Process | Washed", 10, 112, 80), line("Origin | Rwanda", 15, 127, 72))
+
+        assertEquals("Peru", BagOcrTitles.readCountryLedOrigin(label, original, listOf(label))?.value)
+        assertEquals("Brazil", BagOcrDraftFields.read(enhanced).single { it.field == "origin" }.value)
+        assertNull(BagOcrTitles.readCountryLedOrigin(label, original, listOf(label, enhanced)))
+        assertEquals("Rwanda", BagOcrDraftFields.read(back).single { it.field == "origin" }.value)
+        assertNull(BagOcrTitles.readCountryLedOrigin(label, original, listOf(label, back)))
+        assertEquals("Alder Terrace", BagOcrTitles.readUncaptionedName(label)?.value)
+    }
+
+    @Test
+    fun `a compact captioned panel supports a title with a modest size advantage`() {
+        val title = line("Juniper Ridge", 35, 44, 90, height = 20)
+        val label = listOf(
+            line("Kenya", 57, 20, 46, height = 21),
+            title,
+            line("Roastery | East Wharf", 27, 68, 106, height = 17),
+            line("Variety | SL28", 39, 87, 82, height = 17),
+            line("Process | Washed", 31, 108, 98, height = 16),
+        )
+
+        assertEquals(title, BagOcrTitles.readUncaptionedName(label)?.source)
+        assertNull(BagOcrTitles.readUncaptionedName(label - title + title.copy(heightPx = 17)))
+        assertNull(BagOcrTitles.readUncaptionedName(label.dropLast(1)))
+    }
+
     @Test
     fun `uses table geometry instead of OCR order and keeps the printed pair together`() {
         val fields = BagOcrDraftFields.read(listOf(

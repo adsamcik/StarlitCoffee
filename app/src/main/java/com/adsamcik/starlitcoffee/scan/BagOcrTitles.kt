@@ -17,6 +17,8 @@ import java.util.Locale
 
 /** Finds titles supported by where the original label prints them. */
 internal object BagOcrTitles {
+    data class CountryLedTitle(val origin: Reading, val name: Reading)
+
     private val titleRoasteryWords = listOf(
         "roastery", "coffee roastery", "roasters", "coffee roasters",
         "Rösterei", "Roesterei", "Kaffeerösterei", "Kaffeeroesterei",
@@ -35,7 +37,9 @@ internal object BagOcrTitles {
     private val profileHeadings = CoffeeCountryDictionaries.ALL.flatMap { it.sectionLabels.roastLevel }.filter { it.contains("profil", ignoreCase = true) }
         .mapTo(mutableSetOf(), CoffeeMetadataNormalizer::normalizeSearch)
     private val titleContextFields = setOf("origin", "processType", "roastLevel", "weight", "roastDate", "expiryDate", "tastingNotes")
+    private val countryLedDetails = titleContextFields - "origin" + setOf("altitude", "variety", "region", "farm")
     private const val TITLE_PROMINENCE = 1.4f
+    private const val COUNTRY_LED_TITLE_PROMINENCE = 1.15f
     private const val TITLE_MAX_GAP_IN_LINE_HEIGHTS = 5
 
     /** A standalone title needs nearby printed details that establish its role. */
@@ -55,12 +59,54 @@ internal object BagOcrTitles {
             roaster != null -> readTitleBelowRoaster(lines, readings, roaster, forEnrichment)
             roasterReadings.isEmpty() -> readTitleAboveOrigin(lines.filter { it.hasLocation() })
             else -> null
-        }
+        } ?: readCountryLedTitle(lines, readings)?.name
         if (direct != null || !forEnrichment) return direct
         return readTitleAboveProductSubtitle(lines)
             ?: readWrappedTitle(lines)
             ?: if (roasterReadings.isEmpty()) readEditionTitle(lines) else null
     }
+
+    fun readCountryLedOrigin(
+        lines: List<OcrTextBlock>,
+        readings: List<Reading>,
+        scanPasses: List<List<OcrTextBlock>>,
+    ): Reading? = readCountryLedTitle(lines, readings)?.origin?.takeUnless {
+        scanPasses.any { pass ->
+            pass.any { line -> captionField(captionHeading(line.text)) == "origin" || readLine(line, pass)?.field == "origin" }
+        }
+    }
+
+    /** A country and display title can lead a compact panel of explicitly captioned facts. */
+    fun readCountryLedTitle(lines: List<OcrTextBlock>, readings: List<Reading>): CountryLedTitle? {
+        if (readings.any { it.field == "name" }) return null
+        val roaster = readings.filter { it.field == "roaster" }.distinctBy { printedTitleKey(it.value) }.singleOrNull() ?: return null
+        val anchor = roaster.source.takeIf { it.hasLocation() && captionField(captionHeading(it.text.lineSequence().first())) == "roaster" }
+            ?: return null
+        val located = lines.filter { it.hasLocation() }
+        val title = anchor.nearbyCenteredLineAbove(located) ?: return null
+        val country = title.nearbyCenteredLineAbove(located) ?: return null
+        if (CoffeeMetadataNormalizer.exactCanonicalKey("origin", country.text, Locale.ENGLISH) == null) return null
+        val value = title.text.trim()
+        if (!isPossibleTitle(value) || isPackageSubtitle(value) || CoffeeMetadataNormalizer.containsDecafMarker(value) ||
+            readings.any { it.field in setOf("farm", "roaster", "region", "variety") && printedTitleKey(it.value) == printedTitleKey(value) }
+        ) return null
+        val details = readings.filter { read ->
+            val source = read.source
+            read.field in countryLedDetails && source.hasLocation() &&
+                source.centerY - anchor.centerY in 1f..(title.heightPx * TITLE_MAX_GAP_IN_LINE_HEIGHTS).toFloat() &&
+                source.overlapsColumn(title, 0) && captionField(captionHeading(source.text.lineSequence().first())) == read.field
+        }.distinctBy { it.field }
+        if (details.size < 2) return null
+        val tallestDetail = maxOf(anchor.heightPx, details.maxOf { it.source.heightPx })
+        // The country and explicit detail panel already establish the display line's role.
+        if (title.heightPx < tallestDetail * COUNTRY_LED_TITLE_PROMINENCE) return null
+        return CountryLedTitle(Reading("origin", country.text.trim(), country), Reading("name", value, title))
+    }
+
+    private fun OcrTextBlock.nearbyCenteredLineAbove(lines: List<OcrTextBlock>): OcrTextBlock? =
+        lines.filter { it.centerY < centerY && it.overlapsColumn(this, 0) }.maxByOrNull { it.centerY }?.takeIf {
+            centeredWith(it) && centerY - it.centerY <= maxOf(heightPx, it.heightPx) * 2f
+        }
 
     /** A transformed pass can establish the title role. Its original crop must quote the original reading. */
     fun readCorroboratedTitle(

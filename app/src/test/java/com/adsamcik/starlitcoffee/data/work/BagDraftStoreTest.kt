@@ -1,5 +1,6 @@
 package com.adsamcik.starlitcoffee.data.work
 
+import com.adsamcik.starlitcoffee.data.model.DecafProcess
 import com.adsamcik.starlitcoffee.util.BagPhotoProcessingResult
 import com.adsamcik.starlitcoffee.util.BagFieldConfidence
 import com.adsamcik.starlitcoffee.util.BagFieldEvidence
@@ -22,6 +23,35 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BagDraftStoreTest {
+    @Test
+    fun `stores a grounded decaf method as a separate reviewable draft field`() {
+        val source = "Process | Washed Sugar Cane Decaf"
+        val method = DecafProcess.EA_SUGARCANE.name
+        val evidence = mapOf("processType" to "Washed", "isDecaf" to "true", "decafProcess" to method).mapValues { (field, value) ->
+            BagFieldEvidence(field, value, sourceType = BagFieldSourceType.OCR, confidence = BagFieldConfidence.MEDIUM,
+                supportingText = source, previewUri = "content://front")
+        }
+        val result = decodeBagExtractionResult(BagPhotoProcessingResult(fieldEvidence = evidence).encodeToStoredJson())
+        val draft = emptyDraft().applyRecognitionResult(result, 2L, "generation-1", "work-1", terminal = true)
+
+        assertEquals("Washed", draft.field(BagDraftField.PROCESS_TYPE).pendingSuggestion?.value)
+        assertEquals("true", draft.field(BagDraftField.IS_DECAF).pendingSuggestion?.value)
+        assertEquals(method, draft.field(BagDraftField.DECAF_PROCESS).pendingSuggestion?.value)
+        assertEquals(source, result.fieldEvidence.getValue("decafProcess").supportingText)
+        assertNull(draft.field(BagDraftField.DECAF_PROCESS).value)
+        assertFalse(BagDraftField.DECAF_PROCESS in result.copy(ocrPrefill = null).toDraftFieldValues())
+
+        for (userValue in listOf(null, DecafProcess.SWISS_WATER.name)) {
+            val edited = draft.applyUserEdit(BagDraftField.DECAF_PROCESS, userValue, 3L)
+            val retried = edited.applyRecognitionResult(result, 4L, "generation-1", "work-1", terminal = true)
+            val reviewed = retried.field(BagDraftField.DECAF_PROCESS)
+            assertEquals(userValue, reviewed.value)
+            assertEquals(BagDraftFieldSource.USER, reviewed.source)
+            assertEquals(method, reviewed.rejectedSuggestionValue)
+            assertNull(reviewed.pendingSuggestion)
+        }
+    }
+
     @Test
     fun `remaining photo preserves normalized decaf values and suggestions`() {
         fun scanned(confidence: BagFieldConfidence): BagScanDraft {

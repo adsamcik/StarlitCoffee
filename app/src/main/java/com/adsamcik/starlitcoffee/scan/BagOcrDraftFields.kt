@@ -1,5 +1,6 @@
 package com.adsamcik.starlitcoffee.scan
 
+import com.adsamcik.starlitcoffee.data.model.DecafProcess
 import com.adsamcik.starlitcoffee.util.CoffeeCountryDictionaries
 import com.adsamcik.starlitcoffee.util.CoffeeMetadataNormalizer
 import com.adsamcik.starlitcoffee.util.DateParser
@@ -45,10 +46,11 @@ internal object BagOcrDraftFields {
     private val typedCaptions = captions.keys.filter { captions[it] in typed }.sortedByDescending(String::length)
     private val roasteryMarker = Regex("roastery|(?:coffee )?roasters|rösterei|pražírna", RegexOption.IGNORE_CASE)
     private val weight = Regex("""\d{1,4}(?:[.,]\d{1,3})?\s*(?:g|kg|oz|lb)""", RegexOption.IGNORE_CASE)
-    private val altitude = Regex("""\d{2,4}(?:\s*[-–—]\s*\d{2,4})?\s*(?:m|masl|m\s*a\.?s\.?l\.?)?""", RegexOption.IGNORE_CASE)
+    private val sugarcaneDecaf = Regex("""(?:^| )(?:(?:ea|ethyl acetate) )?sugar ?cane(?: (?:ea|ethyl acetate))? decaf(?:feinated)?$""")
+    private val decafSuffix = Regex("""(?:^| )decaf(?:feinated)?$""")
 
     fun read(lines: List<OcrTextBlock>): List<Reading> {
-        val recognized = lines.mapNotNull { line -> readLine(line, lines) }
+        val recognized = lines.flatMap { line -> readLineFields(line, lines) }
         return recognized.groupBy(Reading::field).values.mapNotNull { readings ->
             // A repeated word does not break agreement, but two distinct printed values do.
             readings.distinctBy { it.value.lowercase(Locale.ROOT) }.singleOrNull()
@@ -83,36 +85,61 @@ internal object BagOcrDraftFields {
 
     fun isPossibleTitle(text: String): Boolean {
         val value = text.trim()
-        val standalone = value.length in 2..100 && value.count(Char::isLetter) >= 2 && ':' !in value && '：' !in value
+        val standalone = value.length in 2..100 && value.count(Char::isLetter) >= 2 && captionBoundary(value) < 0
         return standalone && !isCaption(value) && controlled.none { field ->
             CoffeeMetadataNormalizer.exactCanonicalKey(field, value, Locale.ENGLISH) != null
         }
     }
 
-    fun readLine(line: OcrTextBlock, lines: List<OcrTextBlock>): Reading? {
+    fun readLine(line: OcrTextBlock, lines: List<OcrTextBlock>): Reading? = readLineFields(line, lines).firstOrNull()
+
+    private fun readLineFields(line: OcrTextBlock, lines: List<OcrTextBlock>): List<Reading> =
+        findCaptionValue(line, lines)?.let { printed ->
+            if (printed.field == "processType") readProcess(printed)
+            else listOfNotNull(reading(printed.field, printed.value, printed.source))
+        }.orEmpty()
+
+    private fun findCaptionValue(line: OcrTextBlock, lines: List<OcrTextBlock>): Reading? {
         val text = line.text.trim()
-        val separator = text.indexOfFirst { it == ':' || it == '：' }
-        val heading = (if (separator >= 0) text.substring(0, separator) else text).trim().lowercase(Locale.ROOT)
-        val field = captionField(heading)
+        val separator = captionBoundary(text)
+        val field = captionField(captionHeading(text))
         if (field != null) {
             val inline = if (separator >= 0) text.substring(separator + 1).trim() else ""
-            if (inline.isNotEmpty()) return reading(field, inline, line)
+            if (inline.isNotEmpty()) return Reading(field, inline, line)
             if (separator < 0 && roasteryMarker.matches(text)) return readRoastery(line, lines)
             val neighbor = if (field in dateFields) dateNeighbor(line, lines) else valueNeighbor(line, lines)
-            return neighbor?.let { reading(field, it.text.trim(), line.join(it)) }
+            return neighbor?.let { Reading(field, it.text.trim(), line.join(it)) }
         }
         val typedHeading = typedCaptions.firstOrNull { text.startsWith("$it ", ignoreCase = true) }
-        if (typedHeading != null) return reading(captions.getValue(typedHeading), text.drop(typedHeading.length).trim(), line)
+        if (typedHeading != null) return Reading(captions.getValue(typedHeading), text.drop(typedHeading.length).trim(), line)
         return if (roasteryMarker.matches(text)) readRoastery(line, lines) else null
     }
 
-    fun reading(field: String, value: String, source: OcrTextBlock): Reading? =
-        value.takeIf { validValue(field, it) }?.let { Reading(field, it, source) }
+    private fun readProcess(printed: Reading): List<Reading> {
+        reading(printed.field, printed.value, printed.source)?.let { return listOf(it) }
+        if (!CoffeeMetadataNormalizer.containsDecafMarker(printed.value)) return emptyList()
+        val value = CoffeeMetadataNormalizer.normalizeSearch(printed.value)
+        val sugarcane = sugarcaneDecaf.find(value)
+        val suffix = sugarcane ?: decafSuffix.find(value) ?: return emptyList()
+        val prefix = value.take(suffix.range.first)
+        val processing = CoffeeMetadataNormalizer.normalizeField("processType", prefix, Locale.ENGLISH)
+            ?.takeIf { CoffeeMetadataNormalizer.exactCanonicalKey("processType", prefix, Locale.ENGLISH) != null }
+        if (prefix.isNotEmpty() && processing == null) return emptyList()
+        return buildList {
+            processing?.let { add(printed.copy(value = it.value)) }
+            add(printed.copy(field = "isDecaf", value = "true"))
+            if (sugarcane != null) add(printed.copy(field = "decafProcess", value = DecafProcess.EA_SUGARCANE.name))
+        }
+    }
+
+    fun reading(field: String, value: String, source: OcrTextBlock): Reading? {
+        val cleanValue = if (field == "altitude") normalizePrintedAltitude(value) else value.takeIf { validValue(field, it) }
+        return cleanValue?.let { Reading(field, it, source) }
+    }
 
     private fun validValue(field: String, value: String): Boolean = when (field) {
         in controlled -> CoffeeMetadataNormalizer.exactCanonicalKey(field, value, Locale.ENGLISH) != null
         "weight" -> weight.matches(value)
-        "altitude" -> altitude.matches(value)
         "roastDate", "expiryDate" -> DateParser.parseExact(value) != null
         else -> value.length in 2..100 && value.any(Char::isLetter) && !isCaption(value)
     }
@@ -128,7 +155,7 @@ internal object BagOcrDraftFields {
     fun isWeightReading(text: String): Boolean = weight.matches(text)
 
     fun captionHeading(value: String): String =
-        value.substringBefore(':').substringBefore('：').trim().lowercase(Locale.ROOT)
+        value.take(captionBoundary(value).takeIf { it >= 0 } ?: value.length).trim().lowercase(Locale.ROOT)
 
     fun readRoastery(line: OcrTextBlock, lines: List<OcrTextBlock>): Reading? {
         if (!line.hasLocation()) return null
@@ -144,7 +171,7 @@ internal object BagOcrDraftFields {
         if (!heading.hasLocation()) return null
         val role = captionField(captionHeading(heading.text))
         val otherHeadings = lines.filter {
-            it !== heading && it.hasLocation() && captionField(it.text.trim().trimEnd(':', '：').trim().lowercase(Locale.ROOT))
+            it !== heading && it.hasLocation() && captionField(captionHeading(it.text))
                 .let { field -> field in dateFields && field != role }
         }
         val choices = lines.mapNotNull { value ->
@@ -199,6 +226,21 @@ internal object BagOcrDraftFields {
                 minOf(value.right, heading.right) > maxOf(value.leftPx, heading.leftPx)
         }.minByOrNull { it.topPx }?.takeUnless { isCaption(it.text) }
     }
+}
+
+internal fun captionBoundary(value: String): Int = value.indexOfFirst { it == ':' || it == '：' || it == '|' || it == '｜' }
+
+private const val elevationEndpoint = """(?:\d[\p{Zs}\t]+\d{3}|\d{2,4})"""
+private val printedAltitude = Regex(
+    """($elevationEndpoint)(?:[\s\p{Zs}]*[-–—−][\s\p{Zs}]*($elevationEndpoint))?[\s\p{Zs}]*(m(?:[\s\p{Zs}.]*a[\s\p{Zs}.]*s[\s\p{Zs}.]*[lI])?\.?)?""",
+    RegexOption.IGNORE_CASE,
+)
+
+internal fun normalizePrintedAltitude(text: String): String? {
+    val match = printedAltitude.matchEntire(text.trim()) ?: return null
+    val (first, last, unit) = match.destructured
+    val range = listOf(first, last).filter(String::isNotEmpty).joinToString("-") { it.filter(Char::isDigit) }
+    return if (unit.isEmpty()) range else "$range m"
 }
 
 internal fun OcrTextBlock.hasLocation(): Boolean = widthPx > 0 && heightPx > 0 && imageWidthPx > 0 && imageHeightPx > 0

@@ -147,6 +147,15 @@ class BagLabelGroundingTest {
     }
 
     @Test
+    fun `pipe rows retain their own role and altitude evidence`() {
+        val grounding = label("Roastery | North Axis\nVariety | Bourbon\nElevation | 1 350–1 850 m. a. s. I.")
+        val resolved = grounding.textCandidates(listOf(field("roaster", "North Axis"), field("altitude", "1350–1850 m")))
+
+        assertEquals(listOf("Roastery | North Axis", "Elevation | 1 350–1 850 m. a. s. I."), resolved.map { it.supportingText })
+        assertTrue(grounding.textCandidates(listOf(field("roaster", "Variety | Bourbon"))).isEmpty())
+    }
+
+    @Test
     fun `unsupported visual claims and duplicate identities abstain`() {
         val grounding = label("Delight\nWHOLE BEAN COFFEE")
         assertTrue(grounding.textCandidates(listOf(field("name", "Light"), field("roaster", "Invented"))).isEmpty())

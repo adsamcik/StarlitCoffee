@@ -92,7 +92,7 @@ internal class BagLabelGrounding(
                 add(RoleReading(candidate.fieldName, candidate.rawValue, Reading(quote, photo)))
             }
             readings.forEach { line ->
-                val boundary = line.text.indexOfFirst { it == ':' || it == '：' }
+                val boundary = captionBoundary(line.text)
                 if (boundary >= 0) {
                     captionRole(line.text.take(boundary))?.let {
                         add(RoleReading(it, line.text.drop(boundary + 1).trim(), line))
@@ -107,7 +107,10 @@ internal class BagLabelGrounding(
                 }
             }
             pairedReadings.forEach { pair ->
-                val heading = pair.text.substringBefore('\n').trimEnd(':', '：').trim()
+                val headingLine = pair.text.substringBefore('\n')
+                val boundary = captionBoundary(headingLine)
+                if (boundary >= 0 && headingLine.drop(boundary + 1).isNotBlank()) return@forEach
+                val heading = BagOcrDraftFields.captionHeading(headingLine)
                 val value = pair.text.substringAfter('\n')
                 val first = CoffeeMetadataNormalizer.normalizeSearch(heading)
                 val next = CoffeeMetadataNormalizer.normalizeSearch(value)
@@ -231,7 +234,7 @@ internal class BagLabelGrounding(
         if (roles.any { it.field == field } || conflictsWithRole(candidate)) return null
         val selfDescribing = when (field) {
             "origin", "processType" -> exactKey(field, value) != null
-            "altitude" -> elevation.matches(value.trim())
+            "altitude" -> normalizePrintedAltitude(value)?.endsWith(" m") == true
             else -> false
         }
         if (!selfDescribing) return null
@@ -239,7 +242,10 @@ internal class BagLabelGrounding(
     }
 
     private fun matchesValue(candidate: BagFieldCandidate, text: String): Boolean {
-        if (candidate.fieldName == "altitude") return measurementKey(candidate.value) == measurementKey(text)
+        if (candidate.fieldName == "altitude") {
+            val candidateAltitude = normalizePrintedAltitude(candidate.value) ?: return false
+            return candidateAltitude == normalizePrintedAltitude(text)
+        }
         return CoffeeMetadataNormalizer.equivalentValues(candidate.fieldName, candidate.value, text, Locale.ENGLISH)
     }
 
@@ -250,7 +256,7 @@ internal class BagLabelGrounding(
                 val key = CoffeeMetadataNormalizer.normalizeSearch(reading.text)
                 if (recipeHeadings.any { key == it || key.startsWith("$it ") }) inRecipe = true
                 else if (BagPrintedMass.startsWithNetCaption(reading.text) ||
-                    captionRole(reading.text.substringBefore(':').trimEnd('.').trim()) in receiptFieldHeadings
+                    captionRole(BagOcrDraftFields.captionHeading(reading.text).trimEnd('.').trim()) in receiptFieldHeadings
                 ) inRecipe = false
                 inRecipe
             }
@@ -381,6 +387,9 @@ internal class BagLabelGrounding(
         if (value.isBlank() || normalized in brandMarkers || normalized in prefixBrandMarkers) {
             return reject(ScanFieldReason.INVALID_OR_AMBIGUOUS)
         }
+        val caption = captionBoundary(candidate.value).takeIf { it >= 0 }
+            ?.let { captionRole(candidate.value.take(it)) }
+        if (caption != null && caption != candidate.fieldName) return reject(ScanFieldReason.CONFLICTING_ROLE)
         val own = roles.firstOrNull { it.field == candidate.fieldName &&
             (words(it.value) == value || candidate.fieldName == "roaster" && words(it.value).containsWords(value)) }
         val location = identityLocation(located, value)
@@ -600,8 +609,6 @@ internal class BagLabelGrounding(
             "(?:specialty|speciality|wholebean|ground|roasted|organic|vyberova|zrnkov[aey]|mlet[aey]|prazen[aey])*" +
                 "$coffeeDescriptor|wholebeans?|coffeebeans?|(?:100)?(?:arabica|robusta)",
         )
-        private val elevation = Regex("""\d{2,4}(?:\s*[-–—]\s*\d{2,4})?\s*(?:m|masl|m\s*a\.?s\.?l\.?)""", RegexOption.IGNORE_CASE)
-        private val elevationUnit = Regex("m\\.?a\\.?s\\.?l\\.?$")
         private val decafReclassificationFields = setOf("processType", "region", "variety")
         private val roastStyles = setOf(Known.FILTER, Known.ESPRESSO, Known.OMNIROAST)
         private val roastScale = listOf(Known.LIGHT, Known.MEDIUM_LIGHT, Known.MEDIUM, Known.MEDIUM_DARK, Known.DARK)
@@ -631,13 +638,10 @@ internal class BagLabelGrounding(
         }
 
         private fun isCaptionValue(value: String): Boolean =
-            captionRole(value.trimEnd(':', '：')) == null && !isProductDescription(value)
+            captionRole(BagOcrDraftFields.captionHeading(value)) == null && !isProductDescription(value)
 
         private fun exactKey(field: String, value: String): String? =
             CoffeeMetadataNormalizer.exactCanonicalKey(field, value.trim(), Locale.ENGLISH)
-
-        private fun measurementKey(value: String): String = value.lowercase(Locale.ROOT)
-            .filterNot(Char::isWhitespace).replace('–', '-').replace('—', '-').replace(elevationUnit, "m")
 
         private fun Reading.followedBy(next: Reading): Reading = Reading("$text\n${next.text}", photo)
 

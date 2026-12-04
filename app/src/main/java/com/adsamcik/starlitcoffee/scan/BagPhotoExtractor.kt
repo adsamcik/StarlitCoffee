@@ -225,6 +225,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             "isDecaf",
             "weight",
         )
+        private val OCR_AND_MODEL_FIELD_NAMES = BAG_PHOTO_FIELD_NAMES + "decafProcess"
     }
 
     suspend fun extract(
@@ -285,7 +286,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
                 runCatching { barcodeScanner.close() }
             }
         }.also { terminal ->
-            recordFieldResolution(ScanFieldCheckpoint.FINAL_RESOLUTION, terminal.fieldEvidence, BAG_PHOTO_FIELD_NAMES, lookup = terminal)
+            recordFieldResolution(ScanFieldCheckpoint.FINAL_RESOLUTION, terminal.fieldEvidence, OCR_AND_MODEL_FIELD_NAMES, lookup = terminal)
         }
     }
 
@@ -422,12 +423,13 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         val combinedOcrText = combineOcrTextBySide(processedPhotos)
         val diagnostic = currentCoroutineContext()[ScanDiagnosticContext]
         val (allCandidates, fallbackName, ocrFieldEvidence) = observeScanStep(ScanStep.OCR_FIELDS) {
-            val candidates = processedPhotos.flatMap { photo -> buildFieldCandidates(photo, diagnostic) }.toMutableList()
+            val scanPassLines = processedPhotos.flatMap { photo -> photo.passes.map { it.lines } }
+            val candidates = processedPhotos.flatMap { photo -> buildFieldCandidates(photo, scanPassLines, diagnostic) }.toMutableList()
             val title = if (candidates.any { it.fieldName == "name" }) null
             else readUncaptionedOcrName(processedPhotos)?.let { BagPhotoScanSupport.resolveField("name", listOf(it)) }
             Triple(candidates, title, resolveBagPhotoFieldEvidence(candidates).withFallbackName(title))
         }
-        recordFieldResolution(ScanFieldCheckpoint.OCR_RESOLUTION, ocrFieldEvidence, BAG_PHOTO_FIELD_NAMES, layoutTitle = fallbackName != null)
+        recordFieldResolution(ScanFieldCheckpoint.OCR_RESOLUTION, ocrFieldEvidence, OCR_AND_MODEL_FIELD_NAMES, layoutTitle = fallbackName != null)
         onPartialResult(
             BagPhotoProcessingResult(
                 ocrPrefill = ocrFieldEvidence
@@ -646,7 +648,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
     private fun resolveBagPhotoFieldEvidence(
         candidates: List<BagFieldCandidate>,
     ): Map<String, BagFieldEvidence> = buildMap {
-        for (fieldName in BAG_PHOTO_FIELD_NAMES) {
+        for (fieldName in OCR_AND_MODEL_FIELD_NAMES) {
             val resolved = BagPhotoScanSupport.resolveField(
                 fieldName = fieldName,
                 candidates = candidates.filter { it.fieldName == fieldName },
@@ -848,9 +850,15 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         )
     }
 
-    private fun buildFieldCandidates(photo: ProcessedBagPhoto, diagnostic: ScanDiagnosticContext?): List<BagFieldCandidate> {
+    private fun buildFieldCandidates(
+        photo: ProcessedBagPhoto,
+        scanPassLines: List<List<OcrFieldExtractor.OcrTextBlock>>,
+        diagnostic: ScanDiagnosticContext?,
+    ): List<BagFieldCandidate> {
         val candidatesByPass = photo.passes.flatMap { pass ->
-            val readings = BagOcrDraftFields.read(pass.lines)
+            val captionedReadings = BagOcrDraftFields.read(pass.lines)
+            val layoutOrigin = BagOcrTitles.readCountryLedOrigin(pass.lines, captionedReadings, scanPassLines)
+            val readings = captionedReadings + listOfNotNull(layoutOrigin)
             if (diagnostic != null) recordOcrPassFields(diagnostic, photo.ordinal, pass.label, readings)
             readings.map { reading ->
                 val value = reading.value

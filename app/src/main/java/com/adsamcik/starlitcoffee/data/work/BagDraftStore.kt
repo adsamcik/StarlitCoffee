@@ -1,6 +1,7 @@
 package com.adsamcik.starlitcoffee.data.work
 
 import android.content.Context
+import com.adsamcik.starlitcoffee.data.model.DecafProcess
 import com.adsamcik.starlitcoffee.domain.scandiagnostics.ScanLifecycleDiagnostic
 import com.adsamcik.starlitcoffee.scan.observability.ScanAnalyticsTracker
 import com.adsamcik.starlitcoffee.scan.observability.ScanFieldDiagnostic
@@ -497,6 +498,8 @@ internal fun BagPhotoProcessingResult.toDraftFieldValues(): Map<BagDraftField, B
         BagDraftField.PROCESS_TYPE to prefill?.processType,
         BagDraftField.TASTING_NOTES to prefill?.tastingNotes,
         BagDraftField.IS_DECAF to prefill?.isDecaf?.toString(),
+        BagDraftField.DECAF_PROCESS to evidenceByField[BagDraftField.DECAF_PROCESS.wireName]?.value
+            ?.takeIf { prefill?.isDecaf == true && DecafProcess.fromStorageKey(it) == DecafProcess.EA_SUGARCANE },
         BagDraftField.ROAST_DATE to prefill?.roastDate,
         BagDraftField.EXPIRY_DATE to prefill?.expiryDate,
     )
