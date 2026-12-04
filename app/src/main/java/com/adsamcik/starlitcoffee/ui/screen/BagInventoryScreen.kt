@@ -57,12 +57,15 @@ import com.adsamcik.starlitcoffee.R
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
 import com.adsamcik.starlitcoffee.data.inventory.CoffeeUsageRejection
 import com.adsamcik.starlitcoffee.data.repository.CoffeeTastingRepository
+import com.adsamcik.starlitcoffee.data.repository.SavedCoffeeBagOwner
 import com.adsamcik.starlitcoffee.data.repository.CoffeeUsageLogResult
 import com.adsamcik.starlitcoffee.navigation.ScanDraftTransfer
 import com.adsamcik.starlitcoffee.data.work.isAddNewBagReview
 import com.adsamcik.starlitcoffee.data.work.BagDraftPhase
 import com.adsamcik.starlitcoffee.data.work.BagDraftStore
 import com.adsamcik.starlitcoffee.ui.component.AddBagSheet
+import com.adsamcik.starlitcoffee.ui.component.AddBagToCoffeeSheet
+import com.adsamcik.starlitcoffee.ui.component.BagFormCoffee
 import com.adsamcik.starlitcoffee.ui.component.BagDraftCard
 import com.adsamcik.starlitcoffee.ui.component.BagCard
 import com.adsamcik.starlitcoffee.ui.component.BagDetailSheet
@@ -217,6 +220,7 @@ internal fun BagInventoryScreen(
 
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
     var selectedBagId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var addPackToBagId by rememberSaveable { mutableStateOf<Long?>(null) }
     val selectedBag = remember(selectedBagId, bags) {
         selectedInventoryBag(bags, selectedBagId)
     }
@@ -847,6 +851,10 @@ internal fun BagInventoryScreen(
                         onSelectPack = { selectedBagId = it },
                         onEditCoffee = { onEditCoffee(it, bag.id) },
                         onAddFeedback = { onLogTasting(bag.id) },
+                        onAddBag = {
+                            addPackToBagId = bag.id
+                            selectedBagId = null
+                        },
                     )
                 }
             },
@@ -921,6 +929,25 @@ internal fun BagInventoryScreen(
         )
     }
 
+    bags.firstOrNull { it.id == addPackToBagId }?.let { source ->
+        val identity = identities.firstOrNull { it.id == source.coffeeId }
+        AddBagToCoffeeSheet(
+            coffee = BagFormCoffee(
+                name = identity?.name ?: source.name,
+                roaster = if (identity == null) source.roaster else identity.roaster,
+                decafStatus = if (identity == null) source.decafStatus else identity.decafStatus,
+            ),
+            owner = SavedCoffeeBagOwner.Pack(source.id),
+            existingBags = bags,
+            brewViewModel = brewViewModel,
+            onDismiss = {
+                selectedBagId = source.id
+                addPackToBagId = null
+            },
+            onSaved = { addPackToBagId = null },
+        )
+    }
+
     // Edit bag sheet
     editBag?.let { bag ->
         AddBagSheet(
@@ -963,7 +990,12 @@ private fun CoffeeDetails(
     onSelectPack: (Long) -> Unit,
     onEditCoffee: (String) -> Unit,
     onAddFeedback: () -> Unit,
+    onAddBag: () -> Unit,
 ) {
+    TextButton(onClick = onAddBag, enabled = enabled) {
+        Text(stringResource(R.string.prep_add_pack))
+    }
+
     if (coffee.packs.size > 1) {
         var showPacks by remember { mutableStateOf(false) }
         Box {

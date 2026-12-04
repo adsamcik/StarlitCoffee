@@ -2,6 +2,7 @@ package com.adsamcik.starlitcoffee.data.repository
 
 import com.adsamcik.starlitcoffee.data.db.dao.CoffeeBagDao
 import com.adsamcik.starlitcoffee.data.db.dao.CoffeeIdentityDao
+import com.adsamcik.starlitcoffee.data.db.dao.CoffeeTastingDao
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeIdentityEntity
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBarcodeEntity
@@ -13,6 +14,7 @@ class CoffeeBagRepository(
     private val coffeeBagDao: CoffeeBagDao,
     private val identityDao: CoffeeIdentityDao? = null,
     private val transactionRunner: TransactionRunner = TransactionRunner.Direct,
+    private val tastingDao: CoffeeTastingDao? = null,
 ) {
     fun getActiveBags(): Flow<List<CoffeeBagEntity>> = coffeeBagDao.getActive()
 
@@ -22,20 +24,52 @@ class CoffeeBagRepository(
 
     suspend fun getBagByIdOnce(id: Long): CoffeeBagEntity? = coffeeBagDao.getByIdOnce(id)
 
-    suspend fun insertBag(entity: CoffeeBagEntity): Long = transactionRunner.runInTransaction {
+    suspend fun insertBag(entity: CoffeeBagEntity): Long = insertBag(entity, owner = null)
+
+    internal suspend fun insertBag(
+        entity: CoffeeBagEntity,
+        owner: SavedCoffeeBagOwner?,
+    ): Long = transactionRunner.runInTransaction {
         entity.scanSessionId?.let { token ->
             coffeeBagDao.findByScanSessionId(token)?.let { return@runInTransaction -1L }
         }
-        val coffeeDao = identityDao ?: return@runInTransaction coffeeBagDao.insert(entity)
-        val identity = entity.coffeeId?.let { id ->
+        val coffeeDao = identityDao ?: run {
+            check(owner == null)
+            return@runInTransaction coffeeBagDao.insert(entity)
+        }
+        val record = (owner as? SavedCoffeeBagOwner.Record)?.let { checkNotNull(tastingDao?.find(it.id)) }
+        val sourcePack = (owner as? SavedCoffeeBagOwner.Pack)?.let { checkNotNull(coffeeBagDao.getByIdOnce(it.id)) }
+        val identityId = when (owner) {
+            is SavedCoffeeBagOwner.Record -> record?.coffeeId
+            is SavedCoffeeBagOwner.Pack -> sourcePack?.coffeeId
+            null -> entity.coffeeId
+        }
+        val identity = identityId?.let { id ->
             requireNotNull(coffeeDao.getById(id)) { "Unknown coffee identity" }
         } ?: CoffeeIdentityEntity(
-            name = entity.name, roaster = entity.roaster, isDecaf = entity.isDecaf,
-            decafStatusKnown = entity.decafStatusKnown,
+            name = record?.coffeeName ?: sourcePack?.name ?: entity.name,
+            roaster = when {
+                record != null -> record.roaster
+                sourcePack != null -> sourcePack.roaster
+                else -> entity.roaster
+            },
+            isDecaf = sourcePack?.decafStatus ?: entity.isDecaf,
+            decafStatusKnown = sourcePack?.decafStatus != null || entity.decafStatusKnown,
         ).let { it.copy(id = coffeeDao.insert(it)) }
+        if (record != null && record.coffeeId == null) {
+            check(tastingDao?.linkCoffee(record.id, identity.id) == 1)
+        }
+        if (sourcePack != null && sourcePack.coffeeId == null) {
+            coffeeBagDao.update(sourcePack.copy(coffeeId = identity.id))
+        }
+        val caffeine = identity.decafStatus ?: entity.decafStatus.takeIf { owner != null }
+        if (identity.decafStatus == null && caffeine != null) {
+            coffeeDao.update(identity.copy(isDecaf = caffeine, decafStatusKnown = true))
+        }
         val pack = entity.copy(
-            coffeeId = identity.id, name = identity.name, roaster = identity.roaster, isDecaf = identity.isDecaf,
-            decafStatusKnown = identity.decafStatusKnown,
+            coffeeId = identity.id, name = identity.name, roaster = identity.roaster, isDecaf = caffeine ?: identity.isDecaf,
+            decafStatusKnown = caffeine != null,
+            decafProcess = if (owner == null || caffeine == true) entity.decafProcess else null,
             packNumber = coffeeBagDao.nextPackNumber(identity.id),
         )
         val id = coffeeBagDao.insert(pack)

@@ -52,6 +52,7 @@ import com.adsamcik.starlitcoffee.data.network.llm.StubLlmInferenceProvider
 import com.adsamcik.starlitcoffee.data.network.ocr.OcrService
 import com.adsamcik.starlitcoffee.data.repository.BrewLogRepository
 import com.adsamcik.starlitcoffee.data.repository.CoffeeBagRepository
+import com.adsamcik.starlitcoffee.data.repository.SavedCoffeeBagOwner
 import com.adsamcik.starlitcoffee.data.repository.CoffeeUsageLogResult
 import com.adsamcik.starlitcoffee.data.repository.CoffeeUsageRepository
 import com.adsamcik.starlitcoffee.data.repository.RatioPresetRepository
@@ -1427,6 +1428,9 @@ class BrewViewModel @Suppress("LongParameterList") constructor(
         return insertCoffeeBag(input, repository).bagId
     }
 
+    internal suspend fun addBagToSavedCoffee(input: CoffeeBagInput, owner: SavedCoffeeBagOwner): Long =
+        insertCoffeeBag(input, checkNotNull(coffeeBagRepository), owner).bagId
+
     suspend fun addScannedCoffeeBagAndAwait(
         input: CoffeeBagInput,
         scanSessionId: String,
@@ -1511,6 +1515,7 @@ class BrewViewModel @Suppress("LongParameterList") constructor(
     private suspend fun insertCoffeeBag(
         input: CoffeeBagInput,
         repository: CoffeeBagRepository,
+        owner: SavedCoffeeBagOwner? = null,
     ): ScannedBagInsertResult {
         val normalizedBarcode = BarcodeInsights.normalizeBarcode(input.barcode)
             ?: input.barcode?.trim()?.takeIf { it.isNotBlank() }
@@ -1554,7 +1559,7 @@ class BrewViewModel @Suppress("LongParameterList") constructor(
             tastingNotes = input.tastingNotes,
             locale = locale,
         )
-        val newId = repository.insertBag(entity)
+        val newId = repository.insertBag(entity, owner)
         val insertResult = if (newId == -1L && input.scanSessionId != null) {
             val existing = checkNotNull(repository.findByScanSessionId(input.scanSessionId)) {
                 "Scan-session insert was ignored without an existing coffee bag"

@@ -37,6 +37,7 @@ class BrewViewModelFactory(
                 brewLogRepository = BrewLogRepository(database, database.brewLogDao(), database.flavorTagDao()),
                 coffeeBagRepository = CoffeeBagRepository(
                     database.coffeeBagDao(), database.coffeeIdentityDao(), TransactionRunner.room(database),
+                    tastingDao = database.coffeeTastingDao(),
                 ),
                 grindMemoryRepository = GrindMemoryRepository(database.grindMemoryDao()),
                 coffeeUsageRepository = CoffeeUsageRepository(

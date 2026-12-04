@@ -50,6 +50,9 @@ import com.adsamcik.starlitcoffee.data.db.entity.CoffeeIdentityEntity
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeTastingEntity
 import com.adsamcik.starlitcoffee.data.model.BrewRating
 import com.adsamcik.starlitcoffee.data.repository.CoffeeTastingRepository
+import com.adsamcik.starlitcoffee.data.repository.SavedCoffeeBagOwner
+import com.adsamcik.starlitcoffee.ui.component.AddBagToCoffeeSheet
+import com.adsamcik.starlitcoffee.ui.component.BagFormCoffee
 import com.adsamcik.starlitcoffee.ui.component.BrewRatingRow
 import com.adsamcik.starlitcoffee.ui.component.DestructiveActionDialog
 import com.adsamcik.starlitcoffee.ui.component.ScreenTopBar
@@ -74,7 +77,9 @@ internal fun CoffeeTastingEditorScreen(
     onBack: () -> Unit,
     onFinished: () -> Unit,
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val editorState by viewModel.state.collectAsStateWithLifecycle()
+    var bagAdded by rememberSaveable { mutableStateOf(false) }
+    val state = if (bagAdded) TastingEditorState.Finished else editorState
     val isBagFeedback = bagId != null
     val ready = state as? TastingEditorState.Ready
     val working = ready?.isWorking == true || state == TastingEditorState.Finished
@@ -107,6 +112,7 @@ internal fun CoffeeTastingEditorScreen(
             }
             TastingEditorState.LoadFailed -> CoffeeCollectionLoadError(onRetry = viewModel::load)
             is TastingEditorState.Ready -> {
+                var addingBag by rememberSaveable(current.initial.id) { mutableStateOf(false) }
                 val bags by brewViewModel.coffeeBags.collectAsStateWithLifecycle()
                 val identities by brewViewModel.coffeeIdentities.collectAsStateWithLifecycle()
                 val records by remember(repository) {
@@ -128,8 +134,27 @@ internal fun CoffeeTastingEditorScreen(
                     isCurrent = isCurrent,
                     onSave = viewModel::save,
                     onDelete = viewModel::delete,
+                    onAddBag = { addingBag = true }.takeIf { !current.isNew && !isBagFeedback },
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 )
+                if (addingBag) {
+                    val identity = identities.firstOrNull { it.id == current.initial.coffeeId }
+                    AddBagToCoffeeSheet(
+                        coffee = BagFormCoffee(
+                            name = identity?.name ?: current.initial.coffeeName,
+                            roaster = if (identity == null) current.initial.roaster else identity.roaster,
+                            decafStatus = identity?.decafStatus,
+                        ),
+                        owner = SavedCoffeeBagOwner.Record(current.initial.id),
+                        existingBags = bags,
+                        brewViewModel = brewViewModel,
+                        onDismiss = { addingBag = false },
+                        onSaved = {
+                            bagAdded = true
+                            addingBag = false
+                        },
+                    )
+                }
             }
         }
     }
@@ -145,6 +170,7 @@ private fun CoffeeEditorForm(
     isCurrent: Boolean,
     onSave: (String, String, BrewRating?, String, Long?) -> Unit,
     onDelete: () -> Unit,
+    onAddBag: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val initial = state.initial
@@ -161,6 +187,8 @@ private fun CoffeeEditorForm(
     val enabled = !state.isWorking
     val canSave = enabled && name.isNotBlank() &&
         (!isBagFeedback || !state.isNew || rating != null || notes.isNotBlank())
+    fun hasEdits() = name != initial.coffeeName || roaster != initial.roaster.orEmpty() ||
+        rating != BrewRating.fromStoredValue(initial.rating) || notes != initial.notes.orEmpty() || linkedCoffeeId != null
 
     var focusedNewName by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(isCurrent) {
@@ -251,6 +279,17 @@ private fun CoffeeEditorForm(
                             linkedCoffeeId = coffee.id
                         }
                     }
+                }
+            }
+            if (onAddBag != null) {
+                FilledTonalButton(
+                    onClick = {
+                        focusManager.clearFocus()
+                        if (!hasEdits()) onAddBag()
+                    },
+                    enabled = enabled && !hasEdits(),
+                ) {
+                    Text(stringResource(R.string.prep_add_pack))
                 }
             }
             Column {

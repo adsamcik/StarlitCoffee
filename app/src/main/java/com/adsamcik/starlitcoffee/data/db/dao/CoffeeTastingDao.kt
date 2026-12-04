@@ -22,6 +22,9 @@ interface CoffeeTastingDao {
     @Update
     suspend fun update(tasting: CoffeeTastingEntity): Int
 
+    @Query("UPDATE coffee_tastings SET coffeeId = :coffeeId WHERE id = :id")
+    suspend fun linkCoffee(id: String, coffeeId: Long): Int
+
     @Query("DELETE FROM coffee_tastings WHERE id = :id")
     suspend fun delete(id: String)
 }

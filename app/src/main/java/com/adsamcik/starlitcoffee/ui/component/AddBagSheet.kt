@@ -234,6 +234,7 @@ fun AddBagSheet(
     onDiscardDraft: (() -> Unit)? = null,
     initialReviewLocation: BagDraftReviewLocation = BagDraftReviewLocation(),
     onReviewLocationChange: ((BagDraftReviewLocation) -> Unit)? = null,
+    savedCoffee: BagFormCoffee? = null,
 ) {
     val uriHandler = LocalUriHandler.current
     val correctionContext = LocalContext.current
@@ -404,11 +405,13 @@ fun AddBagSheet(
         bagToEdit,
         editBagMetadata,
         initialFormOverride,
+        savedCoffee,
         locale,
     ) {
         initialFormOverride ?: BagFormSnapshot(
-            name = bagToEdit?.name ?: ocrPrefill?.name ?: initialName ?: "",
-            roaster = bagToEdit?.roaster ?: ocrPrefill?.roaster ?: initialRoaster ?: "",
+            name = savedCoffee?.name ?: bagToEdit?.name ?: ocrPrefill?.name ?: initialName ?: "",
+            roaster = if (savedCoffee != null) savedCoffee.roaster.orEmpty()
+                else bagToEdit?.roaster ?: ocrPrefill?.roaster ?: initialRoaster ?: "",
             originCountry = editBagMetadata?.origin ?: ocrPrefill?.origin ?: "",
             originRegion = editBagMetadata?.region ?: ocrPrefill?.region ?: "",
             farm = bagToEdit?.farm ?: ocrPrefill?.farm ?: "",
@@ -420,7 +423,7 @@ fun AddBagSheet(
             barcode = bagToEdit?.barcode ?: initialBarcode.orEmpty(),
             weight = bagToEdit?.weightG?.let { bagWeightInputText(it, locale) } ?: ocrPrefill?.weight ?: "",
             notes = bagToEdit?.notes ?: "",
-            isDecaf = if (bagToEdit != null) bagToEdit.decafStatus else ocrPrefill?.isDecaf,
+            isDecaf = savedCoffee?.decafStatus ?: if (bagToEdit != null) bagToEdit.decafStatus else ocrPrefill?.isDecaf,
             decafProcess = bagToEdit?.decafProcess,
             roastDateMillis = bagToEdit?.roastDate ?: ocrPrefill?.roastDate?.let { DateParser.parse(it) },
             expiryDateMillis = bagToEdit?.expiryDate ?: ocrPrefill?.expiryDate?.let { DateParser.parse(it) },
@@ -595,7 +598,7 @@ fun AddBagSheet(
         previousEnrichmentForm = initialForm
     }
     fun requestPotentiallyDestructiveAction(action: () -> Unit) {
-        val confirmDismiss = shouldConfirmBagDismiss(isEditMode, initialForm, readForm(),
+        val confirmDismiss = shouldConfirmBagDismiss(isEditMode || savedCoffee != null, initialForm, readForm(),
             !capturedPhotoUris.isNullOrBlank(), !traceabilityUrl.isNullOrBlank() || qrExploredMetadata != null)
         if (confirmDismiss) pendingDiscardAction = action else action()
     }
@@ -642,13 +645,19 @@ fun AddBagSheet(
         changeField(key, proposed)
         return true
     }
-    val fields = listOf(
-        LabelFormField("name", R.string.label_name_required, { name }, nameSuggestions),
-        LabelFormField("roaster", R.string.label_roaster, { roaster }, roasterSuggestions),
+    val originFields = listOf(
         LabelFormField("origin", R.string.label_origin, { originCountry }, originSuggestions),
         LabelFormField("region", R.string.label_region, { originRegion }, regionSuggestions),
     )
-    val optionalFields = listOf(
+    val fields = if (savedCoffee == null) {
+        listOf(
+            LabelFormField("name", R.string.label_name_required, { name }, nameSuggestions),
+            LabelFormField("roaster", R.string.label_roaster, { roaster }, roasterSuggestions),
+        ) + originFields
+    } else {
+        emptyList()
+    }
+    val optionalFields = (if (savedCoffee == null) emptyList() else originFields) + listOf(
         LabelFormField("roastLevel", R.string.label_roast_level, { roastLevel }, roastLevelSuggestions, true),
         LabelFormField("variety", R.string.label_variety, { variety }, varietySuggestions, true),
         LabelFormField("farm", R.string.label_farm, { farm }, farmSuggestions),
@@ -658,6 +667,7 @@ fun AddBagSheet(
         LabelFormField("barcode", R.string.label_barcode_ean, { barcode }),
         LabelFormField("notes", R.string.label_notes, { notes }),
     )
+    val canEditDecaf = savedCoffee?.decafStatus == null
     val showDecafProcess = isDecaf == true
     val decafProcessValue = resources.bagDecafProcessDisplay(decafProcess).orEmpty()
     val decafProcessNeedsCheck = showDecafProcess && needsCheck("decafProcess", decafProcessValue)
@@ -668,7 +678,9 @@ fun AddBagSheet(
         }
     val visibleKeys = listOf("photos") + fields.map { it.key } + listOf("weight", "roastDate", "more") +
         (if (showMoreDetails) {
-            optionalFields.map { it.key } + listOfNotNull("expiryDate", "isDecaf", "decafProcess".takeIf { showDecafProcess }, "sourceNotes")
+            optionalFields.map { it.key } + listOfNotNull(
+                "expiryDate", "isDecaf".takeIf { canEditDecaf }, "decafProcess".takeIf { showDecafProcess }, "sourceNotes",
+            )
         } else emptyList())
     val keyboardFieldKeys = fields.map { it.key } + "weight"
     val fieldFocus = remember(keyboardFieldKeys) { keyboardFieldKeys.associateWith { FocusRequester() } }
@@ -728,7 +740,11 @@ fun AddBagSheet(
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
                 TopAppBar(title = {
-                    Text(stringResource(if (isEditMode) R.string.screen_edit_coffee_title else R.string.screen_add_coffee_title),
+                    Text(stringResource(when {
+                        savedCoffee != null -> R.string.prep_new_pack
+                        isEditMode -> R.string.screen_edit_coffee_title
+                        else -> R.string.screen_add_coffee_title
+                    }),
                         modifier = Modifier.semantics { heading() })
                 }, navigationIcon = {
                     IconButton(onClick = ::dismissReview, enabled = !isSaving) {
@@ -750,6 +766,12 @@ fun AddBagSheet(
                 LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp).testTag("label-review-list"), state = listState,
                     verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     item(key = "photos") {
+                        if (savedCoffee != null) {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                Text(savedCoffee.name, style = MaterialTheme.typography.titleLarge)
+                                savedCoffee.roaster?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                            }
+                        }
                         CapturedPhotoReviewStrip(capturedPhotoUris, !isSaving, onAddPhoto = onScanMorePhotos?.let { addPhoto ->
                             {
                                 focusManager.clearFocus()
@@ -793,7 +815,7 @@ fun AddBagSheet(
                             suggestion = pendingSuggestions["weight"], onAcceptSuggestion = { accept("weight") },
                             onKeepMine = { changeField("weight", weight) },
                             needsReview = needsCheck("weight", weight),
-                            shape = labelReviewGroupShape(),
+                            shape = labelReviewGroupShape(first = savedCoffee != null),
                             error = stringResource(R.string.msg_invalid_weight).takeUnless { weightValidation.isValid }) {
                             val weightLabel = stringResource(R.string.label_weight_grams)
                             TextField(weight, { changeField("weight", it) }, singleLine = true, enabled = !isSaving,
@@ -862,7 +884,7 @@ fun AddBagSheet(
                                 { changeField("expiryDate", expiryDateMillis?.toString()) }, { changeField("expiryDate", it?.toString()) },
                                 needsCheck("expiryDate", expiryDateMillis?.let(DateParser::format).orEmpty()))
                         }
-                        item(key = "isDecaf") {
+                        if (canEditDecaf) item(key = "isDecaf") {
                             LabelReviewField("isDecaf", stringResource(R.string.label_decaf_coffee), when (isDecaf) {
                                 true -> stringResource(R.string.label_decaf)
                                 false -> stringResource(R.string.label_review_not_decaf)
@@ -1065,6 +1087,7 @@ fun AddBagSheet(
                         isSaving -> R.string.label_review_saving
                         saveErrorResId != null -> R.string.action_review_retry_save
                         isEditMode -> R.string.action_save
+                        savedCoffee != null -> R.string.action_save_simple
                         else -> R.string.action_save_coffee
                     }), style = MaterialTheme.typography.labelLarge)
                 }
