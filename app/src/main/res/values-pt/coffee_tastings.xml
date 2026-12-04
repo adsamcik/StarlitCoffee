@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffee_tastings">Degustações</string>
+    <string name="msg_coffee_tastings_subtitle">Cafés que provaste</string>
+    <string name="action_log_coffee_tasting">Registar degustação</string>
+    <string name="screen_edit_coffee_tasting">Editar degustação</string>
+    <string name="msg_no_coffee_tastings">Ainda não há degustações</string>
+    <string name="msg_could_not_load_coffee_tastings">Não foi possível carregar as degustações</string>
+    <string name="msg_coffee_tasting_missing">Esta degustação já não está disponível.</string>
+    <string name="dialog_delete_coffee_tasting">Eliminar a degustação?</string>
+    <string name="msg_delete_coffee_tasting">A degustação será eliminada juntamente com a avaliação e as notas.</string>
+    <string name="msg_coffee_tasting_saved">Degustação guardada</string>
+</resources>

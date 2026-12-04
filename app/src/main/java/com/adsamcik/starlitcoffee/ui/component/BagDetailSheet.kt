@@ -83,6 +83,7 @@ fun BagDetailSheet(
     onDelete: () -> Unit,
     isDeleting: Boolean = false,
     onEdit: () -> Unit,
+    onLogTasting: () -> Unit,
     onRescan: () -> Unit = {},
     onWeightAdjust: (Long, Float) -> Unit = { _, _ -> },
     onLogCoffeeUsed: ((Long, Float) -> Unit)? = null,
@@ -193,6 +194,10 @@ fun BagDetailSheet(
                         contentDescription = stringResource(R.string.action_edit_bag),
                     )
                 }
+            }
+
+            TextButton(onClick = onLogTasting, enabled = !isDeleting) {
+                Text(stringResource(R.string.action_log_coffee_tasting))
             }
 
             // Photo gallery

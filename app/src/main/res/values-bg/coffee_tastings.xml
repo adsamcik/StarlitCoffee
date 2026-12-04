@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffee_tastings">Дегустации</string>
+    <string name="msg_coffee_tastings_subtitle">Кафета, които сте опитали</string>
+    <string name="action_log_coffee_tasting">Запишете дегустация</string>
+    <string name="screen_edit_coffee_tasting">Редактиране на дегустация</string>
+    <string name="msg_no_coffee_tastings">Все още няма дегустации</string>
+    <string name="msg_could_not_load_coffee_tastings">Дегустациите не можаха да се заредят</string>
+    <string name="msg_coffee_tasting_missing">Тази дегустация вече не е налична.</string>
+    <string name="dialog_delete_coffee_tasting">Да се изтрие ли дегустацията?</string>
+    <string name="msg_delete_coffee_tasting">Дегустацията, оценката и бележките към нея ще бъдат изтрити.</string>
+    <string name="msg_coffee_tasting_saved">Дегустацията е запазена</string>
+</resources>

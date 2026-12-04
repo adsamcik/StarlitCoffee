@@ -134,6 +134,7 @@ fun BagInventoryScreen(
     brewViewModel: BrewViewModel,
     onNavigateToScan: () -> Unit,
     onNavigateToBrewWithBag: (Long) -> Unit,
+    onLogTasting: (Long) -> Unit,
     onNavigateToRescan: (Long) -> Unit = {},
     onOpenDraft: (String) -> Unit = {},
     onBack: () -> Unit = {},
@@ -147,6 +148,7 @@ fun BagInventoryScreen(
     onScanDraftTransferResultConsumed: () -> Unit = {},
 ){
     val bags by brewViewModel.coffeeBags.collectAsStateWithLifecycle()
+    val inventoryLoaded by brewViewModel.isCoffeeBagInventoryLoaded.collectAsStateWithLifecycle()
     val allBrewLogs by brewViewModel.brewLogs.collectAsStateWithLifecycle()
     val allCoffeeUsageEntries by brewViewModel.coffeeUsageEntries.collectAsStateWithLifecycle()
     val flavorTags by brewViewModel.flavorTags.collectAsStateWithLifecycle()
@@ -196,12 +198,12 @@ fun BagInventoryScreen(
 
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
     var archiveExpanded by rememberSaveable { mutableStateOf(false) }
-    var selectedBagId by remember { mutableStateOf<Long?>(null) }
+    var selectedBagId by rememberSaveable { mutableStateOf<Long?>(null) }
     val selectedBag = remember(selectedBagId, bags) {
         selectedInventoryBag(bags, selectedBagId)
     }
-    LaunchedEffect(selectedBagId, selectedBag) {
-        if (selectedBagId != null && selectedBag == null) selectedBagId = null
+    LaunchedEffect(inventoryLoaded, selectedBagId, selectedBag) {
+        if (inventoryLoaded && selectedBagId != null && selectedBag == null) selectedBagId = null
     }
     var editBagId by rememberSaveable { mutableStateOf<Long?>(null) }
     val editBag = remember(editBagId, bags) {
@@ -925,6 +927,7 @@ fun BagInventoryScreen(
         )
         BagDetailSheet(
             bag = bag,
+            onLogTasting = { onLogTasting(bag.id) },
             brewLogs = bagBrewLogs,
             coffeeUsageEntries = bagCoffeeUsageEntries,
             flavorTags = bagFlavorTags,

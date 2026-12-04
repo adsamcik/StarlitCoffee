@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffee_tastings">Kušanja</string>
+    <string name="msg_coffee_tastings_subtitle">Kave koje ste kušali</string>
+    <string name="action_log_coffee_tasting">Zabilježi kušanje</string>
+    <string name="screen_edit_coffee_tasting">Uredi kušanje</string>
+    <string name="msg_no_coffee_tastings">Još nema kušanja</string>
+    <string name="msg_could_not_load_coffee_tastings">Kušanja nije bilo moguće učitati</string>
+    <string name="msg_coffee_tasting_missing">Ovo kušanje više nije dostupno.</string>
+    <string name="dialog_delete_coffee_tasting">Izbrisati kušanje?</string>
+    <string name="msg_delete_coffee_tasting">Kušanje će se izbrisati zajedno s ocjenom i bilješkama.</string>
+    <string name="msg_coffee_tasting_saved">Kušanje je spremljeno</string>
+</resources>

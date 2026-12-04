@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffee_tastings">Smagninger</string>
+    <string name="msg_coffee_tastings_subtitle">Kaffer, du har smagt</string>
+    <string name="action_log_coffee_tasting">Registrer smagning</string>
+    <string name="screen_edit_coffee_tasting">Rediger smagning</string>
+    <string name="msg_no_coffee_tastings">Ingen smagninger endnu</string>
+    <string name="msg_could_not_load_coffee_tastings">Smagningerne kunne ikke indlæses</string>
+    <string name="msg_coffee_tasting_missing">Denne smagning er ikke længere tilgængelig.</string>
+    <string name="dialog_delete_coffee_tasting">Slet smagningen?</string>
+    <string name="msg_delete_coffee_tasting">Smagningen slettes sammen med dens bedømmelse og noter.</string>
+    <string name="msg_coffee_tasting_saved">Smagning gemt</string>
+</resources>

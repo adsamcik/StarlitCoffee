@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffee_tastings">Proeverijen</string>
+    <string name="msg_coffee_tastings_subtitle">Koffies die je hebt geproefd</string>
+    <string name="action_log_coffee_tasting">Proeverij vastleggen</string>
+    <string name="screen_edit_coffee_tasting">Proeverij bewerken</string>
+    <string name="msg_no_coffee_tastings">Nog geen proeverijen</string>
+    <string name="msg_could_not_load_coffee_tastings">De proeverijen konden niet worden geladen</string>
+    <string name="msg_coffee_tasting_missing">Deze proeverij is niet meer beschikbaar.</string>
+    <string name="dialog_delete_coffee_tasting">Proeverij verwijderen?</string>
+    <string name="msg_delete_coffee_tasting">De proeverij wordt samen met de beoordeling en notities verwijderd.</string>
+    <string name="msg_coffee_tasting_saved">Proeverij opgeslagen</string>
+</resources>

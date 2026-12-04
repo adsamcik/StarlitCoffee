@@ -30,11 +30,11 @@ class MigrationTest {
      * drift (a forgotten column/index) that would crash on app upgrade.
      */
     @Test
-    fun migrateAll10To22_matchesExportedSchema() {
+    fun migrateAll10To23_matchesExportedSchema() {
         helper.createDatabase(MIGRATION_TEST_DB, 10).close()
         helper.runMigrationsAndValidate(
             MIGRATION_TEST_DB,
-            22,
+            23,
             true,
             *AppDatabase.ALL_MIGRATIONS,
         ).close()

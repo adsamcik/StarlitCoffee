@@ -11,6 +11,7 @@ import com.adsamcik.starlitcoffee.data.db.dao.ActiveBrewSessionDao
 import com.adsamcik.starlitcoffee.data.db.dao.BrewLogDao
 import com.adsamcik.starlitcoffee.data.db.dao.CoffeeBagDao
 import com.adsamcik.starlitcoffee.data.db.dao.CoffeeIdentityDao
+import com.adsamcik.starlitcoffee.data.db.dao.CoffeeTastingDao
 import com.adsamcik.starlitcoffee.data.db.dao.GrindMemoryDao
 import com.adsamcik.starlitcoffee.data.db.dao.CoffeeUsageDao
 import com.adsamcik.starlitcoffee.data.db.dao.CustomBrewerProfileDao
@@ -24,6 +25,7 @@ import com.adsamcik.starlitcoffee.data.db.entity.ActiveBrewSessionEntity
 import com.adsamcik.starlitcoffee.data.db.entity.BrewLogEntity
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeIdentityEntity
+import com.adsamcik.starlitcoffee.data.db.entity.CoffeeTastingEntity
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBarcodeEntity
 import com.adsamcik.starlitcoffee.data.db.entity.TypeGrindSettingEntity
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeGrindSettingEntity
@@ -43,6 +45,7 @@ import com.adsamcik.starlitcoffee.data.db.entity.UserBarcodeStemEntity
         SavedRecipeEntity::class,
         CoffeeBagEntity::class,
         CoffeeIdentityEntity::class,
+        CoffeeTastingEntity::class,
         CoffeeBarcodeEntity::class,
         TypeGrindSettingEntity::class,
         CoffeeGrindSettingEntity::class,
@@ -56,7 +59,7 @@ import com.adsamcik.starlitcoffee.data.db.entity.UserBarcodeStemEntity
         UserBarcodeStemEntity::class,
         CupPresetEntity::class,
     ],
-    version = 22,
+    version = 23,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -64,6 +67,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun recipeDao(): RecipeDao
     abstract fun coffeeBagDao(): CoffeeBagDao
     abstract fun coffeeIdentityDao(): CoffeeIdentityDao
+    abstract fun coffeeTastingDao(): CoffeeTastingDao
     abstract fun grindMemoryDao(): GrindMemoryDao
     abstract fun coffeeUsageDao(): CoffeeUsageDao
     abstract fun brewLogDao(): BrewLogDao
@@ -400,6 +404,23 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_22_23 = object : Migration(22, 23) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS coffee_tastings (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        coffeeName TEXT NOT NULL,
+                        roaster TEXT,
+                        rating REAL,
+                        notes TEXT,
+                        loggedAt INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
         // Single source of truth for the migration set, shared by the
         // production builder and MigrationTest so the two cannot drift.
         internal val ALL_MIGRATIONS: Array<Migration> = arrayOf(
@@ -420,6 +441,7 @@ abstract class AppDatabase : RoomDatabase() {
             MIGRATION_19_20,
             CoffeeMemoryMigration,
             CoffeeCaffeineStatusMigration,
+            MIGRATION_22_23,
         )
 
         /**

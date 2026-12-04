@@ -1,6 +1,7 @@
 package com.adsamcik.starlitcoffee.navigation
 
 import android.app.Application
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -60,6 +61,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.adsamcik.starlitcoffee.R
 import com.adsamcik.starlitcoffee.data.db.AppDatabase
+import com.adsamcik.starlitcoffee.data.repository.CoffeeTastingRepository
 import com.adsamcik.starlitcoffee.data.brewing.session.ActiveBrewSessionEntityMapper
 import com.adsamcik.starlitcoffee.data.brewing.session.ActiveBrewSessionRestoreResult
 import com.adsamcik.starlitcoffee.data.brewing.session.BrewSessionRuntime
@@ -76,6 +78,8 @@ import com.adsamcik.starlitcoffee.ui.screen.BloomAnimationSettingsScreen
 import com.adsamcik.starlitcoffee.ui.screen.BrewLogScreen
 import com.adsamcik.starlitcoffee.ui.screen.BrewLogDetailScreen
 import com.adsamcik.starlitcoffee.ui.screen.CalculatorBrewScreen
+import com.adsamcik.starlitcoffee.ui.screen.CoffeeTastingEditorScreen
+import com.adsamcik.starlitcoffee.ui.screen.CoffeeTastingsScreen
 import com.adsamcik.starlitcoffee.ui.screen.BrewTimerScreen
 import com.adsamcik.starlitcoffee.ui.screen.BrewSessionScreen
 import com.adsamcik.starlitcoffee.ui.screen.ColdBrewStartSheet
@@ -115,6 +119,7 @@ import com.adsamcik.starlitcoffee.viewmodel.BrewLogFeedbackViewModel
 import com.adsamcik.starlitcoffee.viewmodel.BrewLogFeedbackViewModelFactory
 import com.adsamcik.starlitcoffee.viewmodel.BrewLogListViewModel
 import com.adsamcik.starlitcoffee.viewmodel.BrewLogListViewModelFactory
+import com.adsamcik.starlitcoffee.viewmodel.CoffeeTastingEditorViewModel
 import com.adsamcik.starlitcoffee.viewmodel.CalculatorViewModel
 import com.adsamcik.starlitcoffee.viewmodel.CupPresetEditorViewModel
 import com.adsamcik.starlitcoffee.viewmodel.CupPresetEditorViewModelFactory
@@ -158,6 +163,7 @@ fun StarlitNavHost() {
     val database = remember { AppDatabase.getInstance(context) }
     val userPreferencesRepository = remember { UserPreferencesRepository(context) }
     val cupPresetRepository = remember { CupPresetRepository(database.cupPresetDao()) }
+    val tastingRepository = remember(database) { CoffeeTastingRepository(database.coffeeTastingDao()) }
     val brewViewModel: BrewViewModel = viewModel(
         factory = BrewViewModelFactory(context as Application),
     )
@@ -791,6 +797,11 @@ fun StarlitNavHost() {
                         onNavigateToRescan = { bagId ->
                             navController.navigate(RescanBag(bagId))
                         },
+                        onLogTasting = { bagId ->
+                            navController.navigate(
+                                CoffeeTastingEditor(UUID.randomUUID().toString(), isNew = true, bagId = bagId),
+                            )
+                        },
                         onOpenDraft = { sessionId ->
                             navController.navigate(BagDraft(sessionId))
                         },
@@ -813,6 +824,37 @@ fun StarlitNavHost() {
                         onScanDraftTransferResultConsumed = {
                             backStackEntry.savedStateHandle
                                 .consumeOneShotResult<String>(SCAN_DRAFT_TRANSFER_RESULT_KEY)
+                        },
+                    )
+                }
+                composable<CoffeeTastings> {
+                    CoffeeTastingsScreen(
+                        repository = tastingRepository,
+                        onAdd = {
+                            navController.navigate(CoffeeTastingEditor(UUID.randomUUID().toString(), isNew = true))
+                        },
+                        onEdit = { id -> navController.navigate(CoffeeTastingEditor(id)) },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable<CoffeeTastingEditor> { entry ->
+                    val route = entry.toRoute<CoffeeTastingEditor>()
+                    val editor: CoffeeTastingEditorViewModel = viewModel(viewModelStoreOwner = entry) {
+                        CoffeeTastingEditorViewModel(tastingRepository, route.tastingId, route.isNew) {
+                            route.bagId?.let { database.coffeeBagDao().getByIdOnce(it) }
+                        }
+                    }
+                    CoffeeTastingEditorScreen(
+                        viewModel = editor,
+                        isNew = route.isNew,
+                        isCurrent = navBackStackEntry == entry,
+                        onBack = { navController.popBackStack() },
+                        onFinished = {
+                            if (navController.currentBackStackEntry == entry &&
+                                navController.popBackStack() && route.bagId != null
+                            ) {
+                                Toast.makeText(context, R.string.msg_coffee_tasting_saved, Toast.LENGTH_SHORT).show()
+                            }
                         },
                     )
                 }
@@ -843,6 +885,7 @@ fun StarlitNavHost() {
                         },
                         onNavigateToRecipes = { navController.navigate(SavedRecipes) },
                         onNavigateToBags = { navController.navigate(BagInventory) },
+                        onNavigateToTastings = { navController.navigate(CoffeeTastings) },
                         onNavigateToSettings = { navController.navigate(Settings) },
                     )
                 }

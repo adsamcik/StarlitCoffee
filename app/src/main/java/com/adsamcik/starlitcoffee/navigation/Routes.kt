@@ -40,6 +40,16 @@ object SavedRecipes
 object BagInventory
 
 @Serializable
+object CoffeeTastings
+
+@Serializable
+data class CoffeeTastingEditor(
+    val tastingId: String,
+    val isNew: Boolean = false,
+    val bagId: Long? = null,
+)
+
+@Serializable
 object BrewLogList
 
 @Serializable

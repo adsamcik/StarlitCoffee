@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,6 +23,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -49,9 +52,10 @@ fun BrewRatingRow(
     onSelect: (BrewRating) -> Unit,
     modifier: Modifier = Modifier,
     showLabels: Boolean = true,
+    enabled: Boolean = true,
 ) {
     Row(
-        modifier = modifier,
+        modifier = modifier.selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         BrewRating.ordered.forEach { tier ->
@@ -66,11 +70,13 @@ fun BrewRatingRow(
                     .clip(RoundedCornerShape(16.dp))
                     .selectable(
                         selected = isSelected,
+                        enabled = enabled,
+                        role = Role.RadioButton,
                         onClick = { onSelect(tier) },
                     )
                     .sizeIn(minWidth = RatingFaceTouchTarget, minHeight = RatingFaceTouchTarget)
                     .padding(vertical = 8.dp, horizontal = 2.dp)
-                    .clearAndSetSemantics { contentDescription = faceCd },
+                    .semantics { contentDescription = faceCd },
             ) {
                 Image(
                     painter = painterResource(tier.iconRes()),
@@ -84,7 +90,7 @@ fun BrewRatingRow(
                         text = stringResource(tier.labelRes()),
                         style = MaterialTheme.typography.labelSmall,
                         textAlign = TextAlign.Center,
-                        maxLines = 1,
+                        modifier = Modifier.clearAndSetSemantics {},
                         color = if (isSelected) {
                             MaterialTheme.colorScheme.onSurface
                         } else {

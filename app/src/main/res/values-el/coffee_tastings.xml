@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffee_tastings">Δοκιμές καφέ</string>
+    <string name="msg_coffee_tastings_subtitle">Καφέδες που έχετε δοκιμάσει</string>
+    <string name="action_log_coffee_tasting">Καταγραφή δοκιμής</string>
+    <string name="screen_edit_coffee_tasting">Επεξεργασία δοκιμής</string>
+    <string name="msg_no_coffee_tastings">Δεν υπάρχουν ακόμα δοκιμές</string>
+    <string name="msg_could_not_load_coffee_tastings">Δεν ήταν δυνατή η φόρτωση των δοκιμών</string>
+    <string name="msg_coffee_tasting_missing">Αυτή η δοκιμή δεν είναι πλέον διαθέσιμη.</string>
+    <string name="dialog_delete_coffee_tasting">Να διαγραφεί η δοκιμή;</string>
+    <string name="msg_delete_coffee_tasting">Θα διαγραφούν η δοκιμή, η βαθμολογία και οι σημειώσεις της.</string>
+    <string name="msg_coffee_tasting_saved">Η δοκιμή αποθηκεύτηκε</string>
+</resources>

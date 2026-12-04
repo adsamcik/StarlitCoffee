@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_coffee_tastings">Ragavimai</string>
+    <string name="msg_coffee_tastings_subtitle">Kavos, kurių ragavote</string>
+    <string name="action_log_coffee_tasting">Užregistruoti ragavimą</string>
+    <string name="screen_edit_coffee_tasting">Redaguoti ragavimą</string>
+    <string name="msg_no_coffee_tastings">Ragavimų dar nėra</string>
+    <string name="msg_could_not_load_coffee_tastings">Nepavyko įkelti ragavimų</string>
+    <string name="msg_coffee_tasting_missing">Šis ragavimas nebepasiekiamas.</string>
+    <string name="dialog_delete_coffee_tasting">Ištrinti ragavimą?</string>
+    <string name="msg_delete_coffee_tasting">Ragavimas bus ištrintas kartu su įvertinimu ir pastabomis.</string>
+    <string name="msg_coffee_tasting_saved">Ragavimas išsaugotas</string>
+</resources>

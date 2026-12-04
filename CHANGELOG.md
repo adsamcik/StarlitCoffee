@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Tastings** — log a coffee you tried from **More → Tastings** or a saved
+  bag. Add an optional rating and tasting notes without starting a brew or
+  recording any bean use.
+
 ## [1.6.1] — 2026-11-28
 
 ### Added
