@@ -1,6 +1,11 @@
 package com.adsamcik.starlitcoffee.ui.component
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
@@ -8,7 +13,6 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Text
@@ -16,20 +20,21 @@ import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.ImeAction
 import com.adsamcik.starlitcoffee.util.CoffeeInputSuggestion
 import com.adsamcik.starlitcoffee.util.CoffeeInputSuggestionEngine
 
@@ -41,7 +46,7 @@ import com.adsamcik.starlitcoffee.util.CoffeeInputSuggestionEngine
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SuggestingTextField(
-    value: String,
+    readFormValue: () -> String,
     onValueChange: (String) -> Unit,
     label: String,
     suggestions: List<CoffeeInputSuggestion>,
@@ -52,44 +57,58 @@ fun SuggestingTextField(
     enabled: Boolean = true,
     onFocusChanged: (Boolean) -> Unit = {},
     isError: Boolean = false,
-    filled: Boolean = false,
-    showLabel: Boolean = true,
     textStyle: TextStyle? = null,
+    onNext: (() -> Unit)? = null,
 ) {
     var hasFocus by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
-    var fieldValueState by remember {
-        mutableStateOf(TextFieldValue(value, selection = TextRange(value.length)))
+    val value = readFormValue()
+    val fieldState = remember { TextFieldState(value, initialSelection = TextRange(value.length)) }
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
+    var lastPublishedText by remember { mutableStateOf(value) }
+
+    fun publishEdit(reopenSuggestions: Boolean = true) {
+        val text = fieldState.text.toString()
+        if (text == lastPublishedText) return
+        lastPublishedText = text
+        if (reopenSuggestions && hasFocus) menuExpanded = true
+        latestOnValueChange(text)
     }
-    // The parent owns text; the local value retains cursor and IME composition.
-    val fieldValue = if (fieldValueState.text == value) fieldValueState
-        else TextFieldValue(value, selection = TextRange(value.length))
+
+    LaunchedEffect(fieldState) {
+        snapshotFlow { fieldState.text.toString() }.collect { publishEdit() }
+    }
     SideEffect {
-        if (fieldValue.selection != fieldValueState.selection || fieldValue.composition != fieldValueState.composition) {
-            fieldValueState = fieldValue
+        val latestFormValue = readFormValue()
+        // A form update can replace the editor only after local input has been published.
+        if (latestFormValue != lastPublishedText && fieldState.text.toString() == lastPublishedText) {
+            lastPublishedText = latestFormValue
+            fieldState.setTextAndPlaceCursorAtEnd(latestFormValue)
         }
     }
+    val text = fieldState.text.toString()
+    val cursorIndex = fieldState.selection.end
     val rankedSuggestions by remember(
-        fieldValue.text,
-        fieldValue.selection,
+        text,
+        cursorIndex,
         suggestions,
         maxSuggestions,
         multiValue,
     ) {
         derivedStateOf {
             CoffeeInputSuggestionEngine.rank(
-                input = fieldValue.text,
+                input = text,
                 suggestions = suggestions,
                 maxResults = maxSuggestions,
                 multiValue = multiValue,
-                cursorIndex = fieldValue.selection.end,
+                cursorIndex = cursorIndex,
             ).filter {
                 CoffeeInputSuggestionEngine.accept(
-                    currentValue = fieldValue.text,
+                    currentValue = text,
                     suggestion = it,
                     multiValue = multiValue,
-                    cursorIndex = fieldValue.selection.end,
-                ) != fieldValue.text
+                    cursorIndex = cursorIndex,
+                ) != text
             }
         }
     }
@@ -107,27 +126,27 @@ fun SuggestingTextField(
             .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable, enabled && rankedSuggestions.isNotEmpty())
             .onFocusChanged {
                 hasFocus = it.isFocused
-                if (it.isFocused) menuExpanded = true
+                if (it.isFocused) menuExpanded = true else publishEdit(reopenSuggestions = false)
                 onFocusChanged(it.isFocused)
             }
-            .then(if (showLabel) Modifier else Modifier.semantics { contentDescription = label })
-        val fieldLabel: (@Composable () -> Unit)? = if (showLabel) ({ Text(label) }) else null
         val fieldTrailingIcon: (@Composable () -> Unit)? = when {
             isError -> ({ Icon(Icons.Outlined.WarningAmber, contentDescription = null) })
             rankedSuggestions.isNotEmpty() -> ({ ExposedDropdownMenuDefaults.TrailingIcon(expanded = showSuggestions) })
             else -> null
         }
-        if (filled) TextField(
-            value = fieldValue,
-            onValueChange = { updated ->
-                fieldValueState = updated
-                menuExpanded = true
-                onValueChange(updated.text)
-            },
-            label = fieldLabel,
+        TextField(
+            state = fieldState,
+            label = { Text(label) },
             textStyle = textStyle ?: MaterialTheme.typography.bodyLarge,
             shape = MaterialTheme.shapes.small,
-            singleLine = singleLine,
+            lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(),
+            keyboardOptions = KeyboardOptions(imeAction = if (onNext == null) ImeAction.Default else ImeAction.Next),
+            onKeyboardAction = onNext?.let { next ->
+                KeyboardActionHandler {
+                    publishEdit(reopenSuggestions = false)
+                    next()
+                }
+            },
             enabled = enabled,
             isError = isError,
             trailingIcon = fieldTrailingIcon,
@@ -141,21 +160,6 @@ fun SuggestingTextField(
                 disabledIndicatorColor = Color.Transparent,
                 errorIndicatorColor = MaterialTheme.colorScheme.error,
             ),
-            modifier = fieldModifier,
-        ) else OutlinedTextField(
-            value = fieldValue,
-            onValueChange = { updated ->
-                fieldValueState = updated
-                menuExpanded = true
-                onValueChange(updated.text)
-            },
-            label = fieldLabel,
-            textStyle = textStyle ?: MaterialTheme.typography.bodyLarge,
-            shape = MaterialTheme.shapes.small,
-            singleLine = singleLine,
-            enabled = enabled,
-            isError = isError,
-            trailingIcon = fieldTrailingIcon,
             modifier = fieldModifier,
         )
 
@@ -174,17 +178,17 @@ fun SuggestingTextField(
                     enabled = enabled,
                     onClick = {
                         val accepted = CoffeeInputSuggestionEngine.acceptWithSelection(
-                            currentValue = fieldValue.text,
+                            currentValue = fieldState.text.toString(),
                             suggestion = suggestion,
                             multiValue = multiValue,
-                            cursorIndex = fieldValue.selection.end,
+                            cursorIndex = fieldState.selection.end,
                         )
-                        fieldValueState = TextFieldValue(
-                            text = accepted.value,
-                            selection = TextRange(accepted.cursorIndex),
-                        )
+                        fieldState.edit {
+                            replace(0, length, accepted.value)
+                            selection = TextRange(accepted.cursorIndex)
+                        }
                         menuExpanded = false
-                        onValueChange(accepted.value)
+                        publishEdit(reopenSuggestions = false)
                     },
                 )
             }

@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +38,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.DatePicker
@@ -82,11 +82,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -231,7 +232,6 @@ fun AddBagSheet(
     onReviewLocationChange: ((BagDraftReviewLocation) -> Unit)? = null,
 ) {
     val uriHandler = LocalUriHandler.current
-    val focusManager = LocalFocusManager.current
     val correctionContext = LocalContext.current
     val locale = LocalLocale.current.platformLocale
     val vocabulary = remember(correctionContext) {
@@ -522,10 +522,8 @@ fun AddBagSheet(
             }.filterNotNull().distinctUntilChanged().collect { latestLocationChange?.invoke(it) }
         }
     }
-    val nameFocus = remember { FocusRequester() }
-    val weightFocus = remember { FocusRequester() }
     val weightValidation = remember(weight) { validateBagWeightInput(weight) }
-    val currentForm = BagFormSnapshot(
+    fun readForm() = BagFormSnapshot(
         name = name,
         roaster = roaster,
         originCountry = originCountry,
@@ -544,13 +542,12 @@ fun AddBagSheet(
         roastDateMillis = roastDateMillis,
         expiryDateMillis = expiryDateMillis,
     )
-    val latestForm by rememberUpdatedState(currentForm)
     val latestSaving by rememberUpdatedState(isSaving)
     var previousEnrichmentForm by remember(bagToEdit) { mutableStateOf(initialForm) }
     LaunchedEffect(initialForm, isEditMode, isSaving) {
         if (isEditMode || isSaving) return@LaunchedEffect
         val merged = mergeBagFormEnrichment(
-            current = currentForm,
+            current = readForm(),
             previousEnrichment = previousEnrichmentForm,
             incomingEnrichment = initialForm,
             protectedFields = (editedFields + reviewedFields).toSet(),
@@ -572,9 +569,9 @@ fun AddBagSheet(
         expiryDateMillis = merged.expiryDateMillis
         previousEnrichmentForm = initialForm
     }
-    val confirmDismiss = shouldConfirmBagDismiss(isEditMode, initialForm, currentForm,
-        !capturedPhotoUris.isNullOrBlank(), !traceabilityUrl.isNullOrBlank() || qrExploredMetadata != null)
     fun requestPotentiallyDestructiveAction(action: () -> Unit) {
+        val confirmDismiss = shouldConfirmBagDismiss(isEditMode, initialForm, readForm(),
+            !capturedPhotoUris.isNullOrBlank(), !traceabilityUrl.isNullOrBlank() || qrExploredMetadata != null)
         if (confirmDismiss) pendingDiscardAction = action else action()
     }
     fun requestDismiss() {
@@ -620,26 +617,21 @@ fun AddBagSheet(
         changeField(key, proposed)
         return true
     }
-    fun expand(key: String, expanded: Boolean) {
-        focusManager.clearFocus()
-        expandedFields = if (expanded) expandedFields + key else expandedFields - key
-    }
-    LaunchedEffect(isSaving) { if (isSaving) { focusManager.clearFocus(force = true); pendingDiscardAction = null } }
     val fields = listOf(
-        LabelFormField("name", R.string.label_name_required, name, nameSuggestions),
-        LabelFormField("roaster", R.string.label_roaster, roaster, roasterSuggestions),
-        LabelFormField("origin", R.string.label_origin, originCountry, originSuggestions),
-        LabelFormField("region", R.string.label_region, originRegion, regionSuggestions),
+        LabelFormField("name", R.string.label_name_required, { name }, nameSuggestions),
+        LabelFormField("roaster", R.string.label_roaster, { roaster }, roasterSuggestions),
+        LabelFormField("origin", R.string.label_origin, { originCountry }, originSuggestions),
+        LabelFormField("region", R.string.label_region, { originRegion }, regionSuggestions),
     )
     val optionalFields = listOf(
-        LabelFormField("roastLevel", R.string.label_roast_level, roastLevel, roastLevelSuggestions, true),
-        LabelFormField("variety", R.string.label_variety, variety, varietySuggestions, true),
-        LabelFormField("farm", R.string.label_farm, farm, farmSuggestions),
-        LabelFormField("altitude", R.string.label_altitude, altitude, altitudeSuggestions),
-        LabelFormField("processType", R.string.label_process, processType, processSuggestions),
-        LabelFormField("tastingNotes", R.string.label_tasting_notes, tastingNotes, tastingNoteSuggestions, true),
-        LabelFormField("barcode", R.string.label_barcode_ean, barcode),
-        LabelFormField("notes", R.string.label_notes, notes),
+        LabelFormField("roastLevel", R.string.label_roast_level, { roastLevel }, roastLevelSuggestions, true),
+        LabelFormField("variety", R.string.label_variety, { variety }, varietySuggestions, true),
+        LabelFormField("farm", R.string.label_farm, { farm }, farmSuggestions),
+        LabelFormField("altitude", R.string.label_altitude, { altitude }, altitudeSuggestions),
+        LabelFormField("processType", R.string.label_process, { processType }, processSuggestions),
+        LabelFormField("tastingNotes", R.string.label_tasting_notes, { tastingNotes }, tastingNoteSuggestions, true),
+        LabelFormField("barcode", R.string.label_barcode_ean, { barcode }),
+        LabelFormField("notes", R.string.label_notes, { notes }),
     )
     val optionalChecks = optionalFields.count { needsCheck(it.key, it.value) } +
         listOf("expiryDate", "isDecaf").count { key ->
@@ -648,10 +640,36 @@ fun AddBagSheet(
         }
     val visibleKeys = listOf("photos") + fields.map { it.key } + listOf("weight", "roastDate", "more") +
         (if (showMoreDetails) optionalFields.map { it.key } + listOf("expiryDate", "isDecaf", "sourceNotes") else emptyList())
+    val keyboardFieldKeys = fields.map { it.key } + "weight"
+    val fieldFocus = remember(keyboardFieldKeys) { keyboardFieldKeys.associateWith { FocusRequester() } }
+
+    fun focusField(key: String) {
+        correctionScope.launch {
+            if (listState.layoutInfo.visibleItemsInfo.none { it.key == key }) {
+                listState.animateScrollToItem(visibleKeys.indexOf(key))
+            }
+            fieldFocus.getValue(key).requestFocus()
+        }
+    }
 
     Dialog(onDismissRequest = { if (!isSaving) requestDismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false,
             dismissOnClickOutside = false, decorFitsSystemWindows = false)) {
+        val focusManager = LocalFocusManager.current
+        fun dismissReview() {
+            focusManager.clearFocus()
+            requestDismiss()
+        }
+        fun expand(key: String, expanded: Boolean) {
+            focusManager.clearFocus()
+            expandedFields = if (expanded) expandedFields + key else expandedFields - key
+        }
+        LaunchedEffect(isSaving) {
+            if (isSaving) {
+                focusManager.clearFocus(force = true)
+                pendingDiscardAction = null
+            }
+        }
         val dialogView = LocalView.current
         val darkSystemBarIcons = MaterialTheme.colorScheme.surface.luminance() > 0.5f
         LaunchedEffect(dialogView, darkSystemBarIcons) {
@@ -664,7 +682,7 @@ fun AddBagSheet(
                 }
             }
         }
-        BackHandler { if (!isSaving) requestDismiss() }
+        BackHandler { if (!isSaving) dismissReview() }
         if (pendingDiscardAction != null) {
             DestructiveActionDialog(R.string.dialog_discard_changes_title, R.string.action_discard,
                 messageRes = R.string.msg_discard_changes_body,
@@ -683,7 +701,7 @@ fun AddBagSheet(
                     Text(stringResource(if (isEditMode) R.string.screen_edit_coffee_title else R.string.screen_add_coffee_title),
                         modifier = Modifier.semantics { heading() })
                 }, navigationIcon = {
-                    IconButton(onClick = ::requestDismiss, enabled = !isSaving) {
+                    IconButton(onClick = ::dismissReview, enabled = !isSaving) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
                     }
                 }, actions = {
@@ -704,6 +722,7 @@ fun AddBagSheet(
                     item(key = "photos") {
                         CapturedPhotoReviewStrip(capturedPhotoUris, !isSaving, onAddPhoto = onScanMorePhotos?.let { addPhoto ->
                             {
+                                focusManager.clearFocus()
                                 if (preserveDraftOnDismiss) addPhoto() else requestPotentiallyDestructiveAction(addPhoto)
                             }
                         })
@@ -717,7 +736,7 @@ fun AddBagSheet(
                             actions = RecognitionActions(onRetryLlmEnrichment, onEnableAi, onInstallLabelRecognition,
                                 onSetupAi, onDisableLabelRecognition, onScanMorePhotos, setupLaunchState), enabled = !isSaving)
                     }
-                    items(fields, key = { it.key }) { field ->
+                    itemsIndexed(fields, key = { _, field -> field.key }) { index, field ->
                         Box(Modifier.padding(top = if (field.key == "origin") 16.dp else 0.dp)) {
                             LabelReviewField(field.key, stringResource(field.labelRes), field.value,
                                 expanded = field.key in expandedFields, onExpandedChange = { expand(field.key, it) }, enabled = !isSaving,
@@ -725,13 +744,13 @@ fun AddBagSheet(
                                 suggestion = pendingSuggestions[field.key], onAcceptSuggestion = { accept(field.key) },
                                 onKeepMine = { changeField(field.key, field.value) },
                                 onClear = { changeField(field.key, "") }.takeIf { field.value.isNotBlank() || pendingSuggestions[field.key] != null },
-                                needsReview = needsCheck(field.key, field.value), alwaysEditable = field.key in setOf("name", "roaster"),
+                                needsReview = needsCheck(field.key, field.value),
                                 shape = labelReviewGroupShape(first = field.key in setOf("name", "origin"), last = field.key == "roaster"),
                                 error = stringResource(R.string.msg_review_name_required).takeIf { field.key == "name" && saveAttempted && name.isBlank() }) {
-                                SuggestingTextField(field.value, { changeField(field.key, it) }, stringResource(field.labelRes), field.suggestions,
-                                    enabled = !isSaving, modifier = if (field.key == "name") Modifier.focusRequester(nameFocus) else Modifier,
+                                SuggestingTextField(field.readValue, { changeField(field.key, it) }, stringResource(field.labelRes), field.suggestions,
+                                    enabled = !isSaving, modifier = Modifier.focusRequester(fieldFocus.getValue(field.key)),
                                     isError = field.key == "name" && saveAttempted && name.isBlank(),
-                                    filled = true, showLabel = field.key in setOf("name", "roaster"),
+                                    onNext = { focusField(keyboardFieldKeys[index + 1]) },
                                     textStyle = if (field.key == "name") MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge,
                                     onFocusChanged = { reportFocus(field.key, it) })
                             }
@@ -742,25 +761,36 @@ fun AddBagSheet(
                             expanded = "weight" in expandedFields, onExpandedChange = { expand("weight", it) }, enabled = !isSaving,
                             evidence = fieldEvidence["weight"], capturedPhotoUris = capturedPhotoUris,
                             suggestion = pendingSuggestions["weight"], onAcceptSuggestion = { accept("weight") },
-                            onKeepMine = { changeField("weight", weight) }, onClear = { changeField("weight", "") },
+                            onKeepMine = { changeField("weight", weight) },
                             needsReview = needsCheck("weight", weight),
                             shape = labelReviewGroupShape(),
                             error = stringResource(R.string.msg_invalid_weight).takeUnless { weightValidation.isValid }) {
                             val weightLabel = stringResource(R.string.label_weight_grams)
                             TextField(weight, { changeField("weight", it) }, singleLine = true, enabled = !isSaving,
                                 isError = !weightValidation.isValid,
-                                trailingIcon = if (!weightValidation.isValid) ({ Icon(Icons.Outlined.WarningAmber, null) }) else null,
+                                label = { Text(weightLabel) },
+                                trailingIcon = if (weight.isNotEmpty()) ({
+                                    IconButton(onClick = { changeField("weight", "") }, enabled = !isSaving) {
+                                        Icon(Icons.Filled.Close, stringResource(R.string.action_clear))
+                                    }
+                                }) else null,
                                 colors = TextFieldDefaults.colors(
                                     focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
                                     disabledContainerColor = Color.Transparent, errorContainerColor = Color.Transparent,
+                                    unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent,
                                 ),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), suffix = { Text("g") },
-                                modifier = Modifier.fillMaxWidth().focusRequester(weightFocus)
-                                    .semantics { contentDescription = weightLabel }.onFocusChanged { reportFocus("weight", it.isFocused) })
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf("250", "500", "1000").forEach { preset ->
-                                    FilterChip(weight == preset, { changeField("weight", preset) }, enabled = !isSaving,
-                                        label = { Text("$preset g") })
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                                modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus.getValue("weight"))
+                                    .onFocusChanged { reportFocus("weight", it.isFocused) })
+                            val grams = stringResource(R.string.unit_grams)
+                            FlowRow(
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                listOf(250, 500, 1000).forEach { preset ->
+                                    FilterChip(weightValidation.valueGrams == preset.toFloat(),
+                                        { changeField("weight", preset.toString()) }, enabled = !isSaving,
+                                        label = { Text("$preset $grams") })
                                 }
                             }
                         }
@@ -789,9 +819,8 @@ fun AddBagSheet(
                                 onKeepMine = { changeField(field.key, field.value) }, onClear = { changeField(field.key, "") },
                                 shape = labelReviewGroupShape(first = field.key == optionalFields.first().key),
                                 needsReview = needsCheck(field.key, field.value)) {
-                                SuggestingTextField(field.value, { changeField(field.key, it) }, stringResource(field.labelRes),
+                                SuggestingTextField(field.readValue, { changeField(field.key, it) }, stringResource(field.labelRes),
                                     field.suggestions, multiValue = field.multiValue, singleLine = field.key != "notes", enabled = !isSaving,
-                                    filled = true, showLabel = false,
                                     onFocusChanged = { reportFocus(field.key, it) })
                             }
                         }
@@ -814,14 +843,17 @@ fun AddBagSheet(
                                 onKeepMine = { changeField("isDecaf", isDecaf?.toString()) },
                                 shape = labelReviewGroupShape(last = true),
                                 needsReview = needsCheck("isDecaf", isDecaf?.toString().orEmpty())) {
-                                CoffeeCaffeineChoices(isDecaf, enabled = !isSaving, tagPrefix = "label-review-decaf") {
-                                    changeField("isDecaf", it?.toString())
-                                }
-                                if (isDecaf == true) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    DecafProcess.entries.forEach { process ->
-                                        FilterChip(decafProcess == process.name || decafProcess == null && process == DecafProcess.UNKNOWN,
-                                            { changeField("decafProcess", process.name.takeUnless { process == DecafProcess.UNKNOWN }) },
-                                            enabled = !isSaving, label = { Text(process.shortLabel) })
+                                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                    Text(stringResource(R.string.label_decaf_coffee), style = MaterialTheme.typography.labelLarge)
+                                    CoffeeCaffeineChoices(isDecaf, enabled = !isSaving, tagPrefix = "label-review-decaf") {
+                                        changeField("isDecaf", it?.toString())
+                                    }
+                                    if (isDecaf == true) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        DecafProcess.entries.forEach { process ->
+                                            FilterChip(decafProcess == process.name || decafProcess == null && process == DecafProcess.UNKNOWN,
+                                                { changeField("decafProcess", process.name.takeUnless { process == DecafProcess.UNKNOWN }) },
+                                                enabled = !isSaving, label = { Text(process.shortLabel) })
+                                        }
                                     }
                                 }
                             }
@@ -844,12 +876,13 @@ fun AddBagSheet(
                                             qrExploredMetadata = metadata
                                             // Optional lookup cannot replace a displayed or explicitly cleared field.
                                             if (metadata != null && !latestSaving) {
+                                                val currentForm = readForm()
                                                 val values = mapOf("name" to metadata.name, "roaster" to metadata.roaster,
                                                     "origin" to metadata.origin, "region" to metadata.region,
                                                     "processType" to metadata.processType, "tastingNotes" to metadata.tastingNotes)
                                                 values.forEach { (key, value) ->
                                                     val untouched = key !in editedFields && key !in reviewedFields
-                                                    if (value != null && untouched && latestForm.reviewValue(key).isNullOrBlank()) {
+                                                    if (value != null && untouched && currentForm.reviewValue(key).isNullOrBlank()) {
                                                         changeField(key, value)
                                                     }
                                                 }
@@ -876,6 +909,7 @@ fun AddBagSheet(
                 }
                     Button(
                     onClick = {
+                        focusManager.clearFocus()
                         saveAttempted = true
                         val invalidField = when {
                             name.isBlank() -> "name"
@@ -883,11 +917,7 @@ fun AddBagSheet(
                             else -> null
                         }
                         if (invalidField != null) {
-                            if (invalidField !in expandedFields) expandedFields = expandedFields + invalidField
-                            correctionScope.launch {
-                                listState.animateScrollToItem(visibleKeys.indexOf(invalidField).coerceAtLeast(0))
-                                if (invalidField == "name") nameFocus.requestFocus() else weightFocus.requestFocus()
-                            }
+                            focusField(invalidField)
                             return@Button
                         }
                         if (name.isNotBlank()) {
@@ -1002,10 +1032,12 @@ fun AddBagSheet(
 private data class LabelFormField(
     val key: String,
     val labelRes: Int,
-    val value: String,
+    val readValue: () -> String,
     val suggestions: List<CoffeeInputSuggestion> = emptyList(),
     val multiValue: Boolean = false,
-)
+) {
+    val value: String get() = readValue()
+}
 
 private fun labelReviewGroupShape(first: Boolean = false, last: Boolean = false): Shape = RoundedCornerShape(
     topStart = if (first) 28.dp else 4.dp,
@@ -1022,22 +1054,54 @@ private fun ReviewDateField(
     onKeep: () -> Unit, onChange: (Long?) -> Unit, needsReview: Boolean, shape: Shape = labelReviewGroupShape(),
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    LabelReviewField(key, stringResource(labelRes), millis?.let(DateParser::format).orEmpty(), expanded, onExpandedChange,
-        enabled, evidence, photoUris, suggestion, onAccept, onKeep, { onChange(null) }, needsReview = needsReview, shape = shape) {
-        TextButton(onClick = { picking = true }, enabled = enabled, contentPadding = PaddingValues(0.dp),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    val label = stringResource(labelRes)
+    val displayDate = millis?.let(DateParser::format)
+    val chooseDate = stringResource(R.string.action_review_choose_date)
+    val focusManager = LocalFocusManager.current
+    LabelReviewField(key, label, displayDate.orEmpty(), expanded, onExpandedChange,
+        enabled, evidence, photoUris, suggestion, onAccept, onKeep, needsReview = needsReview, shape = shape) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.weight(1f)
+                    .clickable(enabled = enabled, role = Role.Button, onClickLabel = chooseDate) {
+                        focusManager.clearFocus()
+                        picking = true
+                    }
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .testTag("label-review-date-$key"),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        label,
+                        style = if (displayDate == null) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    displayDate?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                }
                 Icon(Icons.Outlined.DateRange, null)
-                Text(millis?.let(DateParser::format) ?: stringResource(R.string.action_review_choose_date))
+            }
+            if (millis != null) {
+                IconButton(onClick = { onChange(null) }, enabled = enabled) {
+                    Icon(Icons.Filled.Close, stringResource(R.string.action_clear))
+                }
             }
         }
     }
     if (picking) {
         val date = rememberDatePickerState(initialSelectedDateMillis = millis)
-        DatePickerDialog(onDismissRequest = { picking = false },
-            confirmButton = { TextButton(onClick = { onChange(date.selectedDateMillis); picking = false }) {
-                Text(stringResource(R.string.action_ok))
-            } }, dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.action_cancel)) } }) {
+        DatePickerDialog(
+            onDismissRequest = { picking = false },
+            confirmButton = {
+                TextButton(
+                    onClick = { onChange(date.selectedDateMillis); picking = false },
+                    enabled = date.selectedDateMillis != null,
+                ) { Text(stringResource(R.string.action_ok)) }
+            },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.action_cancel)) } },
+        ) {
             DatePicker(date)
         }
     }

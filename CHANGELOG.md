@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   bag. Add an optional rating and tasting notes without starting a brew or
   recording any bean use.
 
+### Changed
+
+- **Add coffee** — type directly into coffee fields, choose a pack weight in one
+  tap, and open the calendar from a date field. Label readings stay available
+  alongside the fields they describe.
+
 ## [1.6.1] — 2026-11-28
 
 ### Added

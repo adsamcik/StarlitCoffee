@@ -1,13 +1,11 @@
 package com.adsamcik.starlitcoffee.ui.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -31,7 +29,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -42,7 +39,6 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -52,7 +48,7 @@ import com.adsamcik.starlitcoffee.util.BagFieldConfidence
 import com.adsamcik.starlitcoffee.util.BagFieldEvidence
 import com.adsamcik.starlitcoffee.util.DateParser
 
-/** A stable field header opens its editor and source in the same connected group. */
+/** The editor is always available. Its label reading and source open in place. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LabelReviewField(
@@ -69,7 +65,6 @@ fun LabelReviewField(
     onKeepMine: (() -> Unit)? = null,
     onClear: (() -> Unit)? = null,
     error: String? = null,
-    alwaysEditable: Boolean = false,
     needsReview: Boolean? = null,
     shape: Shape? = null,
     editor: @Composable () -> Unit,
@@ -83,8 +78,7 @@ fun LabelReviewField(
     val notSetLabel = stringResource(R.string.label_review_not_set)
     val sourceRemainsAvailable = requestedResolution != null || correctionAnnouncement != null
     val showSourceToggle = evidence != null || pendingSuggestion != null || reviewNeeded
-    val leavingPendingBlank = pendingSuggestion != null && value.isBlank()
-    val clearAction = onClear.takeUnless { leavingPendingBlank }
+    val clearAction = onClear.takeIf { value.isNotBlank() && pendingSuggestion == null }
     val containerColor = if (reviewNeeded) MaterialTheme.colorScheme.secondaryContainer else {
         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f).compositeOver(MaterialTheme.colorScheme.surface)
     }
@@ -109,78 +103,34 @@ fun LabelReviewField(
             modifier = Modifier.fillMaxWidth().clip(shape ?: MaterialTheme.shapes.large)
                 .background(containerColor).testTag("label-review-$fieldName"),
         ) {
-            if (alwaysEditable) {
-                // Filled editors provide their own 16dp content inset inside this shared surface.
-                editor()
-                error?.takeIf(String::isNotBlank)?.let {
-                    LabelReviewError(it, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                }
-                if (showSourceToggle || sourceRemainsAvailable) {
-                    TextButton(
-                        onClick = { onExpandedChange(!expanded) },
-                        enabled = enabled,
-                        contentPadding = PaddingValues(vertical = 8.dp),
-                        colors = ButtonDefaults.textButtonColors(contentColor = contentColor),
-                        modifier = Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp)
-                            .focusRequester(resolutionFocus).focusProperties { canFocus = enabled }
-                            .testTag("label-review-focus-$fieldName"),
-                    ) {
-                        if (reviewNeeded) {
-                            Icon(Icons.Outlined.WarningAmber, null, Modifier.padding(end = 6.dp).size(20.dp))
-                        }
-                        Text(stringResource(if (reviewNeeded) R.string.label_review_check else R.string.label_review_source))
-                        Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null,
-                            Modifier.padding(start = 6.dp).size(20.dp))
-                    }
-                }
-            } else {
-                val editLabel = stringResource(R.string.action_review_edit)
-                Row(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)
+            editor()
+            error?.takeIf(String::isNotBlank)?.let {
+                LabelReviewError(it, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            }
+            if (showSourceToggle || sourceRemainsAvailable) {
+                TextButton(
+                    onClick = { onExpandedChange(!expanded) },
+                    enabled = enabled,
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = contentColor),
+                    modifier = Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp)
                         .focusRequester(resolutionFocus).focusProperties { canFocus = enabled }
-                        .testTag("label-review-focus-$fieldName")
-                        .clickable(enabled = enabled, role = Role.Button, onClickLabel = editLabel) {
-                            onExpandedChange(!expanded)
-                        }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .testTag("label-review-focus-$fieldName"),
                 ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(label, style = if (expanded) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelLarge,
-                                color = if (reviewNeeded) contentColor else MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (reviewNeeded) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Outlined.WarningAmber, null, Modifier.size(16.dp))
-                                    Text(stringResource(R.string.label_review_check), style = MaterialTheme.typography.labelMedium)
-                                }
-                            }
-                        }
-                        if (!expanded) {
-                            Text(value.ifBlank { notSetLabel },
-                                style = if (value.isBlank()) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
-                                color = if (value.isBlank() && !reviewNeeded) MaterialTheme.colorScheme.onSurfaceVariant else contentColor)
-                        }
+                    if (reviewNeeded) {
+                        Icon(Icons.Outlined.WarningAmber, null, Modifier.padding(end = 6.dp).size(20.dp))
                     }
-                    Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, Modifier.size(24.dp))
-                }
-                if (!expanded) {
-                    error?.takeIf(String::isNotBlank)?.let {
-                        LabelReviewError(it, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
-                    }
+                    Text(stringResource(if (reviewNeeded) R.string.label_review_check else R.string.label_review_source))
+                    Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null,
+                        Modifier.padding(start = 6.dp).size(20.dp))
                 }
             }
-            if (expanded) {
+            if (expanded && (showSourceToggle || sourceRemainsAvailable)) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
                         .testTag("label-review-editor-$fieldName"),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (!alwaysEditable) {
-                        error?.takeIf(String::isNotBlank)?.let { LabelReviewError(it) }
-                        editor()
-                    }
                     if (pendingSuggestion != null) {
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(stringResource(R.string.label_review_reading), style = MaterialTheme.typography.labelMedium,
@@ -189,8 +139,7 @@ fun LabelReviewField(
                         }
                     }
                     sourceEvidence?.let { LabelEvidencePreview(it, capturedPhotoUris) }
-                    val missingCorrectionSource = alwaysEditable && correctionAnnouncement != null
-                    val needsSourceMessage = pendingSuggestion != null || missingCorrectionSource
+                    val needsSourceMessage = pendingSuggestion != null || correctionAnnouncement != null
                     if (sourceEvidence == null && needsSourceMessage) {
                         Text(stringResource(R.string.msg_review_source_unavailable), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -211,7 +160,7 @@ fun LabelReviewField(
                     }
                     clearAction?.let { clear ->
                         TextButton(onClick = clear, enabled = enabled, contentPadding = PaddingValues(vertical = 8.dp)) {
-                            Text(stringResource(if (value.isBlank()) R.string.action_review_leave_blank else R.string.action_clear))
+                            Text(stringResource(R.string.action_clear))
                         }
                     }
                 }

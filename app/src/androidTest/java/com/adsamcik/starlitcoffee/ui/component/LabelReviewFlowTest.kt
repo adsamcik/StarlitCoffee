@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.runtime.mutableStateOf
@@ -20,7 +21,6 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -29,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
@@ -74,35 +75,53 @@ class LabelReviewFlowTest {
         show(harness)
         editor("name").performClick()
         editor("name").assertIsFocused()
+        rule.onNodeWithText("LasFlores").assertIsDisplayed()
         val inputMethod = requireNotNull(context.getSystemService(InputMethodManager::class.java))
         rule.waitUntil(10_000) { inputMethod.isAcceptingText }
-        InstrumentationRegistry.getInstrumentation().sendStringSync("Las Flores")
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.waitForIdleSync()
+        val input = instrumentation.uiAutomation.executeShellCommand("input text Las%sFlores")
+        ParcelFileDescriptor.AutoCloseInputStream(input).use { it.readBytes() }
         editor("name").assertIsFocused()
+        rule.runOnIdle {
+            val nameChanges = harness.changes.filter { it.first == "name" }.map { it.second }
+            assertEquals("Changes delivered to the form: $nameChanges", "Las Flores", nameChanges.lastOrNull())
+        }
         editor("name").assertTextContains("Las Flores")
         save()
         rule.runOnIdle { assertEquals("Las Flores", harness.saved.single().name) }
     }
 
     @Test
-    fun compactManualReviewLeavesMissingOptionalDetailsQuietAndSavesExactValues() {
+    fun manualReviewCanSaveTheBasicsOrEnterDetailsDirectly() {
         val harness = ReviewHarness(BagFormSnapshot(name = "Las Flores", roaster = "April Coffee"))
         show(harness)
 
         editor("name").assertTextContains("Las Flores")
-        rule.onNodeWithTag("label-review-origin").assertIsDisplayed()
-        rule.onNodeWithTag("label-review-editor-origin").assertDoesNotExist()
+        editor("name").performClick().performImeAction()
+        editor("roaster").assertIsFocused()
+        editor("origin").assertIsDisplayed()
         rule.onNodeWithText(label(R.string.label_review_check)).assertDoesNotExist()
         rule.onNodeWithTag("label-review-save").assertIsDisplayed().assertIsEnabled()
-        capture("label-review-manual-light")
         save()
 
         rule.runOnIdle {
             assertEquals(listOf(SavedValues("Las Flores", "April Coffee", null, null, null)), harness.saved)
-            harness.form.value = harness.form.value.copy(originCountry = "Colombia", originRegion = "Huila", weight = "250",
-                roastDateMillis = DateParser.parse("2026-10-01"))
         }
-        rule.onNodeWithText("Colombia").assertIsDisplayed()
-        rule.onNodeWithText("Huila").assertIsDisplayed()
+        editor("origin").performTextReplacement("Colombia")
+        editor("region").performTextReplacement("Huila")
+        val weightPreset = "250 ${label(R.string.unit_grams)}"
+        scrollTo(hasText(weightPreset))
+        rule.onNodeWithText(weightPreset).performClick().assertIsSelected()
+        editor("weight").assertTextContains("250")
+        scrollTo(hasTestTag("label-review-date-roastDate"))
+        rule.onNodeWithTag("label-review-date-roastDate").performClick()
+        rule.onNodeWithText(label(R.string.action_ok)).assertIsDisplayed()
+        rule.onNodeWithText(label(R.string.action_cancel)).performClick()
+        save()
+        rule.runOnIdle {
+            assertEquals(SavedValues("Las Flores", "April Coffee", "Colombia", "Huila", 250f), harness.saved.last())
+        }
         capture("label-review-populated-light")
         rule.runOnIdle { harness.dark.value = true }
         capture("label-review-populated-dark")
@@ -126,8 +145,11 @@ class LabelReviewFlowTest {
         rule.runOnIdle { assertEquals(1, harness.photoRequests) }
         capture("label-review-gallery-dark")
 
+        scrollTo(hasTestTag("label-review-origin"))
+        editor("origin").performClick().performImeAction()
+        editor("region").assertIsFocused()
         rule.onNodeWithTag("label-review-correction-origin").assertDoesNotExist()
-        open("origin")
+        openSource("origin")
         editor("origin").assertTextContains("Colombia")
         scrollTo(hasText("Ethiopia"))
         rule.onNodeWithText("Ethiopia").assertIsDisplayed()
@@ -150,7 +172,7 @@ class LabelReviewFlowTest {
         editor("origin").assertTextContains("Colombia")
         rule.onNodeWithText("Ethiopia").assertDoesNotExist()
 
-        open("region")
+        openSource("region")
         editor("region").assertTextContains("Huila")
         scrollTo(hasText(label(R.string.action_review_use_reading)))
         rule.runOnIdle { harness.allowAcceptance = false }
@@ -176,7 +198,6 @@ class LabelReviewFlowTest {
         val harness = ReviewHarness(BagFormSnapshot(name = "Read name", originCountry = "Colombia"))
         show(harness)
         editor("name").performTextReplacement("My weekend coffee")
-        open("origin")
         editor("origin").performTextReplacement("")
 
         rule.runOnIdle {
@@ -255,7 +276,7 @@ class LabelReviewFlowTest {
         rule.onNodeWithContentDescription(label(R.string.action_back)).performClick()
         rule.onNodeWithTag("label-review-list").assertDoesNotExist()
         rule.runOnIdle { harness.visible.value = true }
-        open("origin")
+        scrollTo(hasTestTag("label-review-origin"))
         editor("origin").performTextReplacement("My chosen origin")
         rule.runOnIdle { previousCallback(qrMetadata(origin = "Ethiopia")) }
         save()
@@ -266,12 +287,14 @@ class LabelReviewFlowTest {
     }
 
     @Test
-    fun leavingAndReopeningReviewRestoresOptionalEditorAndScrollPosition() {
+    fun leavingAndReopeningReviewRestoresOptionalSourceAndScrollPosition() {
         val harness = ReviewHarness(BagFormSnapshot(name = "Las Flores", roaster = "April Coffee", weight = "250"))
+        harness.suggestions.value = mapOf("expiryDate" to "2026-10-25")
         show(harness)
-        scrollTo(hasText(label(R.string.action_show_optional_details)))
-        rule.onNodeWithText(label(R.string.action_show_optional_details)).performClick()
-        open("expiryDate")
+        val moreLabel = context.getString(R.string.format_review_more_details, 1)
+        scrollTo(hasText(moreLabel))
+        rule.onNodeWithText(moreLabel).performClick()
+        openSource("expiryDate")
         scrollTo(hasTestTag("label-review-editor-expiryDate"))
         rule.waitUntil(5_000) {
             harness.location.value.let { it.showMoreDetails && "expiryDate" in it.expandedFields && it.scrollIndex > 0 }
@@ -291,7 +314,7 @@ class LabelReviewFlowTest {
         val harness = ReviewHarness(BagFormSnapshot(name = "Las Flores"))
         harness.suggestions.value = mapOf("roastDate" to "2026-10-01", "isDecaf" to "true")
         show(harness)
-        open("roastDate")
+        openSource("roastDate")
         scrollTo(hasText(label(R.string.action_review_use_reading)))
         rule.onNodeWithText(label(R.string.action_review_use_reading)).performClick()
         val roastDate = requireNotNull(DateParser.parse("2026-10-01"))
@@ -303,7 +326,7 @@ class LabelReviewFlowTest {
         val moreLabel = context.getString(R.string.format_review_more_details, 1)
         scrollTo(hasText(moreLabel))
         rule.onNodeWithText(moreLabel).performClick()
-        open("isDecaf")
+        openSource("isDecaf")
         scrollTo(hasText(label(R.string.action_review_leave_blank)))
         rule.onNodeWithText(label(R.string.action_review_leave_blank)).performClick()
         rule.onNodeWithTag("label-review-focus-isDecaf").assertIsFocused()
@@ -339,7 +362,7 @@ class LabelReviewFlowTest {
         rule.onNodeWithText(label(R.string.msg_review_name_required)).assertIsDisplayed()
         editor("name").assertIsFocused().performTextReplacement("Las Flores")
         save()
-        rule.onNodeWithTag("label-review-editor-weight").assertIsDisplayed()
+        editor("weight").assertIsDisplayed()
         editor("weight").assertIsFocused()
         rule.onNodeWithText(label(R.string.msg_invalid_weight)).assertIsDisplayed()
         capture("label-review-invalid-weight")
@@ -389,7 +412,7 @@ class LabelReviewFlowTest {
         capture("label-review-200-light")
         assertTextFits()
 
-        open("origin")
+        openSource("origin")
         capture("label-review-200-editor-light")
         scrollTo(hasText(label(R.string.action_review_use_reading)))
         rule.onNodeWithText(label(R.string.action_review_use_reading)).assertIsDisplayed().assertIsEnabled()
@@ -452,9 +475,10 @@ class LabelReviewFlowTest {
         }
     }
 
-    private fun open(key: String) {
-        scrollTo(hasTestTag("label-review-$key"))
-        rule.onNode(hasClickAction() and hasAnyAncestor(hasTestTag("label-review-$key"))).performClick()
+    private fun openSource(key: String) {
+        val source = "label-review-focus-$key"
+        scrollTo(hasTestTag(source))
+        rule.onNodeWithTag(source).performClick()
     }
 
     private fun editor(key: String): SemanticsNodeInteraction =
