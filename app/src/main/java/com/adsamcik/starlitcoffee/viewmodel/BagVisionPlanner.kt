@@ -4,6 +4,7 @@ import com.adsamcik.starlitcoffee.util.BagFieldCandidate
 import com.adsamcik.starlitcoffee.util.BagFieldConfidence
 import com.adsamcik.starlitcoffee.util.BagFieldEvidence
 import com.adsamcik.starlitcoffee.util.BagFieldSourceType
+import com.adsamcik.starlitcoffee.util.CoffeeMetadataNormalizer
 
 /**
  * Pure decision logic for the bag-scan **vision second pass**.
@@ -63,8 +64,25 @@ internal object BagVisionPlanner {
      * trust text reasoning. Returns the still-uncertain fields (empty = skip
      * the vision pass entirely).
      */
-    fun selectVisionFields(resolved: Map<String, BagFieldEvidence>): Set<String> =
-        VISION_WORTHY_FIELDS.filterNot { field -> isSettledForVision(resolved[field]) }.toSet()
+    fun selectVisionFields(
+        resolved: Map<String, BagFieldEvidence>,
+        fieldsWithEvidence: Set<String>,
+        conflictingFields: Set<String> = emptySet(),
+    ): Set<String> = VISION_WORTHY_FIELDS.filterTo(mutableSetOf()) {
+        it in fieldsWithEvidence && !isSettledForVision(resolved[it], hasConflict = it in conflictingFields)
+    }
+
+    fun conflictingPrintedFields(
+        resolved: Map<String, BagFieldEvidence>,
+        candidates: List<BagFieldCandidate>,
+    ): Set<String> = candidates.mapNotNullTo(mutableSetOf()) { candidate ->
+        val selected = resolved[candidate.fieldName]
+        candidate.fieldName.takeIf {
+            it in VISION_WORTHY_FIELDS && candidate.sourceType == BagFieldSourceType.OCR &&
+                !candidate.supportingText.isNullOrBlank() && selected != null &&
+                !CoffeeMetadataNormalizer.equivalentValues(it, selected.value, candidate.value)
+        }
+    }
 
     /**
      * Whether a field is already pinned by an authoritative non-OCR/LLM source
@@ -85,9 +103,10 @@ internal object BagVisionPlanner {
     fun filterVisionCandidates(
         visionCandidates: List<BagFieldCandidate>,
         resolved: Map<String, BagFieldEvidence>,
+        conflictingFields: Set<String> = emptySet(),
     ): List<BagFieldCandidate> =
         visionCandidates.filterNot { candidate ->
-            isSettledForVision(resolved[candidate.fieldName]) ||
+            isSettledForVision(resolved[candidate.fieldName], hasConflict = candidate.fieldName in conflictingFields) ||
                 overridesPresentValueWithGuess(candidate, resolved[candidate.fieldName])
         }
 
@@ -104,10 +123,13 @@ internal object BagVisionPlanner {
     ): Boolean =
         candidate.confidenceHint == BagFieldConfidence.LOW && evidence != null && evidence.value.isNotBlank()
 
-    private fun isSettledForVision(evidence: BagFieldEvidence?): Boolean {
+    private fun isSettledForVision(evidence: BagFieldEvidence?, hasConflict: Boolean): Boolean {
         if (evidence == null) return false
         if (evidence.sourceType in AUTHORITATIVE_SOURCES) return true
-        return evidence.sourceType == BagFieldSourceType.OCR &&
-            evidence.confidence == BagFieldConfidence.HIGH
+        return evidence.sourceType == BagFieldSourceType.OCR && (
+            evidence.confidence == BagFieldConfidence.HIGH ||
+                !hasConflict && evidence.confidence == BagFieldConfidence.MEDIUM &&
+                evidence.previewRect != null && !evidence.supportingText.isNullOrBlank()
+            )
     }
 }

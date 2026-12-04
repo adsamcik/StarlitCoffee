@@ -18,7 +18,7 @@ import java.util.Locale
 internal class BagLabelGrounding(
     photos: List<BagPhotoAnalysis>,
     private val ocrCandidates: List<BagFieldCandidate> = emptyList(),
-    uncaptionedTitle: BagFieldEvidence? = null,
+    private val uncaptionedTitle: BagFieldEvidence? = null,
     locatedNetWeights: List<BagFieldCandidate> = emptyList(),
 ) {
     private data class Reading(val text: String, val photo: BagPhotoAnalysis) {
@@ -153,6 +153,57 @@ internal class BagLabelGrounding(
         photoUri: String?,
         observe: GroundingObserver? = null,
     ): List<BagFieldCandidate> = groundCandidates(candidates, visionPhoto = photoUri, observe = observe)
+
+    /** Translate only OCR lines whose meaning was not already resolved locally. */
+    fun translationInput(): String? {
+        // A typed caption already has a role even when photo quality requires the user to review its value.
+        // Keep these original OCR lines in structured extraction and leave their review confidence unchanged.
+        val understoodQuotes = ocrCandidates.filter {
+            it.sourceType == BagFieldSourceType.OCR && it.fieldName in translationIndependentFields
+        }.mapNotNull { it.supportingText } + listOfNotNull(uncaptionedTitle?.supportingText)
+        val understoodLines = understoodQuotes.asSequence()
+            .flatMap { it.lineSequence() }
+            // A quote can include a second caption or a descriptive clause beside the resolved value.
+            .filter { it.count { char -> char in ":：|｜" } <= 1 && it.none { char -> char in "·•;" } }
+            .toList()
+        val exactWords = understoodLines.mapTo(mutableSetOf(), ::words)
+        val numericRenderings = understoodLines.mapNotNullTo(mutableSetOf(), ::numericCaptionRendering)
+        return readings.asSequence()
+            .filter { reading ->
+                reading.words !in exactWords && reading.text.count(Char::isLetter) >= 2 &&
+                    numericCaptionRendering(reading.text)?.let(numericRenderings::contains) != true
+            }
+            .distinctBy { it.words }
+            .joinToString("\n") { it.text }.ifBlank { null }
+    }
+
+    // Alternate OCR transforms can drop a dash or a space in an already-read amount.
+    // Recognize an identical sequence of letters and digits only for known numeric captions.
+    private fun numericCaptionRendering(line: String): String? {
+        val field = captionRole(BagOcrDraftFields.captionHeading(line))
+        return words(line).filterNot(Char::isWhitespace).takeIf { field == "altitude" || field == "weight" }
+    }
+
+    /** Image inference can only fill a field whose reading the resolver could verify. */
+    fun fieldsWithVisionEvidence(photoUri: String?): Set<String> = buildSet {
+        val photoReadings = readings.filter { it.photo.uri == photoUri }
+        addAll(roles.asSequence().filter { it.reading.photo.uri == photoUri }.map { it.field })
+        if (photoReadings.any {
+                BagOcrDraftFields.isPossibleTitle(it.text) && it.words !in roastHeadings && !isProductDescription(it.text)
+            }
+        ) {
+            addAll(IDENTITY_FIELDS)
+        }
+        if (printedProductName != null) remove("name")
+        if (hasPrintedFarm) remove("farm")
+        for (field in listOf("origin", "processType")) {
+            if (photoReadings.any { exactKey(field, it.text) != null }) add(field)
+        }
+        val caffeineReading = listOfNotNull(decafReading, regularReading).singleOrNull()
+        if (caffeineReading != null && caffeineReading.photo.uri == photoUri) add("isDecaf") else remove("isDecaf")
+        if (printedRoast != null) remove("roastLevel")
+        else if (roastProfiles.any { it.second.photo.uri == photoUri } || hasVisionRoastScale(photoUri)) add("roastLevel")
+    }
 
     private fun groundCandidates(
         candidates: List<BagFieldCandidate>,
@@ -506,19 +557,27 @@ internal class BagLabelGrounding(
     private fun groundRoast(candidate: BagFieldCandidate, visionPhoto: String?): BagFieldCandidate? {
         if (printedRoast != null) return null
         val roast = knownRoast(candidate.value) ?: return null
-        val profile = lines.asSequence().filterNot(::hasRoastChoices).flatMap { pass -> pass.zipWithNext().asSequence() }
-            .firstOrNull { (caption, value) -> caption.words in roastHeadings && knownRoast(value.words) == roast }
-        if (profile != null) return profile.first.followedBy(profile.second).support(candidate)
+        roastProfiles.firstOrNull { it.first == roast }?.second?.let { return it.support(candidate) }
         val quote = candidate.supportingText.orEmpty()
         val markedPosition = markedRoastDot.find(quote)?.groupValues?.get(1)?.toInt()
         val markedRoast = markedPosition?.let { roastScale[it - 1] }
-        val hasScale = lines.any { pass ->
-            pass.firstOrNull()?.photo?.uri == visionPhoto && (hasRoastChoices(pass) || pass.zipWithNext().any { (caption, scale) ->
-                caption.words in roastHeadings && scale.words == "1 2 3 4 5"
-            })
-        }
-        if (visionPhoto == null || markedRoast != roast || !hasScale) return null
+        if (visionPhoto == null || markedRoast != roast || !hasVisionRoastScale(visionPhoto)) return null
         return candidate.copy(confidenceHint = BagFieldConfidence.LOW, previewUri = visionPhoto)
+    }
+
+    private val roastProfiles by lazy {
+        lines.filterNot(::hasRoastChoices).flatMap { pass ->
+            pass.zipWithNext().mapNotNull { (caption, value) ->
+                if (caption.words !in roastHeadings) null
+                else knownRoast(value.words)?.let { it to caption.followedBy(value) }
+            }
+        }
+    }
+
+    private fun hasVisionRoastScale(photoUri: String?): Boolean = lines.any { pass ->
+        pass.firstOrNull()?.photo?.uri == photoUri && (hasRoastChoices(pass) || pass.zipWithNext().any { (caption, scale) ->
+            caption.words in roastHeadings && scale.words == "1 2 3 4 5"
+        })
     }
 
     private fun hasRoastChoices(photo: List<Reading>): Boolean =
@@ -571,6 +630,10 @@ internal class BagLabelGrounding(
         private val nonWords = Regex("[^\\p{L}\\p{M}\\p{N}]+")
         private val dateFields = setOf("roastDate", "expiryDate")
         val IDENTITY_FIELDS = setOf("name", "roaster")
+        private val translationIndependentFields = IDENTITY_FIELDS + setOf(
+            "origin", "farm", "variety", "processType", "roastLevel", "altitude", "weight",
+            "roastDate", "expiryDate", "isDecaf", "decafProcess",
+        )
         val PASS_SENSITIVE_FIELDS = IDENTITY_FIELDS + setOf("roastLevel", "roastDate", "expiryDate", "isDecaf")
         private val productLabels = setOf("name", "coffee name", "product", "product name", "blend", "blend name")
         private val dictionaries = CoffeeCountryDictionaries.ALL.map { it.sectionLabels }

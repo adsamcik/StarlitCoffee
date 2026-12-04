@@ -311,12 +311,11 @@ class MindlayerLlmInferenceProvider(
      * Normalize raw (often bilingual) OCR text into clean English for the
      * downstream extractor — translate descriptive words and field labels, keep
      * every proper noun / number / date / unit / section marker verbatim. This
-     * is a best-effort pre-pass: any failure or blank result
-     * falls back to the original [ocrText] so extraction always has something to
-     * work with. Recorded as a [LlmPassDiagnostic.Pass.TRANSLATE] pass.
+     * is a best-effort hint for extraction, which always receives the original OCR.
+     * A failed or unchanged response supplies no hint.
      */
-    private suspend fun normalizeOcrToEnglish(ocrText: String): String {
-        if (ocrText.isBlank()) return ocrText
+    private suspend fun translateOcrHint(ocrText: String): String? {
+        if (ocrText.isBlank()) return null
         val prompt = buildTranslatePrompt(ocrText)
         val startMs = System.currentTimeMillis()
         return try {
@@ -326,28 +325,27 @@ class MindlayerLlmInferenceProvider(
             if (response == null) {
                 currentCoroutineContext().ensureActive()
                 recordPass(LlmPassDiagnostic.Pass.TRANSLATE, LlmPassDiagnostic.Status.TIMEOUT, startMs, prompt.length)
-                return ocrText
+                return null
             }
             val out = response.trim()
-            val normalized = out.ifBlank { ocrText }
             Tracebox.log.debug(MindlayerLlmInferenceProviderTraceboxTemplates.TRANSLATE_COMPLETE_CHARS, argument(out.length))
             recordPass(
                 LlmPassDiagnostic.Pass.TRANSLATE,
                 if (out.isBlank()) LlmPassDiagnostic.Status.NO_RESULT else LlmPassDiagnostic.Status.SUCCESS,
                 startMs, prompt.length, output = response,
             )
-            normalized
+            out.takeIf { it.isNotBlank() && it != ocrText.trim() }
         } catch (_: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
             recordPass(
                 LlmPassDiagnostic.Pass.TRANSLATE, LlmPassDiagnostic.Status.TIMEOUT, startMs, prompt.length,
             )
-            ocrText
+            null
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             recordPass(LlmPassDiagnostic.Pass.TRANSLATE, LlmPassDiagnostic.Status.ERROR, startMs, prompt.length, failure = e)
-            ocrText
+            null
         }
     }
 
@@ -424,7 +422,7 @@ class MindlayerLlmInferenceProvider(
         if (unavailable != null) return@withContext unavailable
         // The current cascade adds a best-effort translation hint. The
         // single-pass adapter lets the same extractor read original OCR directly.
-        val normalizedOcr = if (singlePass) null else normalizeOcrToEnglish(request.rawOcrText.orEmpty())
+        val normalizedOcr = if (singlePass) null else translateOcrHint(request.translationInput.orEmpty())
         val extended = useExtendedSchema(request)
         val attempt = LlmPromptAttempt(
             buildExtractionPrompt(request, translatedOcr = normalizedOcr),

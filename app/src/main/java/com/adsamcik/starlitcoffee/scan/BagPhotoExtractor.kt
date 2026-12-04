@@ -1197,6 +1197,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         combinedOcrText: String,
         knownFieldValues: KnownFieldValues,
         nameShortlist: List<LlmNameOption>,
+        translationInput: String?,
     ): LlmEnrichmentOutcome {
         if (!llmProvider.isAvailable()) {
             return unavailableModelStep(ScanStep.MODEL_TEXT)
@@ -1224,6 +1225,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             rawOcrText = combinedOcrText.takeIf { it.isNotBlank() },
             knownFieldValues = knownFieldValues,
             nameShortlist = nameShortlist,
+            translationInput = translationInput,
         )
     }
 
@@ -1235,6 +1237,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         rawOcrText: String?,
         knownFieldValues: KnownFieldValues?,
         nameShortlist: List<LlmNameOption> = emptyList(),
+        translationInput: String? = rawOcrText,
     ): LlmEnrichmentOutcome {
         if (!llmProvider.isAvailable()) {
             return unavailableModelStep(ScanStep.MODEL_TEXT)
@@ -1246,7 +1249,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             rawOcrText = rawOcrText,
             existingFields = existingFields,
             knownFieldValues = knownFieldValues,
-            passInputs = nameShortlist.takeIf { it.isNotEmpty() }?.let { Json.encodeToString(it) },
+            passInputs = Json.encodeToString(translationInput to nameShortlist),
         )
         llmCache.get(imageHash)?.let { cached ->
             recordScanStepOutcome(ScanStep.MODEL_TEXT, ScanStepOutcome.CACHE_HIT)
@@ -1256,6 +1259,9 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             )
         }
 
+        if (translationInput.isNullOrBlank() && !rawOcrText.isNullOrBlank()) {
+            recordScanStepOutcome(ScanStep.MODEL_TRANSLATION, ScanStepOutcome.SKIPPED, ScanStepReason.NOT_NEEDED)
+        }
         val request = LlmExtractionRequest(
             imageBytes = photoBytes,
             existingFields = existingFields,
@@ -1263,6 +1269,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             rawOcrText = rawOcrText,
             knownFieldValues = knownFieldValues,
             nameShortlist = nameShortlist,
+            translationInput = translationInput,
         )
         val result = runLlmExtractionWithRetry(request)
 
@@ -1388,6 +1395,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             combinedOcrText = combinedOcrText,
             knownFieldValues = currentKnownValues,
             nameShortlist = shortlist.map { it.option },
+            translationInput = grounding.translationInput(),
         )
         val groundedText = observeGrounding(
             ScanFieldCheckpoint.TEXT_GROUNDING, llmOutcome.candidates, BAG_PHOTO_FIELD_NAMES,
@@ -1402,7 +1410,6 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
 
         reporter.report(ScanStage.VISION)
         val visionOutcome = runVisionEnrichmentIfNeeded(
-            photoUriList = photoUriList,
             processedPhotos = processedPhotos,
             existingCandidates = allCandidates.toList(),
             grounding = grounding,
@@ -1443,7 +1450,6 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
     }
 
     private suspend fun runVisionEnrichmentIfNeeded(
-        photoUriList: List<String>,
         processedPhotos: List<ProcessedBagPhoto>,
         existingCandidates: List<BagFieldCandidate>,
         grounding: BagLabelGrounding,
@@ -1451,18 +1457,20 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         if (!llmProvider.supportsVision()) return skippedModelStep(ScanStep.MODEL_VISION, ScanStepReason.CAPABILITY_UNAVAILABLE)
         if (!llmProvider.isAvailable()) return unavailableModelStep(ScanStep.MODEL_VISION)
         val preVisionEvidence = resolveBagPhotoFieldEvidence(existingCandidates)
-        val visionFields = BagVisionPlanner.selectVisionFields(preVisionEvidence)
-        if (visionFields.isEmpty()) return skippedModelStep(ScanStep.MODEL_VISION)
+        val conflicts = BagVisionPlanner.conflictingPrintedFields(preVisionEvidence, existingCandidates)
+        val (bestPhoto, visionFields) = processedPhotos.sortedByDescending { it.quality.blurScore }.firstNotNullOfOrNull { photo ->
+            val fields = BagVisionPlanner.selectVisionFields(preVisionEvidence, grounding.fieldsWithVisionEvidence(photo.uri), conflicts)
+            fields.takeIf { it.isNotEmpty() }?.let { photo to it }
+        } ?: return skippedModelStep(ScanStep.MODEL_VISION)
 
         val visionOutcome = tryVisionLlmEnrichment(
-            photoUriList = photoUriList,
-            processedPhotos = processedPhotos,
+            bestPhoto = bestPhoto,
             existingCandidates = existingCandidates,
             fieldsNeeded = visionFields,
             knownFieldValues = currentKnownValues,
             grounding = grounding,
         )
-        val kept = BagVisionPlanner.filterVisionCandidates(visionOutcome.candidates, preVisionEvidence)
+        val kept = BagVisionPlanner.filterVisionCandidates(visionOutcome.candidates, preVisionEvidence, conflicts)
         recordFieldFiltering(ScanFieldCheckpoint.VISION_GROUNDING, visionOutcome.candidates, kept, ScanFieldReason.LOWER_PRIORITY,
             reportKept = false)
         return visionOutcome.copy(candidates = kept)
@@ -1759,27 +1767,21 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
     }
 
     private suspend fun tryVisionLlmEnrichment(
-        photoUriList: List<String>,
-        processedPhotos: List<ProcessedBagPhoto>,
+        bestPhoto: ProcessedBagPhoto,
         existingCandidates: List<BagFieldCandidate>,
         fieldsNeeded: Set<String>,
         knownFieldValues: KnownFieldValues,
         grounding: BagLabelGrounding,
     ): LlmEnrichmentOutcome {
         val existingFields = BagFieldContextMapper.buildExistingFieldsContext(existingCandidates)
-        val bestPhoto = processedPhotos.maxByOrNull { it.quality.blurScore }
-        val bestPhotoUri = bestPhoto?.uri ?: photoUriList.firstOrNull()
         val photoBytes = try {
             // Prefer the cropped label region — it removes background/hands and
             // enlarges the text for the on-device vision model. Fall back to the
             // full frame when no usable label region was detected.
-            (bestPhoto?.let { photo ->
-                observeScanStep(ScanStep.VISION_CROP, ScanPhotoScope(photo.ordinal), describe = { crop: ByteArray? ->
-                    if (crop == null) ScanStepResult(ScanStepOutcome.EMPTY, reason = ScanStepReason.NO_MATCH)
-                    else ScanStepResult(ScanStepOutcome.OK)
-                }) { cropLabelJpegBytes(photo) }
-            })
-                ?: bestPhotoUri?.let { readPhotoBytesForLlm(it) }
+            observeScanStep(ScanStep.VISION_CROP, ScanPhotoScope(bestPhoto.ordinal), describe = { crop: ByteArray? ->
+                if (crop == null) ScanStepResult(ScanStepOutcome.EMPTY, reason = ScanStepReason.NO_MATCH)
+                else ScanStepResult(ScanStepOutcome.OK)
+            }) { cropLabelJpegBytes(bestPhoto) } ?: readPhotoBytesForLlm(bestPhoto.uri)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1791,7 +1793,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         val grounded = observeGrounding(
             ScanFieldCheckpoint.VISION_GROUNDING, outcome.candidates, fieldsNeeded,
             hasResponse = outcome.status == LlmEnrichmentStatus.SUCCEEDED,
-        ) { observer -> grounding.visionCandidates(outcome.candidates, bestPhotoUri, observer) }
+        ) { observer -> grounding.visionCandidates(outcome.candidates, bestPhoto.uri, observer) }
         return outcome.copy(candidates = grounded)
     }
 

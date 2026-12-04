@@ -4,6 +4,7 @@ import com.adsamcik.starlitcoffee.util.BagFieldCandidate
 import com.adsamcik.starlitcoffee.util.BagFieldConfidence
 import com.adsamcik.starlitcoffee.util.BagFieldEvidence
 import com.adsamcik.starlitcoffee.util.BagFieldSourceType
+import com.adsamcik.starlitcoffee.util.BagPhotoRect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -45,9 +46,30 @@ class BrewBagVisionTest {
     // --- selectVisionFields ---
 
     @Test
-    fun `selectVisionFields returns all vision-worthy fields when nothing is resolved`() {
-        val fields = BagVisionPlanner.selectVisionFields(emptyMap())
+    fun `selectVisionFields keeps unresolved fields with evidence from the selected photo`() {
+        val fields = BagVisionPlanner.selectVisionFields(emptyMap(), BagVisionPlanner.VISION_WORTHY_FIELDS)
         assertEquals(BagVisionPlanner.VISION_WORTHY_FIELDS, fields)
+    }
+
+    @Test
+    fun `missing fields do not trigger vision without label evidence`() {
+        assertTrue(BagVisionPlanner.selectVisionFields(emptyMap(), emptySet()).isEmpty())
+        assertEquals(setOf("farm"), BagVisionPlanner.selectVisionFields(emptyMap(), setOf("farm", "weight")))
+    }
+
+    @Test
+    fun `a medium confidence reading with a quoted location stays in review without another inference`() {
+        val reading = evidence("variety", BagFieldSourceType.OCR, BagFieldConfidence.MEDIUM)
+            .copy(supportingText = "Variety | Bourbon", previewRect = BagPhotoRect(0.1f, 0.3f, 0.7f, 0.4f))
+        assertTrue(BagVisionPlanner.selectVisionFields(mapOf("variety" to reading), setOf("variety")).isEmpty())
+        assertEquals(setOf("variety"), BagVisionPlanner.selectVisionFields(
+            mapOf("variety" to reading.copy(previewRect = null)), setOf("variety"),
+        ))
+        val resolved = mapOf("variety" to reading.copy(value = "Bourbon"))
+        val secondReading = BagFieldCandidate("variety", "Caturra", sourceType = BagFieldSourceType.OCR,
+            supportingText = "Variety | Caturra")
+        val conflicts = BagVisionPlanner.conflictingPrintedFields(resolved, listOf(secondReading))
+        assertEquals(setOf("variety"), BagVisionPlanner.selectVisionFields(resolved, setOf("variety"), conflicts))
     }
 
     @Test
@@ -67,7 +89,7 @@ class BrewBagVisionTest {
         val resolved = mapOf(
             "roastLevel" to evidence("roastLevel", BagFieldSourceType.BARCODE_LOOKUP, BagFieldConfidence.HIGH),
         )
-        val fields = BagVisionPlanner.selectVisionFields(resolved)
+        val fields = BagVisionPlanner.selectVisionFields(resolved, setOf("roastLevel", "isDecaf"))
         assertFalse("roastLevel resolved by barcode should not need vision", "roastLevel" in fields)
         assertTrue("isDecaf is still unresolved", "isDecaf" in fields)
     }
@@ -79,7 +101,7 @@ class BrewBagVisionTest {
         val resolved = mapOf(
             "roastLevel" to evidence("roastLevel", BagFieldSourceType.LLM, BagFieldConfidence.HIGH),
         )
-        assertTrue("roastLevel" in BagVisionPlanner.selectVisionFields(resolved))
+        assertTrue("roastLevel" in BagVisionPlanner.selectVisionFields(resolved, setOf("roastLevel")))
     }
 
     @Test
@@ -87,7 +109,7 @@ class BrewBagVisionTest {
         val resolved = mapOf(
             "roastLevel" to evidence("roastLevel", BagFieldSourceType.OCR, BagFieldConfidence.HIGH),
         )
-        assertFalse("roastLevel" in BagVisionPlanner.selectVisionFields(resolved))
+        assertFalse("roastLevel" in BagVisionPlanner.selectVisionFields(resolved, setOf("roastLevel")))
     }
 
     @Test
@@ -95,7 +117,7 @@ class BrewBagVisionTest {
         val resolved = mapOf(
             "roastLevel" to evidence("roastLevel", BagFieldSourceType.OCR, BagFieldConfidence.LOW),
         )
-        assertTrue("roastLevel" in BagVisionPlanner.selectVisionFields(resolved))
+        assertTrue("roastLevel" in BagVisionPlanner.selectVisionFields(resolved, setOf("roastLevel")))
     }
 
     // --- filterVisionCandidates ---

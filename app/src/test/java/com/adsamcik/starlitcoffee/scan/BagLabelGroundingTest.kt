@@ -23,6 +23,52 @@ import org.junit.Test
 
 class BagLabelGroundingTest {
     @Test
+    fun `translation receives only unresolved descriptive lines from the photographed label`() {
+        val titled = BagFieldEvidence("name", "Cedar Valley", sourceType = BagFieldSourceType.OCR,
+            confidence = BagFieldConfidence.MEDIUM, supportingText = "Cedar Valley", previewUri = "front",
+            previewRect = BagPhotoRect(0.2f, 0.2f, 0.6f, 0.3f))
+        val printed = "Origin | Peru\nProcess | Washed"
+        val ocr = listOf(
+            field("origin", "Peru", "Origin | Peru"),
+            field("processType", "Washed", "Process | Washed"),
+        ).map { it.copy(sourceType = BagFieldSourceType.OCR) }
+        val front = "31\nCedar Valley\n$printed"
+        assertNull(label(front, ocrCandidates = ocr, title = titled).translationInput())
+        val tasting = "Chuť: švestka, lískový ořech"
+        assertEquals(tasting, label(front, "$tasting\n\n$tasting", ocrCandidates = ocr, title = titled).translationInput())
+        assertEquals("Chuť bez titulku", label("Chuť bez titulku").translationInput())
+        val merged = "Variety | Caturra · $tasting"
+        val variety = field("variety", "Caturra", merged).copy(sourceType = BagFieldSourceType.OCR)
+        assertEquals(merged, label(merged, ocrCandidates = listOf(variety)).translationInput())
+    }
+
+    @Test
+    fun `low review confidence and formatting variants do not translate known numeric rows`() {
+        val source = "Elevation | 1 400–1 550 m.a.s.l."
+        val alternate = "Elevation | 1 400 1550 m. a. s. l."
+        val ocr = field("altitude", "1400-1550 m", source).copy(
+            sourceType = BagFieldSourceType.OCR, confidenceHint = BagFieldConfidence.LOW,
+        )
+        assertNull(label("$source\n\n$alternate", ocrCandidates = listOf(ocr)).translationInput())
+        val extra = "$alternate · Chuť: švestka"
+        assertEquals(extra, label("$source\n\n$extra", ocrCandidates = listOf(ocr)).translationInput())
+    }
+
+    @Test
+    fun `vision can act on a marked scale or an unresolved caption on the selected photo`() {
+        val grounding = label("43\nColombia", "Farm: La Esperanza\nRoast Profile\n1 2 3 4 5")
+        assertEquals(setOf("origin"), grounding.fieldsWithVisionEvidence("front"))
+        val recoverable = grounding.fieldsWithVisionEvidence("back")
+        assertTrue("farm" in recoverable)
+        assertTrue("roastLevel" in recoverable)
+        assertTrue("roastLevel" in label("Roast Profile\nMedium-Light").fieldsWithVisionEvidence("front"))
+        assertTrue("isDecaf" !in label("Decaf\nRegular Coffee").fieldsWithVisionEvidence("front"))
+        val farm = field("farm", "La Esperanza", "Farm: La Esperanza").copy(sourceType = BagFieldSourceType.OCR)
+        assertTrue("farm" !in label("Farm: La Esperanza", ocrCandidates = listOf(farm)).fieldsWithVisionEvidence("front"))
+        assertTrue(label("43").fieldsWithVisionEvidence("front").isEmpty())
+    }
+
+    @Test
     fun `resolution reports when sanitization drops a resolved candidate before review`() = runTest {
         val weight = BagFieldEvidence("weight", "unreadable", sourceType = BagFieldSourceType.OCR, confidence = BagFieldConfidence.HIGH)
         val events = mutableListOf<ScanFieldDiagnostic>()

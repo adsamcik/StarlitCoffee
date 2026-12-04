@@ -41,6 +41,8 @@ data class LlmExtractionRequest(
     val knownFieldValues: KnownFieldValues? = null,
     /** Literal title options. Their evidence stays in the scan worker. */
     val nameShortlist: List<LlmNameOption> = emptyList(),
+    /** Uninterpreted OCR lines for the optional translation hint. Null bypasses translation only. */
+    val translationInput: String? = rawOcrText,
 ) {
     internal val hasNameShortlist: Boolean
         get() = nameShortlist.isNotEmpty() && (fieldsNeeded.isEmpty() || "name" in fieldsNeeded)
@@ -53,7 +55,8 @@ data class LlmExtractionRequest(
             fieldsNeeded == other.fieldsNeeded &&
             rawOcrText == other.rawOcrText &&
             knownFieldValues == other.knownFieldValues &&
-            nameShortlist == other.nameShortlist
+            nameShortlist == other.nameShortlist &&
+            translationInput == other.translationInput
     }
 
     override fun hashCode(): Int {
@@ -62,7 +65,8 @@ data class LlmExtractionRequest(
         result = 31 * result + fieldsNeeded.hashCode()
         result = 31 * result + (rawOcrText?.hashCode() ?: 0)
         result = 31 * result + (knownFieldValues?.hashCode() ?: 0)
-        return 31 * result + nameShortlist.hashCode()
+        result = 31 * result + nameShortlist.hashCode()
+        return 31 * result + (translationInput?.hashCode() ?: 0)
     }
 }
 
