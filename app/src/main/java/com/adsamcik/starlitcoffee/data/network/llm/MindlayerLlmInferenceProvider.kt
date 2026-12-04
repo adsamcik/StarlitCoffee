@@ -638,7 +638,7 @@ class MindlayerLlmInferenceProvider(
                             backend = InferenceBackend.CPU
                             jsonOutput {
                                 schema(RESPONSE_SCHEMA)
-                                strategy(VISION_JSON_OUTPUT_STRATEGY)
+                                strategy(JsonOutputStrategy.PromptAndValidate)
                                 validationDepth(JsonValidationDepth.CALLER_VALIDATES)
                             }
                         }
@@ -873,6 +873,15 @@ class MindlayerLlmInferenceProvider(
             }
             request.knownFieldValues?.let { known ->
                 appendReferenceVocabulary(known, includeNames = true)
+            }
+            if ("roastLevel" in request.fieldsNeeded) {
+                append(
+                    "\nFor roastLevel, inspect any light-to-dark dot row before reading words. " +
+                        "On a five-dot row, count from the light end, including hollow dots. " +
+                        "Only a uniquely marked dot selects a level. Give evidence as '<position> of 5 roast dots marked', " +
+                        "using its actual position as a digit. If the mark is unclear, report not_visible. " +
+                        "A scale label or a level inferred from a dot is never a printed roast value.",
+                )
             }
             append("\n\nRespond with JSON only.")
         }
@@ -1244,14 +1253,10 @@ class MindlayerLlmInferenceProvider(
          * `status` vocabulary, but leaves every `value` UNTYPED so a null
          * (not_visible) or any free-text string passes — `process`, `roastLevel`,
          * etc. stay open-vocabulary. `evidence` is optional and checked client-side.
-         * Prompt-based reconciliation uses CALLER_VALIDATES, so
-         * the service performs NO validation/retry and [parseResponse] remains the
-         * validator. Reconciliation injects the schema into its system prompt; vision
-         * uses [VISION_JSON_OUTPUT_STRATEGY] to return synthetic tool arguments in
-         * its one permitted image inference.
+         * Prompt-based output uses CALLER_VALIDATES, so the model returns JSON as
+         * assistant text in one inference and [parseResponse] validates it. The
+         * vision prompt requests JSON directly, without requiring a tool call.
          */
-        internal val VISION_JSON_OUTPUT_STRATEGY = JsonOutputStrategy.ToolRouting
-
         internal val RESPONSE_SCHEMA: JsonObject = buildJsonObject {
             put("type", JsonPrimitive("object"))
             putJsonObject("properties") {
@@ -1750,10 +1755,10 @@ Field definitions — what each field is, and what does NOT belong in it:
   but is NEVER the process value.
 
 Visual cues OCR text cannot capture — this is why the image matters:
-- ROAST LEVEL is often a row of dots/squares from LIGHT to DARK with one filled/
-  ringed. Map the filled position: 1 of 5 = Light, 2 of 5 = Medium-Light,
-  3 of 5 = Medium, 4 of 5 = Medium-Dark, 5 of 5 = Dark (scale proportionally for a
-  different number of dots) — report the filled position, not the total count.
+- ROAST LEVEL is often a row of dots/squares from LIGHT to DARK with one filled
+  or otherwise distinctly marked. Map the marked position: 1 of 5 = Light,
+  2 of 5 = Medium-Light, 3 of 5 = Medium, 4 of 5 = Medium-Dark, 5 of 5 = Dark.
+  For a scale alone, report not_visible unless all five positions and the distinct mark are legible.
   If there is NO such dot/box scale AND no printed roast word, roastLevel is
   not_visible: the darkness of the beans or the bag is never a roast-level cue.
 - ROAST PURPOSE is often a CHOICE of intended brew method (Filter / Espresso / Omni)

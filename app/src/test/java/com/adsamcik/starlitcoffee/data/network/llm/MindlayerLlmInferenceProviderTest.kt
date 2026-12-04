@@ -7,7 +7,6 @@ import com.adsamcik.starlitcoffee.util.BagCaptureQuality
 import com.adsamcik.starlitcoffee.util.BagFieldCandidate
 import com.adsamcik.starlitcoffee.util.BagFieldConfidence
 import com.adsamcik.starlitcoffee.util.BagFieldSourceType
-import com.adsamcik.mindlayer.sdk.JsonOutputStrategy
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -74,14 +73,6 @@ class MindlayerLlmInferenceProviderTest {
         assertEquals("Colombia", evidence?.value)
     }
 
-
-    @Test
-    fun `vision uses single-pass tool routing for structured output`() {
-        assertEquals(
-            JsonOutputStrategy.ToolRouting,
-            MindlayerLlmInferenceProvider.VISION_JSON_OUTPUT_STRATEGY,
-        )
-    }
 
     // ==================== parseResponse ====================
 

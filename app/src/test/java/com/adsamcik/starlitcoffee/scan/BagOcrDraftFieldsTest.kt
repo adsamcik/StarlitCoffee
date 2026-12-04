@@ -45,6 +45,41 @@ class BagOcrDraftFieldsTest {
     }
 
     @Test
+    fun `folds missing diacritics on descriptive captions without discarding the printed reading`() {
+        val process = line("Zpracovani: promytý", 12, 12, 100)
+        val notes = line("Chut: švestka, lískový ořech", 12, 40, 100)
+        val fields = BagOcrDraftFields.read(listOf(process, notes)).associateBy { it.field }
+
+        assertEquals("promytý", fields.getValue("processType").value)
+        assertEquals(process, fields.getValue("processType").source)
+        assertEquals("švestka, lískový ořech", fields.getValue("tastingNotes").value)
+        assertEquals(notes, fields.getValue("tastingNotes").source)
+    }
+
+    @Test
+    fun `reads tasting notes across a sloped row without borrowing the next heading`() {
+        val caption = line("Chut:", 12, 20, 24)
+        val nextCaption = line("Nadmořská výška:", 12, 36, 82)
+        val printedValue = line("Švestka, lískový ořech", 80, 29, 103)
+
+        assertTrue(BagOcrDraftFields.read(listOf(caption, nextCaption)).isEmpty())
+        val notes = BagOcrDraftFields.read(listOf(caption, nextCaption, printedValue)).single()
+        assertEquals("tastingNotes", notes.field)
+        assertEquals(printedValue.text, notes.value)
+        assertEquals("${caption.text}\n${printedValue.text}", notes.source.text)
+        val competingValue = line("Peach, honey", 80, 10, 54)
+        assertTrue(BagOcrDraftFields.read(listOf(caption, nextCaption, printedValue, competingValue)).isEmpty())
+        val otherField = line("Process:", 12, 31, 32)
+        val processValue = line("Honey", 80, 32, 35)
+        assertEquals(listOf("processType"), BagOcrDraftFields.read(listOf(caption, otherField, processValue)).map { it.field })
+
+        val ocrTypo = printedValue.copy(text = "Ribiz, šipka, med")
+        val correctedRow = BagOcrDraftFields.read(listOf(caption, nextCaption, ocrTypo)).single()
+        assertEquals(ocrTypo.text, correctedRow.value)
+        assertEquals("${caption.text}\n${ocrTypo.text}", correctedRow.source.text)
+    }
+
+    @Test
     fun `binds a leading country and prominent display title to the captioned panel below`() {
         val title = line("Alder Terrace", 34, 48, 92, height = 22)
         val country = line("Peru", 60, 25, 40, height = 20)

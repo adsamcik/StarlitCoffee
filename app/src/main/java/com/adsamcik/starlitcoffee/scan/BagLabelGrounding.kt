@@ -297,7 +297,10 @@ internal class BagLabelGrounding(
             val candidateAltitude = normalizePrintedAltitude(candidate.value) ?: return false
             return candidateAltitude == normalizePrintedAltitude(text)
         }
-        return CoffeeMetadataNormalizer.equivalentValues(candidate.fieldName, candidate.value, text, Locale.ENGLISH)
+        val printedValue = if (candidate.fieldName == "tastingNotes") {
+            CoffeeMetadataNormalizer.correctOcrTastingNotes(text, Locale.ENGLISH) ?: text
+        } else text
+        return CoffeeMetadataNormalizer.equivalentValues(candidate.fieldName, candidate.value, printedValue, Locale.ENGLISH)
     }
 
     private val recipeLines by lazy {
@@ -701,7 +704,7 @@ internal class BagLabelGrounding(
         }
 
         private fun isCaptionValue(value: String): Boolean =
-            captionRole(BagOcrDraftFields.captionHeading(value)) == null && !isProductDescription(value)
+            !isBareCaption(value) && captionRole(BagOcrDraftFields.captionHeading(value)) == null && !isProductDescription(value)
 
         private fun exactKey(field: String, value: String): String? =
             CoffeeMetadataNormalizer.exactCanonicalKey(field, value.trim(), Locale.ENGLISH)

@@ -287,6 +287,8 @@ object CoffeeMetadataNormalizer {
         note(id = "yuzu", defaultLabel = "Yuzu", descriptor = FlavorDescriptor.CITRUS, cs = "Yuzu", de = "Yuzu", es = "Yuzu", it = "Yuzu", da = "Yuzu"),
         note(id = "wild_strawberry", defaultLabel = "Wild strawberry", descriptor = FlavorDescriptor.BERRY, cs = "Lesní jahoda", de = "Walderdbeere", es = "Fresa silvestre", it = "Fragolina di bosco", da = "Skovjordbær"),
         note(id = "berry", defaultLabel = "Berry", descriptor = FlavorDescriptor.BERRY, cs = "Bobule", de = "Beere", es = "Baya", it = "Bacca", da = "Bær"),
+        note(id = "currant", defaultLabel = "Currant", descriptor = FlavorDescriptor.BERRY, cs = "Rybíz", de = "Johannisbeere", es = "Grosella", it = "Ribes", da = "Ribs"),
+        note(id = "rosehip", defaultLabel = "Rosehip", descriptor = FlavorDescriptor.FRUITY, cs = "Šípka", de = "Hagebutte", es = "Escaramujo", it = "Cinorrodo", da = "Hyben"),
         note(id = "plum", defaultLabel = "Plum", descriptor = FlavorDescriptor.FRUITY, cs = "Švestka", de = "Pflaume", es = "Ciruela", it = "Prugna", da = "Blomme"),
         note(id = "green_tea", defaultLabel = "Green tea", descriptor = FlavorDescriptor.CLEAN, cs = "Zelený čaj", de = "Grüner Tee", es = "Té verde", it = "Tè verde", da = "Grøn te"),
         note(id = "chocolate", defaultLabel = "Chocolate", descriptor = FlavorDescriptor.CHOCOLATE, cs = "Čokoláda", de = "Schokolade", es = "Chocolate", it = "Cioccolato", da = "Chokolade"),
@@ -431,6 +433,22 @@ object CoffeeMetadataNormalizer {
         return normalized.canonicalKey.takeIf {
             normalized.matchStrategy == CoffeeMetadataMatchStrategy.EXACT_ALIAS
         }
+    }
+
+    /** A captioned list can corroborate a single OCR substitution in a longer tasting term. */
+    internal fun correctOcrTastingNotes(value: String, locale: Locale): String? {
+        val tokens = tokenizeValue(value).map(::normalizeSearch)
+        if (tokens.size < 3) return null
+        val exact = tokens.map { token -> tasteNoteEntries.firstOrNull { token in it.normalizedAliases } }
+        val missing = exact.indices.filter { exact[it] == null }.singleOrNull() ?: return null
+        val token = tokens[missing]
+        if (token.length < 5 || exact.mapNotNull { it?.id }.distinct().size < 2) return null
+        val correction = tasteNoteEntries.filter { entry ->
+            entry.normalizedAliases.any { alias ->
+                alias.length == token.length && token.indices.count { token[it] != alias[it] } == 1
+            }
+        }.singleOrNull() ?: return null
+        return exact.map { localizeEntry(it ?: correction, locale) }.distinct().joinToString(", ")
     }
 
     fun equivalentValues(

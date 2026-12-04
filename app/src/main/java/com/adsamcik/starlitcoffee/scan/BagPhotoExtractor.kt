@@ -862,17 +862,21 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             if (diagnostic != null) recordOcrPassFields(diagnostic, photo.ordinal, pass.label, readings)
             readings.map { reading ->
                 val value = reading.value
-                val normalized = normalizeMetadataField(reading.field, value, Locale.getDefault())
+                val locale = Locale.getDefault()
+                val normalized = normalizeMetadataField(reading.field, value, locale)
                     ?.takeIf { it.matchStrategy == CoffeeMetadataMatchStrategy.EXACT_ALIAS }
+                val correctedNotes = if (reading.field == "tastingNotes" && normalized == null) {
+                    CoffeeMetadataNormalizer.correctOcrTastingNotes(value, locale)
+                } else null
                 val bounds = sourcePhotoEvidenceRect(pass.label, reading.source)
                 pass.label to BagFieldCandidate(
                     fieldName = reading.field,
-                    value = normalized?.value ?: value,
+                    value = normalized?.value ?: correctedNotes ?: value,
                     rawValue = value,
                     canonicalKey = normalized?.canonicalKey,
                     sourceType = BagFieldSourceType.OCR,
                     side = photo.side,
-                    confidenceHint = if (bounds != null) confidenceHintForPass(photo.quality, pass.blocks.size)
+                    confidenceHint = if (correctedNotes == null && bounds != null) confidenceHintForPass(photo.quality, pass.blocks.size)
                     else BagFieldConfidence.NEEDS_REVIEW,
                     matchStrategy = normalized?.matchStrategy,
                     supportingText = reading.source.text,

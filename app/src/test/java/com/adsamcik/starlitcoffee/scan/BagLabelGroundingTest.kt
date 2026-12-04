@@ -55,6 +55,25 @@ class BagLabelGroundingTest {
     }
 
     @Test
+    fun `translated descriptors must match the captioned source meaning`() {
+        val source = "Zpracovani: promyté\nChut: hagebutte, med, rybíz"
+        val grounding = label(source)
+        val process = field("processType", "Washed")
+        val notes = field("tastingNotes", "currant, rosehip, honey")
+
+        val grounded = grounding.textCandidates(listOf(process, notes))
+        assertEquals(listOf("Washed", "currant, rosehip, honey"), grounded.map { it.value })
+        assertEquals(source.lines(), grounded.map { it.supportingText })
+        assertTrue(grounding.textCandidates(listOf(
+            field("processType", "Honey"),
+            field("tastingNotes", "currant, rosehip, honey, yuzu"),
+        )).isEmpty())
+        assertTrue(label("Lot: hagebutte, med, rybíz").textCandidates(listOf(notes)).isEmpty())
+        assertEquals("Chut: Ribiz, šipka, med", label("Chut: Ribiz, šipka, med").textCandidates(listOf(notes)).single().supportingText)
+        assertTrue(label("Chut: Ribiz, med").textCandidates(listOf(field("tastingNotes", "currant, honey"))).isEmpty())
+    }
+
+    @Test
     fun `vision can act on a marked scale or an unresolved caption on the selected photo`() {
         val grounding = label("43\nColombia", "Farm: La Esperanza\nRoast Profile\n1 2 3 4 5")
         assertEquals(setOf("origin"), grounding.fieldsWithVisionEvidence("front"))
@@ -229,6 +248,7 @@ class BagLabelGroundingTest {
         val grounding = label("Roast profile\nLIGHT\nDARK")
         assertNull(grounding.printedRoast)
         assertTrue(grounding.textCandidates(listOf(field("roastLevel", "Light"))).isEmpty())
+        assertTrue(grounding.visionCandidates(listOf(field("roastLevel", "Medium", "printed word 'MEDIUM'")), "front").isEmpty())
         assertTrue(grounding.visionCandidates(listOf(field("roastLevel", "Light", "2nd of 5 dots filled")), "front").isEmpty())
 
         val visual = grounding.visionCandidates(

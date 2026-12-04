@@ -35,7 +35,7 @@ internal object BagOcrDraftFields {
 
     private val controlled = setOf("origin", "processType", "roastLevel")
     private val dateFields = setOf("roastDate", "expiryDate")
-    private val dateCaptions = captions.filterValues { it in dateFields }
+    private val foldedCaptions = captions.filterValues { it in dateFields || it == "processType" || it == "tastingNotes" }
         .entries.groupBy({ CoffeeMetadataNormalizer.normalizeSearch(it.key) }, { it.value })
         .mapNotNull { (label, fields) -> fields.distinct().singleOrNull()?.let { label to it } }.toMap()
     private val evidenceCaptions = captions.entries
@@ -107,7 +107,7 @@ internal object BagOcrDraftFields {
             val inline = if (separator >= 0) text.substring(separator + 1).trim() else ""
             if (inline.isNotEmpty()) return Reading(field, inline, line)
             if (separator < 0 && roasteryMarker.matches(text)) return readRoastery(line, lines)
-            val neighbor = if (field in dateFields) dateNeighbor(line, lines) else valueNeighbor(line, lines)
+            val neighbor = if (field in dateFields) dateNeighbor(line, lines) else valueNeighbor(line, lines, field)
             return neighbor?.let { Reading(field, it.text.trim(), line.join(it)) }
         }
         val typedHeading = typedCaptions.firstOrNull { text.startsWith("$it ", ignoreCase = true) }
@@ -146,11 +146,11 @@ internal object BagOcrDraftFields {
 
     private fun isCaption(value: String): Boolean {
         val heading = captionHeading(value)
-        return captionField(heading) != null || typedCaptions.any { heading.startsWith("$it ") }
+        return isBareCaption(value) || captionField(heading) != null || typedCaptions.any { heading.startsWith("$it ") }
     }
 
     fun captionField(heading: String): String? =
-        captions[heading] ?: dateCaptions[CoffeeMetadataNormalizer.normalizeSearch(heading)]
+        captions[heading] ?: foldedCaptions[CoffeeMetadataNormalizer.normalizeSearch(heading)]
 
     fun isWeightReading(text: String): Boolean = weight.matches(text)
 
@@ -213,22 +213,44 @@ internal object BagOcrDraftFields {
         return null
     }
 
-    private fun valueNeighbor(heading: OcrTextBlock, lines: List<OcrTextBlock>): OcrTextBlock? {
+    private fun valueNeighbor(heading: OcrTextBlock, lines: List<OcrTextBlock>, field: String): OcrTextBlock? {
         if (!heading.hasLocation()) return null
         val neighbors = lines.filter { it !== heading && it.hasLocation() }
-        val right = neighbors.filter { value ->
-            value.leftPx >= heading.right && value.leftPx - heading.right <= heading.imageWidthPx * 0.4 &&
-                heading.sharesRow(value)
-        }.minWithOrNull(compareBy<OcrTextBlock> { abs(it.centerY - heading.centerY) }.thenBy { it.leftPx })
+        val rightNeighbors = neighbors.filter { it.leftPx >= heading.right && it.leftPx - heading.right <= heading.imageWidthPx * 0.4 }
+        val right = rightNeighbors.filter(heading::sharesRow)
+            .minWithOrNull(compareBy<OcrTextBlock> { abs(it.centerY - heading.centerY) }.thenBy { it.leftPx })
         if (right != null && !isCaption(right.text)) return right
+        if (field == "tastingNotes") {
+            // A photographed table can slope between columns. Relax the row check only when
+            // one nearby cell is independently recognizable as tasting terms and has no competing caption.
+            val angledNotes = rightNeighbors.filter { value ->
+                val allowance = maxOf(heading.heightPx, value.heightPx) + (value.leftPx - heading.right) * 0.12f
+                abs(value.centerY - heading.centerY) <= allowance && !isCaption(value.text) &&
+                    (CoffeeMetadataNormalizer.exactCanonicalKey(field, value.text, Locale.ENGLISH) != null ||
+                        CoffeeMetadataNormalizer.correctOcrTastingNotes(value.text, Locale.ENGLISH) != null) &&
+                    neighbors.none { other -> claimsRightCell(other, value) }
+            }.distinctBy { CoffeeMetadataNormalizer.normalizeSearch(it.text) }.singleOrNull()
+            if (angledNotes != null) return angledNotes
+        }
         return neighbors.filter { value ->
             value.topPx >= heading.bottom && value.topPx - heading.bottom <= maxOf(heading.heightPx, value.heightPx) * 1.5 &&
                 minOf(value.right, heading.right) > maxOf(value.leftPx, heading.leftPx)
         }.minByOrNull { it.topPx }?.takeUnless { isCaption(it.text) }
     }
+
+    private fun claimsRightCell(heading: OcrTextBlock, value: OcrTextBlock): Boolean {
+        val gap = value.leftPx - heading.right
+        if (gap < 0 || gap > heading.imageWidthPx * 0.4f || !heading.sharesRow(value)) return false
+        if (captionBoundary(heading.text) >= 0 && !isBareCaption(heading.text)) return false
+        val field = captionField(captionHeading(heading.text)) ?: return false
+        return reading(field, value.text, value) != null
+    }
 }
 
 internal fun captionBoundary(value: String): Int = value.indexOfFirst { it == ':' || it == '：' || it == '|' || it == '｜' }
+
+internal fun isBareCaption(value: String): Boolean =
+    captionBoundary(value).let { it >= 0 && value.substring(it + 1).isBlank() }
 
 private const val elevationEndpoint = """(?:\d[\p{Zs}\t]+\d{3}|\d{2,4})"""
 private val printedAltitude = Regex(
