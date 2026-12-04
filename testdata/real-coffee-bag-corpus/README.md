@@ -7,8 +7,8 @@ synthetic corpus is a fast regression/stress suite; a synthetic delta is only a
 **hypothesis** until a real-bag, paired comparison confirms it (see "Why" below).
 
 > **This set ships empty on purpose.** Real bag photos are user-supplied — drop
-> your own captures here following the format below. Nothing here is uploaded;
-> it is local test data only.
+> your own captures here following the format below. Git ignores `rcb-*` photos
+> and sidecars so the real corpus stays local.
 
 ## File layout (mirrors the synthetic corpus)
 
