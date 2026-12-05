@@ -1,15 +1,19 @@
 package com.adsamcik.starlitcoffee.scan
 
+import com.adsamcik.starlitcoffee.data.model.CoffeeRoastLevel
 import com.adsamcik.starlitcoffee.scan.BagOcrDraftFields.Reading
 import com.adsamcik.starlitcoffee.scan.BagOcrDraftFields.captionField
 import com.adsamcik.starlitcoffee.scan.BagOcrDraftFields.captionHeading
 import com.adsamcik.starlitcoffee.scan.BagOcrDraftFields.evidenceCaption
 import com.adsamcik.starlitcoffee.scan.BagOcrDraftFields.isPossibleTitle
+import com.adsamcik.starlitcoffee.scan.BagOcrDraftFields.isUncaptionedTitleText
 import com.adsamcik.starlitcoffee.scan.BagOcrDraftFields.isWeightReading
 import com.adsamcik.starlitcoffee.scan.BagOcrDraftFields.readLine
 import com.adsamcik.starlitcoffee.scan.BagOcrDraftFields.readRoastery
 import com.adsamcik.starlitcoffee.scan.BagOcrDraftFields.reading
 import com.adsamcik.starlitcoffee.util.CoffeeCountryDictionaries
+import com.adsamcik.starlitcoffee.util.BagCaptureSide
+import com.adsamcik.starlitcoffee.util.BagFieldCandidate
 import com.adsamcik.starlitcoffee.util.CoffeeMetadataNormalizer
 import com.adsamcik.starlitcoffee.util.OcrFieldExtractor.OcrTextBlock
 import java.text.Normalizer
@@ -41,6 +45,8 @@ internal object BagOcrTitles {
     private const val TITLE_PROMINENCE = 1.4f
     private const val COUNTRY_LED_TITLE_PROMINENCE = 1.15f
     private const val TITLE_MAX_GAP_IN_LINE_HEIGHTS = 5
+    private val brewStyleKeys = setOf(CoffeeRoastLevel.Known.FILTER.name, CoffeeRoastLevel.Known.ESPRESSO.name,
+        CoffeeRoastLevel.Known.OMNIROAST.name)
 
     /** A standalone title needs nearby printed details that establish its role. */
     fun readUncaptionedName(lines: List<OcrTextBlock>, forEnrichment: Boolean = false): Reading? {
@@ -117,7 +123,7 @@ internal object BagOcrTitles {
         val (key, matching) = alternatives.groupBy { printedTitleComparisonKey(it.value) }.entries.singleOrNull() ?: return null
         val original = originalLines.singleOrNull { it.hasLocation() && printedTitleComparisonKey(it.text) == key }
         if (original != null) return reading("name", original.text.trim(), original)
-        val exactAgreement = matching.distinctBy { shortlistTitleKey(it.value) }.singleOrNull()
+        val exactAgreement = matching.distinctBy { printedTitleSpellingKey(it.value) }.singleOrNull()
         return exactAgreement?.takeIf { matching.size >= 2 }
     }
 
@@ -176,17 +182,12 @@ internal object BagOcrTitles {
         reading("name", value, title)
     }
 
-    fun brandCueText(
-        line: OcrTextBlock,
-        lines: List<OcrTextBlock>,
-        isBrandDisplayText: (String) -> Boolean = ::isPossibleTitle,
-    ): List<String>? {
+    fun brandCueText(line: OcrTextBlock, lines: List<OcrTextBlock>): List<String>? {
         val label = CoffeeMetadataNormalizer.normalizeSearch(line.text)
         val separate = roasteryMarkerKey(label) in titleRoasteryMarkers || label in repeatRoasteryWords || label == "coffee"
         if (separate) {
-            val acceptsBrand = if (label == "coffee") ::isPossibleTitle else isBrandDisplayText
-            val brand = line.previousCenteredDisplayLine(lines)?.text?.trim()?.takeIf {
-                acceptsBrand(it) && !isPackageSubtitle(it)
+            val brand = line.previousCenteredDisplayLine(lines)?.text?.takeIf {
+                isPossibleTitle(it) && !isPackageSubtitle(it)
             }?.let(CoffeeMetadataNormalizer::normalizeSearch)
             return if (label == "coffee" && brand == null) null else listOfNotNull(label, brand)
         }
@@ -213,6 +214,31 @@ internal object BagOcrTitles {
         return productSubtitle.matches(label) || editionSubtitle.matches(label) ||
             compactPackageSubtitle.matches(label.replace(" ", "")) ||
             BagLabelGrounding.isProductDescription(value)
+    }
+
+    /** Verify a returned title against two OCR lines in one pass and one column. */
+    fun matchSplitTitle(value: String, lines: List<OcrTextBlock>): Reading? {
+        val key = printedTitleSpellingKey(value)
+        if (' ' !in key) return null
+        val located = lines.filter { it.hasLocation() }.sortedBy { it.centerY }
+        val brands = located.flatMap { brandCueText(it, located).orEmpty() }.toSet()
+        fun titleLine(line: OcrTextBlock): Boolean {
+            val text = line.text.trim()
+            return isUncaptionedTitleText(text) && !isPackageSubtitle(text) && !isPrintedTitleNumber(text) &&
+                text.none { it in ".,;!?/@" } && text.count(Char::isDigit) <= 2 &&
+                CoffeeMetadataNormalizer.normalizeSearch(text) !in brands &&
+                contextField(line) == null && readLine(line, located) == null
+        }
+
+        return located.firstNotNullOfOrNull { upper ->
+            val lower = upper.nextTitleLine(located) ?: return@firstNotNullOfOrNull null
+            val joined = "${upper.text.trim()} ${lower.text.trim()}"
+            if (printedTitleSpellingKey(joined) != key || !titleLine(upper)) return@firstNotNullOfOrNull null
+            val brewStyle = CoffeeMetadataNormalizer.exactCanonicalKey("roastLevel", lower.text, Locale.ENGLISH)
+            upper.readNumberedTitle(lower) ?: if (titleLine(lower) || brewStyle in brewStyleKeys) {
+                Reading("name", joined, upper.join(lower))
+            } else null
+        }
     }
 
     private fun readTitleAboveProductSubtitle(lines: List<OcrTextBlock>): Reading? {
@@ -435,7 +461,7 @@ internal fun isNumberedTitleBase(value: String): Boolean =
 
 internal fun printedTitleBase(value: String): String = titleNumberSuffix.replace(value, "")
 
-internal fun isPrintedTitleNumber(value: String): Boolean = titleNumber.matches(value.trim())
+private fun isPrintedTitleNumber(value: String): Boolean = titleNumber.matches(value.trim())
 
 internal fun OcrTextBlock.readNumberedTitle(lower: OcrTextBlock): Reading? {
     val base = text.trim()
@@ -443,16 +469,25 @@ internal fun OcrTextBlock.readNumberedTitle(lower: OcrTextBlock): Reading? {
     return Reading("name", "$base ${lower.text.trim()}", join(lower))
 }
 
-internal fun hasTitleNumber(value: String): Boolean = titleNumberSuffix.containsMatchIn(value)
-
 /** Match spacing around a printed title number without changing either reading. */
-internal fun shortlistTitleKey(value: String): String = printedTitleKey(value).replace(titleNumberSuffix) {
+internal fun printedTitleSpellingKey(value: String): String = printedTitleKey(value).replace(titleNumberSuffix) {
     " " + it.value.replace(titleWhitespace, "")
 }
 
 /** Only Latin accents and title-number spacing may differ across otherwise identical title readings. */
 internal fun printedTitleComparisonKey(value: String): String =
-    Normalizer.normalize(shortlistTitleKey(value), Normalizer.Form.NFD).replace(latinDiacritics, "$1")
+    Normalizer.normalize(printedTitleSpellingKey(value), Normalizer.Form.NFD).replace(latinDiacritics, "$1")
+
+/** Use the original front spelling when both panels identify the same title with different accents. */
+internal fun selectEnrichmentTitle(readings: List<BagFieldCandidate>): BagFieldCandidate? {
+    val distinct = readings.sortedBy { it.previewRect == null }.distinctBy { printedTitleSpellingKey(it.value) }
+    distinct.singleOrNull()?.let { return it }
+    val front = distinct.singleOrNull { it.side == BagCaptureSide.FRONT && it.previewRect != null } ?: return null
+    val back = readings.filter { it.side == BagCaptureSide.BACK && it.previewRect != null }
+    if (back.isEmpty()) return null
+    val key = printedTitleComparisonKey(front.value)
+    return front.takeIf { distinct.all { printedTitleComparisonKey(it.value) == key } }
+}
 
 internal fun OcrTextBlock.nextTitleLine(lines: List<OcrTextBlock>): OcrTextBlock? =
     lines.firstOrNull { it.centerY > centerY && it.overlapsColumn(this, 0) }?.takeIf {

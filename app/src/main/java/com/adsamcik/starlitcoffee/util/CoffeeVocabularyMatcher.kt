@@ -1,7 +1,9 @@
 package com.adsamcik.starlitcoffee.util
 
+import java.text.Normalizer
 import java.util.Collections
 import java.util.IdentityHashMap
+import java.util.Locale
 
 /**
  * Selects the most likely per-field coffee values from a large OCR blob by
@@ -61,6 +63,47 @@ object CoffeeVocabularyMatcher {
     /** Terms at least this long tolerate up to [MAX_FUZZY_DISTANCE] edits; shorter ones tolerate 1. */
     private const val FUZZY_DISTANCE_2_MIN_LEN = 8
     private const val MAX_FUZZY_DISTANCE = 2
+    private val latinIdentityDiacritics = Regex("""(\p{sc=Latin})\p{M}+""")
+    private val identitySeparators = Regex("""[^\p{L}\p{M}\p{N}]+""")
+
+    private fun identityKey(text: String): String = Normalizer.normalize(text.lowercase(Locale.ROOT), Normalizer.Form.NFD)
+        .replace(latinIdentityDiacritics, "$1")
+        .replace(identitySeparators, " ")
+        .trim()
+
+    /** Match saved identities to the current OCR for advisory prompt context. */
+    internal fun matchSavedIdentities(ocrText: String, library: KnownFieldValues): KnownFieldValues {
+        val lines = ocrText.lineSequence()
+            .filterNot { it.trimStart().startsWith("---") }
+            .map(::identityKey)
+            .filter(String::isNotBlank)
+            .toSet()
+        if (lines.isEmpty()) return KnownFieldValues.EMPTY
+        val linesByLength = lines.groupBy(String::length)
+
+        fun relevant(values: List<String>): List<String> = values.asSequence()
+            .map(String::trim).filter(String::isNotBlank).distinctBy { it.lowercase() }
+            .mapNotNull { value ->
+                val key = identityKey(value)
+                val score = when {
+                    key.isBlank() -> return@mapNotNull null
+                    key in lines -> SCORE_PHRASE
+                    key.length >= MIN_TOKEN_LEN && lines.any { " $key " in " $it " } -> SCORE_TOKEN
+                    key.length >= MIN_FUZZY_LEN &&
+                        (key.length - 1..key.length + 1).any { length ->
+                            linesByLength[length].orEmpty().any { FuzzyMatcher.levenshteinDistance(key, it) <= 1 }
+                        } -> SCORE_FUZZY
+                    else -> return@mapNotNull null
+                }
+                value to score
+            }
+            .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenByDescending { it.first.length })
+            .take(DEFAULT_MAX_PER_FIELD)
+            .map { it.first }
+            .toList()
+
+        return KnownFieldValues(names = relevant(library.names), roasters = relevant(library.roasters))
+    }
 
     // Compiled indexes are cached by vocabulary identity. The vocabulary is a
     // process-wide singleton (CoffeeFilterVocabularyLoader), so this builds once.

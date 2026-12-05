@@ -6,8 +6,10 @@ import com.adsamcik.starlitcoffee.data.db.dao.CoffeeTastingDao
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeIdentityEntity
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBarcodeEntity
+import com.adsamcik.starlitcoffee.util.KnownFieldValues
 import com.adsamcik.starlitcoffee.util.coffeeBarcodeKey
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 
 class CoffeeBagRepository(
@@ -115,6 +117,21 @@ class CoffeeBagRepository(
         coffeeBagDao.findNextSealed(name, roaster)
 
     fun coffeeIdentities(): Flow<List<CoffeeIdentityEntity>> = identityDao?.getAll() ?: flowOf(emptyList())
+
+    internal suspend fun savedCoffeeIdentityHints(): KnownFieldValues {
+        val packs = coffeeBagDao.getAll().first()
+        val tastings = tastingDao?.observeAll()?.first().orEmpty()
+        val referencedIds = (packs.mapNotNull { it.coffeeId } + tastings.mapNotNull { it.coffeeId }).toSet()
+        val identities = coffeeIdentities().first().filter { it.id in referencedIds }
+        val resolvedIds = identities.mapTo(hashSetOf()) { it.id }
+        val legacyPacks = packs.filter { it.coffeeId !in resolvedIds }
+        val unlinkedTastings = tastings.filter { it.coffeeId !in resolvedIds }
+        return KnownFieldValues(
+            names = identities.map { it.name } + legacyPacks.map { it.name } + unlinkedTastings.map { it.coffeeName },
+            roasters = identities.mapNotNull { it.roaster } + legacyPacks.mapNotNull { it.roaster } +
+                unlinkedTastings.mapNotNull { it.roaster },
+        )
+    }
 
     suspend fun getCoffee(id: Long): CoffeeIdentityEntity? = identityDao?.getById(id)
 

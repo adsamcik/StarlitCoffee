@@ -16,7 +16,6 @@ import com.adsamcik.starlitcoffee.data.network.SafeQrLinkMetadataExplorer
 import com.adsamcik.starlitcoffee.data.network.llm.LlmCacheKey
 import com.adsamcik.starlitcoffee.data.network.llm.LlmCombineRequest
 import com.adsamcik.starlitcoffee.data.network.llm.LlmExtractionRequest
-import com.adsamcik.starlitcoffee.data.network.llm.LlmNameOption
 import com.adsamcik.starlitcoffee.data.network.llm.LlmExtractionResult
 import com.adsamcik.starlitcoffee.data.network.llm.LlmInferenceProvider
 import com.adsamcik.starlitcoffee.data.network.llm.LlmRefineRequest
@@ -917,7 +916,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         }
         if (readings.isEmpty() && !forEnrichment) return readRepeatedOcrName(photos)
         if (forEnrichment) return selectEnrichmentTitle(readings)
-        return readings.distinctBy { shortlistTitleKey(it.value) }.singleOrNull()
+        return readings.distinctBy { printedTitleSpellingKey(it.value) }.singleOrNull()
     }
 
     private fun readRepeatedOcrName(photos: List<ProcessedBagPhoto>): BagFieldCandidate? {
@@ -1147,51 +1146,35 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         return Bitmap.createBitmap(bitmap, left, top, width, height)
     }
 
-    private fun buildNameShortlist(
-        photos: List<ProcessedBagPhoto>,
-        grounding: BagLabelGrounding,
-    ): List<ScanNameOption> {
-        val corroboratedBrands = corroboratedBrandKeys(photos.flatMap { photo ->
-            photo.passes.map { it.lines }
-        })
-        val readings = photos.flatMap { photo ->
-            photo.passes.flatMapIndexed { passIndex, pass ->
-                readNameShortlist(pass.lines, corroboratedBrands).mapIndexedNotNull { rank, reading ->
-                    val rect = reading.source.normalizedBounds(paddingFraction = 0f) ?: return@mapIndexedNotNull null
-                    val evidence = BagFieldCandidate(
-                        "name", reading.value, sourceType = BagFieldSourceType.OCR,
-                        supportingText = reading.source.text, previewUri = photo.uri,
-                        previewRect = rect.takeIf { pass.label == "original" },
-                        side = photo.side,
-                    )
-                    NameOptionReading(evidence, rect, passIndex, rank).takeIf { grounding.acceptsShortlistEvidence(evidence) }
-                }
+    private suspend fun savedCoffeeHints(ocrText: String, known: KnownFieldValues, fieldsNeeded: Set<String>): KnownFieldValues {
+        val needsName = fieldsNeeded.isEmpty() || "name" in fieldsNeeded
+        val needsRoaster = fieldsNeeded.isEmpty() || "roaster" in fieldsNeeded
+        if (!needsName && !needsRoaster) return known.copy(names = emptyList(), roasters = emptyList())
+        val matched = observeScanStep(ScanStep.SAVED_COFFEE_HINTS, describe = { hints: KnownFieldValues ->
+            ScanStepResult(if (hints == KnownFieldValues.EMPTY) ScanStepOutcome.EMPTY else ScanStepOutcome.OK)
+        }) {
+            val library = try {
+                coffeeBagRepository?.savedCoffeeIdentityHints() ?: known
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                currentCoroutineContext().ensureActive()
+                KnownFieldValues.EMPTY
+            }
+            CoffeeVocabularyMatcher.matchSavedIdentities(ocrText, library.copy(
+                names = library.names.takeIf { needsName }.orEmpty(),
+                roasters = library.roasters.takeIf { needsRoaster }.orEmpty(),
+            ))
+        }
+        currentCoroutineContext()[ScanDiagnosticContext]?.let { context ->
+            for ((field, count) in listOf(BagDraftField.NAME to matched.names.size, BagDraftField.ROASTER to matched.roasters.size)) {
+                ScanPipelineDiagnostics.recordField(
+                    ScanFieldDiagnostic(context, ScanFieldCheckpoint.SAVED_COFFEE_HINTS, field,
+                        if (count > 0) ScanFieldDecision.CANDIDATE else ScanFieldDecision.MISSING, count = count),
+                )
             }
         }
-        if (readings.isEmpty()) return emptyList()
-        val exactLinesByPhoto = photos.associate { photo ->
-            val literalLines = photo.passes.asSequence().flatMap { it.lines.asSequence() }
-                .filter { it.normalizedBounds(paddingFraction = 0f) != null }
-                .map { shortlistTitleKey(it.text) }.toSet()
-            photo.uri to literalLines
-        }
-        return rankNameOptions(readings, exactLinesByPhoto)
-    }
-
-    private suspend fun recordNameShortlist(shortlist: List<ScanNameOption>) {
-        val context = currentCoroutineContext()[ScanDiagnosticContext] ?: return
-        val decision = if (shortlist.isNotEmpty()) ScanFieldDecision.CANDIDATE else ScanFieldDecision.MISSING
-        ScanPipelineDiagnostics.recordField(
-            ScanFieldDiagnostic(context, ScanFieldCheckpoint.NAME_SHORTLIST, BagDraftField.NAME, decision,
-                source = BagFieldSourceType.OCR, count = shortlist.size),
-        )
-        val corroborated = shortlist.count { it.option.photoCount > 1 }
-        if (corroborated > 0) {
-            ScanPipelineDiagnostics.recordField(
-                ScanFieldDiagnostic(context, ScanFieldCheckpoint.NAME_SHORTLIST_CORROBORATION, BagDraftField.NAME,
-                    ScanFieldDecision.CANDIDATE, source = BagFieldSourceType.OCR, count = corroborated),
-            )
-        }
+        return known.copy(names = matched.names, roasters = matched.roasters)
     }
 
     private suspend fun tryLlmEnrichment(
@@ -1200,7 +1183,6 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         allCandidates: List<BagFieldCandidate>,
         combinedOcrText: String,
         knownFieldValues: KnownFieldValues,
-        nameShortlist: List<LlmNameOption>,
         translationInput: String?,
     ): LlmEnrichmentOutcome {
         if (!llmProvider.isAvailable()) {
@@ -1228,7 +1210,6 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             fieldsNeeded = fieldsNeeded,
             rawOcrText = combinedOcrText.takeIf { it.isNotBlank() },
             knownFieldValues = knownFieldValues,
-            nameShortlist = nameShortlist,
             translationInput = translationInput,
         )
     }
@@ -1240,20 +1221,22 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         fieldsNeeded: Set<String>,
         rawOcrText: String?,
         knownFieldValues: KnownFieldValues?,
-        nameShortlist: List<LlmNameOption> = emptyList(),
         translationInput: String? = rawOcrText,
     ): LlmEnrichmentOutcome {
         if (!llmProvider.isAvailable()) {
             return unavailableModelStep(ScanStep.MODEL_TEXT)
         }
 
+        val hints = rawOcrText?.takeIf(String::isNotBlank)?.let {
+            savedCoffeeHints(it, knownFieldValues ?: KnownFieldValues.EMPTY, fieldsNeeded)
+        }
         val imageHash = LlmCacheKey.compute(
             imageBytes = photoBytes,
             fieldsNeeded = fieldsNeeded,
             rawOcrText = rawOcrText,
             existingFields = existingFields,
-            knownFieldValues = knownFieldValues,
-            passInputs = Json.encodeToString(translationInput to nameShortlist),
+            knownFieldValues = hints,
+            passInputs = translationInput,
         )
         llmCache.get(imageHash)?.let { cached ->
             recordScanStepOutcome(ScanStep.MODEL_TEXT, ScanStepOutcome.CACHE_HIT)
@@ -1271,8 +1254,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             existingFields = existingFields,
             fieldsNeeded = fieldsNeeded,
             rawOcrText = rawOcrText,
-            knownFieldValues = knownFieldValues,
-            nameShortlist = nameShortlist,
+            knownFieldValues = hints,
             translationInput = translationInput,
         )
         val result = runLlmExtractionWithRetry(request)
@@ -1385,27 +1367,21 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         enrichmentTitle?.let(allCandidates::add)
         grounding.printedWeight?.takeUnless { allCandidates.any { it.fieldName == "weight" } }?.let(allCandidates::add)
         reporter.report(ScanStage.LLM_EXTRACT)
-        val shortlist = if (llmProvider.isAvailable() && allCandidates.none { it.fieldName == "name" }) {
-            observeScanStep(ScanStep.NAME_SHORTLIST_BUILD, describe = { options: List<ScanNameOption> ->
-                ScanStepResult(if (options.isEmpty()) ScanStepOutcome.EMPTY else ScanStepOutcome.OK)
-            }) { buildNameShortlist(processedPhotos, grounding) }.also { recordNameShortlist(it) }
-        } else {
-            emptyList()
-        }
         val llmOutcome = tryLlmEnrichment(
             photoUriList = photoUriList,
             processedPhotos = processedPhotos,
             allCandidates = allCandidates.toList(),
             combinedOcrText = combinedOcrText,
             knownFieldValues = currentKnownValues,
-            nameShortlist = shortlist.map { it.option },
             translationInput = grounding.translationInput(),
         )
         val groundedText = observeGrounding(
             ScanFieldCheckpoint.TEXT_GROUNDING, llmOutcome.candidates, BAG_PHOTO_FIELD_NAMES,
             hasResponse = llmOutcome.status == LlmEnrichmentStatus.SUCCEEDED,
         ) { observer ->
-            grounding.textCandidates(llmOutcome.candidates, shortlist.associate { it.option.id to it.evidence }, observer)
+            grounding.textCandidates(
+                llmOutcome.candidates, locateSplitTitle = { name -> locateSplitTitle(name, processedPhotos) }, observe = observer,
+            )
         }
         val textCandidates = attenuateLlmConfidenceForQuality(groundedText, goldenQuality)
         allCandidates += textCandidates
@@ -1452,6 +1428,18 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             llmOutcome
         }
     }
+
+    private fun locateSplitTitle(name: String, photos: List<ProcessedBagPhoto>): BagFieldCandidate? =
+        photos.firstNotNullOfOrNull { photo ->
+            photo.passes.firstNotNullOfOrNull passLoop@{ pass ->
+                val reading = BagOcrTitles.matchSplitTitle(name, pass.lines) ?: return@passLoop null
+                BagFieldCandidate(
+                    "name", reading.value, sourceType = BagFieldSourceType.OCR,
+                    supportingText = reading.source.text, previewUri = photo.uri, side = photo.side,
+                    previewRect = reading.source.normalizedBounds().takeIf { pass.label == "original" },
+                )
+            }
+        }
 
     private suspend fun runVisionEnrichmentIfNeeded(
         processedPhotos: List<ProcessedBagPhoto>,

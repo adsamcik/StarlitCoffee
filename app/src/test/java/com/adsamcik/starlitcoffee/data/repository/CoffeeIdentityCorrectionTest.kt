@@ -1,12 +1,15 @@
 package com.adsamcik.starlitcoffee.data.repository
 
 import com.adsamcik.starlitcoffee.data.db.dao.CoffeeIdentityDao
+import com.adsamcik.starlitcoffee.data.db.dao.CoffeeTastingDao
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBarcodeEntity
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeIdentityEntity
+import com.adsamcik.starlitcoffee.data.db.entity.CoffeeTastingEntity
 import com.adsamcik.starlitcoffee.testutil.FakeCoffeeBagDao
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -15,6 +18,26 @@ import org.junit.Test
 class CoffeeIdentityCorrectionTest {
     private val identities = FakeCoffeeIdentityDao()
     private val repository = CoffeeBagRepository(FakeCoffeeBagDao(), identities)
+
+    @Test
+    fun `hints include saved records without packs and use the corrected identity for linked copies`() = runTest {
+        val coffeeId = identities.insert(CoffeeIdentityEntity(name = "Current name", roaster = "Current roaster"))
+        identities.insert(CoffeeIdentityEntity(name = "Deleted coffee"))
+        val tastingOnly = CoffeeTastingEntity("tasting", "Tasting only", "Tasting roaster", 4f, "Private notes", 1L)
+        val stale = tastingOnly.copy(id = "linked", coffeeName = "Old name", roaster = "Old roaster", coffeeId = coffeeId)
+        val tastingDao = object : CoffeeTastingDao {
+            override fun observeAll(): Flow<List<CoffeeTastingEntity>> = flowOf(listOf(tastingOnly, stale))
+            override suspend fun find(id: String): CoffeeTastingEntity? = error("Read only")
+            override suspend fun insert(tasting: CoffeeTastingEntity): Long = error("Read only")
+            override suspend fun update(tasting: CoffeeTastingEntity): Int = error("Read only")
+            override suspend fun delete(id: String): Unit = error("Read only")
+            override suspend fun linkCoffee(id: String, coffeeId: Long): Int = error("Read only")
+        }
+        val library = CoffeeBagRepository(FakeCoffeeBagDao(), identities, tastingDao = tastingDao).savedCoffeeIdentityHints()
+
+        assertEquals(listOf("Current name", "Tasting only"), library.names)
+        assertEquals(listOf("Current roaster", "Tasting roaster"), library.roasters)
+    }
 
     @Test
     fun `correcting a pack updates reusable coffee without replacing its identity or sibling inventory`() = runTest {

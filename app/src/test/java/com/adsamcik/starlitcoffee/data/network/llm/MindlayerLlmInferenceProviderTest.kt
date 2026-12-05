@@ -719,6 +719,7 @@ class MindlayerLlmInferenceProviderTest {
                 varieties = listOf("Bourbon", "Typica", "Gesha"),
                 processTypes = listOf("Washed", "Natural"),
                 roasters = listOf("Counter Culture", "Onyx"),
+                names = listOf("Garden Lot"),
             ),
         )
 
@@ -736,6 +737,12 @@ class MindlayerLlmInferenceProviderTest {
             prompt.contains("\"roasters\":[\"Counter Culture\",\"Onyx\"]"))
         assertTrue("Prompt should include preference instruction",
             prompt.contains("Prefer a known value when the input is a close variant"))
+        for (compact in listOf(false, true)) {
+            val text = MindlayerLlmInferenceProvider.buildExtractionPrompt(request, compact)
+            assertTrue(text.contains("Saved coffee hints"))
+            assertTrue(text.contains("\"names\":[\"Garden Lot\"]"))
+            assertTrue(text.contains("Never use a saved value as evidence"))
+        }
     }
 
     @Test
@@ -1274,6 +1281,7 @@ class MindlayerLlmInferenceProviderTest {
             visionPassFields = emptyMap(),
             knownFieldValues = com.adsamcik.starlitcoffee.util.KnownFieldValues(
                 roasters = listOf("Acme", "Onyx"),
+                origins = listOf("Kenya"),
             ),
         )
 
@@ -1281,9 +1289,10 @@ class MindlayerLlmInferenceProviderTest {
 
         assertTrue("Empty pass should be marked", prompt.contains("Vision pass extracted: (no values)"))
         assertTrue(
-            "Known roasters should ground the reconciliation",
-            prompt.contains("\"roasters\":[\"Acme\",\"Onyx\"]"),
+            "Concept vocabulary should be available during reconciliation",
+            prompt.contains("\"origins\":[\"Kenya\"]"),
         )
+        assertFalse(prompt.contains("Onyx"))
     }
 
     @Test

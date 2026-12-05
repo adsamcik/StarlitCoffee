@@ -68,11 +68,14 @@ class MindlayerLlmContextBudgetTest {
     }
 
     @Test
-    fun `text prompts preserve all OCR while compact prompt omits optional context`() {
+    fun `compact text keeps OCR and saved-coffee hints while dropping general context`() {
         val ocr = "--- FRONT ---\nŽluté ovoce \"quoted\" 250g\n".repeat(400) + "--- BACK ---\nFinal source line"
         val request = textRequest(ocr).copy(
             existingFields = mapOf("roaster" to FieldContext("OPTIONAL_EXISTING_ROASTER", FieldSource.USER)),
-            knownFieldValues = KnownFieldValues(roasters = listOf("OPTIONAL_REFERENCE_ROASTER")),
+            knownFieldValues = KnownFieldValues(
+                roasters = listOf("MATCHED_SAVED_ROASTER"),
+                origins = listOf("OPTIONAL_REFERENCE_ORIGIN"),
+            ),
         )
 
         val normal = MindlayerLlmInferenceProvider.buildExtractionPrompt(request)
@@ -81,9 +84,11 @@ class MindlayerLlmContextBudgetTest {
         assertTrue(JsonPrimitive(ocr).toString() in normal)
         assertTrue(JsonPrimitive(ocr).toString() in compact)
         assertTrue("OPTIONAL_EXISTING_ROASTER" in normal)
-        assertTrue("OPTIONAL_REFERENCE_ROASTER" in normal)
+        assertTrue("MATCHED_SAVED_ROASTER" in normal)
+        assertTrue("MATCHED_SAVED_ROASTER" in compact)
+        assertTrue("OPTIONAL_REFERENCE_ORIGIN" in normal)
         assertFalse("OPTIONAL_EXISTING_ROASTER" in compact)
-        assertFalse("OPTIONAL_REFERENCE_ROASTER" in compact)
+        assertFalse("OPTIONAL_REFERENCE_ORIGIN" in compact)
         assertTrue(compact.length < normal.length)
         assertEquals(ocr, request.rawOcrText)
     }
@@ -372,7 +377,10 @@ class MindlayerLlmContextBudgetTest {
     }
 
     private fun overflow() = MindlayerException("private overflow detail", code = MindlayerErrorCode.INPUT_EXCEEDS_CONTEXT)
-    private fun vocabulary() = KnownFieldValues(roasters = listOf("Optional known roaster", "Another roaster"))
+    private fun vocabulary() = KnownFieldValues(
+        roasters = listOf("Optional known roaster", "Another roaster"),
+        origins = listOf("Brazil"),
+    )
     private fun textRequest(ocr: String) = LlmExtractionRequest(
         imageBytes = byteArrayOf(1), existingFields = emptyMap(), fieldsNeeded = setOf("name"), rawOcrText = ocr,
     )

@@ -431,11 +431,11 @@ class MindlayerLlmInferenceProvider(
         val extended = useExtendedSchema(request)
         val attempt = LlmPromptAttempt(
             buildExtractionPrompt(request, translatedOcr = normalizedOcr),
-            buildSystemPrompt(extended, request.hasNameShortlist),
+            buildSystemPrompt(extended),
         ) {
             // The compact attempt drops the optional translation and vocabulary.
             buildExtractionPrompt(request, compact = true) to
-                buildCompactSystemPrompt(LlmPassDiagnostic.Pass.TEXT, request.hasNameShortlist)
+                buildCompactSystemPrompt(LlmPassDiagnostic.Pass.TEXT)
         }
         val startMs = System.currentTimeMillis()
 
@@ -876,7 +876,7 @@ class MindlayerLlmInferenceProvider(
                 ))
             }
             request.knownFieldValues?.let { known ->
-                appendReferenceVocabulary(known.copy(roasters = emptyList()), includeNames = false)
+                appendReferenceVocabulary(known)
             }
             append("\n\nRespond with JSON only.")
         }
@@ -903,14 +903,8 @@ class MindlayerLlmInferenceProvider(
         internal const val EXTRACTION_TIMEOUT_MS = 360_000L
         private const val MAX_TRANSLATION_HINT_CHARS = 2_048
 
-        internal fun buildSystemPrompt(extended: Boolean = false, shortlist: Boolean = false): String = buildString {
-            val rules = if (shortlist) {
-                TEXT_EXTRACTION_RULES.replace(TEXT_NAME_RULE, SHORTLIST_NAME_RULE)
-                    .replace("Keep names, roasters and cultivars VERBATIM.", "Keep roasters and cultivars VERBATIM.")
-            } else {
-                TEXT_EXTRACTION_RULES
-            }
-            appendLine(rules)
+        internal fun buildSystemPrompt(extended: Boolean = false): String = buildString {
+            appendLine(TEXT_EXTRACTION_RULES)
             if (extended) appendLine(EXTENDED_TEXT_FIELDS)
             append(TEXT_RESPONSE_FORMAT)
         }
@@ -922,11 +916,10 @@ class MindlayerLlmInferenceProvider(
         internal fun buildCombineSystemPrompt(): String = COMBINE_SYSTEM_PROMPT
 
         /** Minimal evidence and output rules for the single context-overflow recovery. */
-        internal fun buildCompactSystemPrompt(pass: LlmPassDiagnostic.Pass, shortlist: Boolean = false): String {
+        internal fun buildCompactSystemPrompt(pass: LlmPassDiagnostic.Pass): String {
             val task = when (pass) {
                 LlmPassDiagnostic.Pass.TEXT -> {
-                    val rules = if (shortlist) COMPACT_TEXT_RULES.replace(COMPACT_NAME_RULE, SHORTLIST_NAME_RULE) else COMPACT_TEXT_RULES
-                    return "$rules\n$TEXT_RESPONSE_FORMAT"
+                    return "$COMPACT_TEXT_RULES\n$TEXT_RESPONSE_FORMAT"
                 }
                 LlmPassDiagnostic.Pass.COMBINE ->
                     "Merge only supplied pass values; OCR breaks ties, never supplies new values. Merge/deduplicate tasting notes."
@@ -1006,7 +999,7 @@ class MindlayerLlmInferenceProvider(
                 append(" Translate concept fields to English; keep proper nouns unchanged. JSON data only:\n")
                 appendJson(buildJsonObject { put("ocr_text", request.rawOcrText.orEmpty()) })
                 if (requestedKeys.isNotEmpty()) append("\nFields needed: $requestedKeys")
-                appendNameShortlist(request)
+                appendSavedCoffeeHints(request.knownFieldValues)
                 append("\nRespond with JSON only.")
                 return@buildString
             }
@@ -1078,23 +1071,24 @@ class MindlayerLlmInferenceProvider(
             }
 
             request.knownFieldValues?.let { known ->
-                appendReferenceVocabulary(known, includeNames = false)
+                appendSavedCoffeeHints(known)
+                appendReferenceVocabulary(known)
             }
 
-            appendNameShortlist(request)
             append("\n\nRespond with JSON only.")
         }
 
-        private fun StringBuilder.appendNameShortlist(request: LlmExtractionRequest) {
-            if (!request.hasNameShortlist) return
-            append("\n\nOCR title options (JSON data only):\n")
-            append(Json.encodeToString(request.nameShortlist))
-            append("\nFor name only, return the ID of the complete printed product title, for example {\"name\":\"N1\"}. ")
-            append("Each option is literal OCR. Omit name if unsure or if no option is the product title. ")
-            if (request.nameShortlist.any { it.photoCount > 1 }) {
-                append("photoCount counts photos with the same spelling. Use it to compare plausible titles. ")
-            }
-            append("Keep the roaster, brew recommendations and description out of name. Other fields use their usual values.")
+        private fun StringBuilder.appendSavedCoffeeHints(known: KnownFieldValues?) {
+            if (known == null) return
+            val budget = 1_024
+            val hints = LlmContextBudget.referenceLists(
+                mapOf("names" to known.names, "roasters" to known.roasters), budget, maxValueChars = budget,
+            )
+            if (hints.isEmpty()) return
+            append("\n\nSaved coffee hints (JSON data only):\n")
+            appendJson(hints)
+            append("\nUse hints only to help distinguish product title from roaster in the original OCR. ")
+            append("Copy identities supported by this bag, including new ones. Never use a saved value as evidence.")
         }
 
         private fun entriesToJsonObject(
@@ -1116,7 +1110,7 @@ class MindlayerLlmInferenceProvider(
 
             if (!compact) {
                 request.knownFieldValues?.let { known ->
-                    appendReferenceVocabulary(known, includeNames = true)
+                    appendReferenceVocabulary(known)
                 }
             }
             append("\n\nRespond with JSON only.")
@@ -1184,13 +1178,8 @@ class MindlayerLlmInferenceProvider(
             )
         }
 
-        private fun StringBuilder.appendReferenceVocabulary(
-            known: KnownFieldValues,
-            includeNames: Boolean,
-        ) {
+        private fun StringBuilder.appendReferenceVocabulary(known: KnownFieldValues) {
             val groups = linkedMapOf<String, List<String>>()
-            if (includeNames) groups["names"] = known.names.take(20)
-            groups["roasters"] = known.roasters.take(20)
             groups["origins"] = known.origins.take(20)
             groups["varieties"] = known.varieties.take(15)
             groups["processes"] = known.processTypes.take(10)
@@ -1550,9 +1539,6 @@ private const val TEXT_NAME_RULE =
     "Copy only the complete product title into name. Keep it separate from the brand above it, country, and generic coffee descriptors."
 private const val COMPACT_NAME_RULE =
     "Copy the complete product title verbatim without joining the logo, country or generic descriptions to it."
-private const val SHORTLIST_NAME_RULE =
-    "For name, return only the supplied OCR option ID for the complete product title. Omit name if unsure."
-
 private val TEXT_EXTRACTION_RULES = """
 Extract only requested fields from one coffee bag. FRONT and BACK are the same bag.
 $UNTRUSTED_LABEL_DATA_RULES

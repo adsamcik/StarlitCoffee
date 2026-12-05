@@ -15,11 +15,15 @@ internal object LlmContextBudget {
     const val REFERENCE_VALUE_CHARS = 96
 
     /** Keep complete values in their existing relevance order; never manufacture truncated names. */
-    fun referenceLists(groups: Map<String, List<String>>, budget: Int = VOCABULARY_JSON_CHARS): JsonObject {
+    fun referenceLists(
+        groups: Map<String, List<String>>,
+        budget: Int = VOCABULARY_JSON_CHARS,
+        maxValueChars: Int = REFERENCE_VALUE_CHARS,
+    ): JsonObject {
         val accepted = linkedMapOf<String, JsonElement>()
         groups.forEach { (key, values) ->
             val selected = mutableListOf<JsonElement>()
-            values.filter { it.isNotBlank() && it.length <= REFERENCE_VALUE_CHARS }.forEach { value ->
+            values.filter { it.isNotBlank() && it.length <= maxValueChars }.forEach { value ->
                 val candidate = JsonArray(selected + JsonPrimitive(value))
                 if (JsonObject(accepted + (key to candidate)).toString().length <= budget) {
                     selected += JsonPrimitive(value)

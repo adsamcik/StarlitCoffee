@@ -59,6 +59,39 @@ class BagPhotoExtractorAvailabilityTest {
     }
 
     @Test
+    fun `text receives related saved identities while translation still receives only label text`() = runTest {
+        val requests = mutableListOf<LlmExtractionRequest>()
+        val provider = object : LlmInferenceProvider {
+            override fun isAvailable() = true
+            override suspend fun extractBagFields(request: LlmExtractionRequest): LlmExtractionResult {
+                requests.add(request)
+                return LlmExtractionResult.Success(emptyList())
+            }
+        }
+        val extractor = extractor(provider)
+        val label = "--- FRONT ---\nPine Beacon Coffee\nJarní Haj\nOrigins\nRannl Mlha\n晨光\nKeep in a cool place"
+        val library = KnownFieldValues(
+            names = (1..15).map { "Unrelated coffee $it" } + listOf("Jarní Háj", "Ranní Mlha", "晨光", "A", "Front"),
+            roasters = listOf("Pine Beacon", "Unrelated Roaster"),
+        )
+        extractor.tryLlmEnrichment(
+            photoBytes = byteArrayOf(1),
+            existingFields = emptyMap(),
+            fieldsNeeded = setOf("name", "roaster"),
+            rawOcrText = label,
+            knownFieldValues = library,
+            translationInput = "Origins",
+        )
+
+        assertEquals(1, requests.size)
+        val request = requests.single()
+        assertEquals(listOf("Jarní Háj", "晨光", "Ranní Mlha"), request.knownFieldValues?.names)
+        assertEquals(listOf("Pine Beacon"), request.knownFieldValues?.roasters)
+        assertEquals(label, request.rawOcrText)
+        assertEquals("Origins", request.translationInput)
+    }
+
+    @Test
     fun `vision attempt preserves authorization setup and transient outcomes`() = runTest {
         availabilityCases.forEach { (capability, status) ->
             val provider = UnavailableProvider(capability)

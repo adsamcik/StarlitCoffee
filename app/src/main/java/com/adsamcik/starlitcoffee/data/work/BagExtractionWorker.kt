@@ -411,6 +411,7 @@ class BagExtractionWorker(
             appContext = applicationContext,
             coffeeBagRepository = CoffeeBagRepository(
                 db.coffeeBagDao(), db.coffeeIdentityDao(), com.adsamcik.starlitcoffee.data.repository.TransactionRunner.room(db),
+                tastingDao = db.coffeeTastingDao(),
             ),
             qrLinkMetadataExplorer = SafeQrLinkMetadataExplorer(),
             llmProvider = app?.llmProvider ?: StubLlmInferenceProvider(),
