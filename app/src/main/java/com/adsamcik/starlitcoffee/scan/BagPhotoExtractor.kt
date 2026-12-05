@@ -174,7 +174,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         // Queueing and inference share the timeout. A timed-out request falls
         // back to the OCR draft without repeating the same inference.
         private const val BAG_PHOTO_TEXT_ATTEMPT_MS = 60_000L
-        private const val BAG_PHOTO_VISION_TIMEOUT_MS = 30_000L
+        private const val BAG_PHOTO_VISION_TIMEOUT_MS = 45_000L
         private const val BAG_PHOTO_RECONCILIATION_TIMEOUT_MS = 15_000L
         // Auto-recover from transient LLM failures, such as one-off inference
         // errors, without intervention: retry a retryable failure up to this

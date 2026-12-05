@@ -13,6 +13,8 @@ import com.adsamcik.starlitcoffee.util.CoffeeVocabularyEntry
 import com.adsamcik.starlitcoffee.util.KnownFieldValues
 import com.adsamcik.starlitcoffee.util.LlmEnrichmentStatus
 import com.adsamcik.starlitcoffee.util.RecognitionCapability
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,6 +72,43 @@ class BagPhotoExtractorAvailabilityTest {
             assertEquals(status, outcome.status)
             assertTrue(outcome.candidates.isEmpty())
             assertEquals(1, provider.calls)
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `vision can return after thirty seconds and stops at forty five seconds without retrying`() = runTest {
+        val name = candidate("name", "Valley Morning")
+        val cases = listOf(
+            Triple(35_000L, LlmEnrichmentStatus.SUCCEEDED, 35_000L),
+            Triple(50_000L, LlmEnrichmentStatus.TIMED_OUT, 45_000L),
+        )
+        for ((replyDelayMs, status, durationMs) in cases) {
+            var requests = 0
+            val provider = object : LlmInferenceProvider {
+                override fun isAvailable() = true
+
+                override suspend fun extractBagFields(request: LlmExtractionRequest): LlmExtractionResult =
+                    error("Only vision should run")
+
+                override suspend fun extractBagFieldsWithVision(request: LlmExtractionRequest): LlmExtractionResult {
+                    requests++
+                    delay(replyDelayMs)
+                    return LlmExtractionResult.Success(listOf(name))
+                }
+            }
+            val startedAt = testScheduler.currentTime
+            val outcome = extractor(provider).tryVisionLlmEnrichment(
+                photoBytes = byteArrayOf(1),
+                existingFields = emptyMap(),
+                fieldsNeeded = setOf("name"),
+                knownFieldValues = KnownFieldValues.EMPTY,
+            )
+
+            assertEquals(status, outcome.status)
+            assertEquals(if (status == LlmEnrichmentStatus.SUCCEEDED) listOf(name) else emptyList(), outcome.candidates)
+            assertEquals(durationMs, testScheduler.currentTime - startedAt)
+            assertEquals(1, requests)
         }
     }
 
