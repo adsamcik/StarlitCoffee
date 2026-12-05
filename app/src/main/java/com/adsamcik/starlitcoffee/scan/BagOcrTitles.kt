@@ -176,12 +176,17 @@ internal object BagOcrTitles {
         reading("name", value, title)
     }
 
-    fun brandCueText(line: OcrTextBlock, lines: List<OcrTextBlock>): List<String>? {
+    fun brandCueText(
+        line: OcrTextBlock,
+        lines: List<OcrTextBlock>,
+        isBrandDisplayText: (String) -> Boolean = ::isPossibleTitle,
+    ): List<String>? {
         val label = CoffeeMetadataNormalizer.normalizeSearch(line.text)
         val separate = roasteryMarkerKey(label) in titleRoasteryMarkers || label in repeatRoasteryWords || label == "coffee"
         if (separate) {
-            val brand = line.previousCenteredDisplayLine(lines)?.text?.takeIf {
-                isPossibleTitle(it) && !isPackageSubtitle(it)
+            val acceptsBrand = if (label == "coffee") ::isPossibleTitle else isBrandDisplayText
+            val brand = line.previousCenteredDisplayLine(lines)?.text?.trim()?.takeIf {
+                acceptsBrand(it) && !isPackageSubtitle(it)
             }?.let(CoffeeMetadataNormalizer::normalizeSearch)
             return if (label == "coffee" && brand == null) null else listOfNotNull(label, brand)
         }
@@ -430,12 +435,12 @@ internal fun isNumberedTitleBase(value: String): Boolean =
 
 internal fun printedTitleBase(value: String): String = titleNumberSuffix.replace(value, "")
 
-private fun isPrintedTitleNumber(value: String): Boolean = titleNumber.matches(value.trim())
+internal fun isPrintedTitleNumber(value: String): Boolean = titleNumber.matches(value.trim())
 
 internal fun OcrTextBlock.readNumberedTitle(lower: OcrTextBlock): Reading? {
     val base = text.trim()
     if (!isNumberedTitleBase(base) || !isPrintedTitleNumber(lower.text)) return null
-    return reading("name", "$base ${lower.text.trim()}", join(lower))
+    return Reading("name", "$base ${lower.text.trim()}", join(lower))
 }
 
 internal fun hasTitleNumber(value: String): Boolean = titleNumberSuffix.containsMatchIn(value)

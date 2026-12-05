@@ -86,8 +86,8 @@ class BagNameShortlistTest {
     }
 
     @Test
-    fun `a literal title survives tall distractions and a misordered roast caption`() {
-        val title = line("Cedar Ridge", 120, 310, 170, 24)
+    fun `a small literal title survives taller text and corroboration puts it first`() {
+        val title = line("Cedar Ridge", 120, 310, 170, 8)
         val distractions = List(7) { index ->
             line("Display lettering ${('A'.code + index).toChar()}", 330, 40 + 75 * index, 155, 27)
         }
@@ -97,13 +97,40 @@ class BagNameShortlistTest {
             line("Altitude", 20, 535, 80, 11), line("Processus", 20, 570, 92, 11),
             line("Origine", 20, 605, 80, 11),
         )
-        val read = readNameShortlist(distractions + title + detailLines).single { it.value == title.text }
+        val readings = readNameShortlist(distractions + title + detailLines)
+        val read = readings.single { it.value == title.text }
         val evidence = option(read.value, "front", 0).evidence
         val grounding = label("Torréfaction\n${read.value}\nVARIÉTÉ: Bourbon")
         assertTrue(grounding.acceptsShortlistEvidence(evidence))
-        val candidates = (distractions.map { option(it.text, "front", 0) } + option(read.value, "front", 0))
+        val candidates = readings.mapIndexed { rank, reading -> option(reading.value, "front", 0).copy(rank = rank) }
         val ranked = rankNameOptions(candidates, mapOf("back" to setOf("cedar ridge")))
         assertEquals("Cedar Ridge", ranked.first().option.text)
+    }
+
+    @Test
+    fun `short and long printed names stay eligible while recognized package details do not`() {
+        val longName = "The Quiet Road Through the Valley Beyond the Old Observatory Where the Cedar Trees Meet the Morning Light"
+        val smallTitle = line("雪", 200, 200, 18, 8)
+        val longTitle = line(longName, 30, 270, 420, 10)
+        val details = listOf(
+            line("Roaster: Pine Beacon", 40, 350, 240, 24),
+            line("Roast: Espresso", 40, 400, 220, 22),
+            line("NET WEIGHT: 250 g", 40, 450, 220, 23),
+            line("Keep the bag sealed. Store in a cool place away from direct sunlight.", 40, 480, 300, 20),
+        )
+
+        val readings = readNameShortlist(listOf(smallTitle, longTitle) + details)
+        assertEquals(listOf(longName, smallTitle.text), readings.map { it.value })
+        assertEquals(longName, readings.first().source.text)
+        val evidence = option(longName, "front", 0).evidence
+        assertTrue(label(longName).acceptsShortlistEvidence(evidence))
+
+        val edition = line("N°4", 220, 282, 40, 8)
+        assertEquals(listOf("$longName N°4", longName), readNameShortlist(listOf(longTitle, edition)).map { it.value })
+
+        val roastery = edition.copy(text = "Roastery")
+        assertTrue(readNameShortlist(listOf(longTitle, roastery)).isEmpty())
+        assertEquals(listOf(longName), readNameShortlist(listOf(longTitle, roastery.copy(text = "Coffee"))).map { it.value })
     }
 
     @Test

@@ -85,11 +85,14 @@ internal object BagOcrDraftFields {
 
     fun isPossibleTitle(text: String): Boolean {
         val value = text.trim()
-        val standalone = value.length in 2..100 && value.count(Char::isLetter) >= 2 && captionBoundary(value) < 0
-        return standalone && !isCaption(value) && controlled.none { field ->
+        val standalone = value.length in 2..100 && value.count(Char::isLetter) >= 2
+        return standalone && isUncaptionedTitleText(value)
+    }
+
+    fun isUncaptionedTitleText(value: String): Boolean =
+        value.any(Char::isLetter) && captionBoundary(value) < 0 && !isCaption(value) && controlled.none { field ->
             CoffeeMetadataNormalizer.exactCanonicalKey(field, value, Locale.ENGLISH) != null
         }
-    }
 
     fun readLine(line: OcrTextBlock, lines: List<OcrTextBlock>): Reading? = readLineFields(line, lines).firstOrNull()
 
