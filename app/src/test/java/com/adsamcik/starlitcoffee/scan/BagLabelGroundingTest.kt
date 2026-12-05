@@ -55,6 +55,28 @@ class BagLabelGroundingTest {
     }
 
     @Test
+    fun `translation skips English label boilerplate and bounds a recipe-relevant multilingual hint`() {
+        val english = "Cedar Valley\nREGION\nGuji\nTASTING NOTES\nBlueberry, Honey\nROAST PROFILE\nLIGHT\nDARK\nStore cool and dry"
+        assertNull(label(english).translationInput())
+        val bilingual = "Tasting Notes: fraise, jasmin, citron"
+        assertEquals(
+            "$bilingual\nTorréfaction: claire",
+            label("$bilingual\nTorréfaction: claire").translationInput(),
+        )
+        assertEquals("Bezkofeinová", label("Bezkofeinová").translationInput())
+        assertEquals("svetle prazeni", label("svetle prazeni\nPressure 9 bar").translationInput())
+
+        val tasting = "Chuť\nšvestka, lískový ořech"
+        val longUnrelatedText = "Long document outside the label\n".repeat(40)
+        val localizedRows = (1..50).joinToString("\n") { "Zpracování: místní výraz $it" }
+        val input = requireNotNull(label(english, "$longUnrelatedText$tasting\n$localizedRows").translationInput())
+        assertTrue(input.startsWith(tasting))
+        assertTrue(input.length <= 480)
+        assertTrue(input.lines().drop(2).all { it.startsWith("Zpracování: ") })
+        assertTrue(input.lines().last().last().isDigit())
+    }
+
+    @Test
     fun `translated descriptors must match the captioned source meaning`() {
         val source = "Zpracovani: promyté\nChut: hagebutte, med, rybíz"
         val grounding = label(source)
@@ -228,19 +250,27 @@ class BagLabelGroundingTest {
 
         val candidate = field("name", "Missing from OCR", "Missing from OCR")
         assertTrue(grounding.visionCandidates(listOf(candidate), "front").isEmpty())
+        assertTrue(!label("Filter Roast", "ROAST PROFILE\nFilter\nEspresso").canReadMarkedRoastScale("back"))
     }
 
     @Test
-    fun `printed roast purpose wins over scale endpoints and a visual intensity`() {
+    fun `printed roast style is a fallback and a separate marked scale can supply the degree`() {
         val grounding = label("ROAST\nFilter Roast", "ROAST PROFILE\nLIGHT\nDARK")
         val printed = requireNotNull(grounding.printedRoast)
         assertEquals("Filter", printed.value)
         assertEquals("Filter Roast", printed.supportingText)
         assertEquals("front", printed.previewUri)
         assertTrue(grounding.textCandidates(listOf(field("roastLevel", "LIGHT"))).isEmpty())
-        assertTrue(grounding.visionCandidates(
-            listOf(field("roastLevel", "Medium-Light", "2nd of 5 roast dots filled")), "back",
-        ).isEmpty())
+        assertTrue("roastLevel" !in grounding.fieldsWithVisionEvidence("front"))
+        assertTrue("roastLevel" in grounding.fieldsWithVisionEvidence("back"))
+        val candidate = field("roastLevel", "Medium-Light", "2nd of 5 roast dots filled")
+        val reading = grounding.visionCandidates(listOf(candidate), "back").single()
+        assertTrue(grounding.isGroundedRoastMark(reading))
+        assertEquals(BagFieldConfidence.LOW, reading.confidenceHint)
+        assertTrue(grounding.visionCandidates(listOf(candidate), "front").isEmpty())
+        val explicit = label("ROAST\nFilter Roast\nRoast: Medium", "ROAST PROFILE\nLIGHT\nDARK")
+        assertEquals("Medium", explicit.printedRoast?.value)
+        assertTrue(explicit.visionCandidates(listOf(candidate), "back").isEmpty())
     }
 
     @Test
@@ -421,6 +451,17 @@ class BagLabelGroundingTest {
         val accepted = grounding.textCandidates(candidates).single()
         assertEquals("Evening Trail", accepted.value)
         assertEquals("Evening Trail", accepted.supportingText)
+    }
+
+    @Test
+    fun `a printed street address and a detached identifier cannot become the roaster`() {
+        val address = "Maple Lane 2712/26, North Town"
+        val code = "G2371"
+        val grounding = label("ROASTED BY: Juniper Roasters\n$address\n$code", code)
+        val candidates = listOf(field("roaster", address), field("roaster", code), field("roaster", "Juniper Roasters"))
+        assertEquals(listOf("Juniper Roasters"), grounding.textCandidates(candidates).map { it.value })
+        assertTrue(grounding.visionCandidates(candidates.take(2), "back").isEmpty())
+        assertEquals(code, label("PRODUCT NAME: $code").textCandidates(listOf(field("name", code))).single().value)
     }
 
     @Test

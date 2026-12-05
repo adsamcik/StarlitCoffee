@@ -168,7 +168,20 @@ object BagPhotoScanSupport {
 
         val grouped = eligibleCandidates
             .groupBy { it.canonicalKey ?: normalizeValue(it.rawValue) }
-            .mapValues { (_, group) -> scoreGroup(group) }
+            .mapValues { (_, group) ->
+                val evidence = if (fieldName == "name" || fieldName == "roaster") {
+                    // Text and vision can both be grounded to the same OCR reading.
+                    // Keep the strongest observation without counting that quote twice.
+                    val seen = mutableSetOf<Pair<String, String>>()
+                    group.sortedByDescending(::candidateWeight).filter { candidate ->
+                        val photo = candidate.previewUri
+                        val quote = candidate.supportingText
+                        candidate.sourceType != BagFieldSourceType.LLM || photo == null || quote.isNullOrBlank() ||
+                            seen.add(photo to CoffeeMetadataNormalizer.normalizeSearch(quote))
+                    }
+                } else group
+                scoreGroup(evidence)
+            }
 
         val winningGroup = grouped.maxByOrNull { (_, scored) -> scored.score }?.value ?: return null
         val representative = winningGroup.representative

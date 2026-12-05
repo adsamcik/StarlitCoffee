@@ -86,6 +86,37 @@ class BagNameShortlistTest {
     }
 
     @Test
+    fun `a literal title survives tall distractions and a misordered roast caption`() {
+        val title = line("Cedar Ridge", 120, 310, 170, 24)
+        val distractions = List(7) { index ->
+            line("Display lettering ${('A'.code + index).toChar()}", 330, 40 + 75 * index, 155, 27)
+        }
+        val detailLines = listOf(
+            line("Torréfaction", 20, 395, 100, 11), line("Région", 20, 430, 80, 11),
+            line("Variété", 20, 465, 80, 11), line("Poids", 20, 500, 60, 11),
+            line("Altitude", 20, 535, 80, 11), line("Processus", 20, 570, 92, 11),
+            line("Origine", 20, 605, 80, 11),
+        )
+        val read = readNameShortlist(distractions + title + detailLines).single { it.value == title.text }
+        val evidence = option(read.value, "front", 0).evidence
+        val grounding = label("Torréfaction\n${read.value}\nVARIÉTÉ: Bourbon")
+        assertTrue(grounding.acceptsShortlistEvidence(evidence))
+        val candidates = (distractions.map { option(it.text, "front", 0) } + option(read.value, "front", 0))
+        val ranked = rankNameOptions(candidates, mapOf("back" to setOf("cedar ridge")))
+        assertEquals("Cedar Ridge", ranked.first().option.text)
+    }
+
+    @Test
+    fun `a spaced roastery marker corroborates the logo on another panel`() {
+        val brand = line("Pine Beacon", 100, 65, 160, 30)
+        val marker = line("TORRÉ FACTEUR", 112, 98, 136, 18)
+        val otherReading = marker.copy(text = "TORREFACTEUR")
+        val brands = corroboratedBrandKeys(listOf(listOf(brand, marker), listOf(brand, otherReading)))
+        val candidates = readNameShortlist(listOf(brand, line("Cedar Ridge", 104, 161, 150, 34)), brands)
+        assertEquals(listOf("Cedar Ridge"), candidates.map { it.value })
+    }
+
+    @Test
     fun `agreement across photos outranks repeated variants on just one photo`() {
         val readings = List(3) { pass -> option("Silver Grove", "front", pass) } +
             option("Jarní Háj", "front", 1)

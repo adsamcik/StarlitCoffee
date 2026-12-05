@@ -5,6 +5,25 @@ import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 class BagPhotoScanSupportTest {
+    @Test
+    fun `two model readings grounded to one identity quote do not become consensus`() {
+        val candidate = BagFieldCandidate(
+            fieldName = "roaster",
+            value = "Cedar Works",
+            sourceType = BagFieldSourceType.LLM,
+            confidenceHint = BagFieldConfidence.LOW,
+            supportingText = "Roasted by Cedar Works",
+            previewUri = "front",
+        )
+        val repeated = candidate.copy(supportingText = "ROASTED BY\nCEDAR WORKS")
+        val shared = requireNotNull(BagPhotoScanSupport.resolveField("roaster", listOf(candidate, repeated)))
+        assertEquals(BagFieldSourceType.LLM, shared.sourceType)
+        assertEquals(BagFieldConfidence.LOW, shared.confidence)
+
+        val separate = repeated.copy(previewUri = "back")
+        val corroborated = requireNotNull(BagPhotoScanSupport.resolveField("roaster", listOf(candidate, separate)))
+        assertEquals(BagFieldSourceType.CONSENSUS, corroborated.sourceType)
+    }
 
     // --- Canonical Grouping ---
 

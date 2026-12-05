@@ -10,6 +10,7 @@ import com.adsamcik.starlitcoffee.util.BagFieldSourceType
 import com.adsamcik.starlitcoffee.util.BagPhotoAnalysis
 import com.adsamcik.starlitcoffee.util.CoffeeCountryDictionaries
 import com.adsamcik.starlitcoffee.util.CoffeeMetadataNormalizer
+import com.adsamcik.starlitcoffee.util.CoffeeTermGlossary
 import com.adsamcik.starlitcoffee.util.DateParser
 import java.text.Normalizer
 import java.util.Locale
@@ -132,6 +133,7 @@ internal class BagLabelGrounding(
             role.value.isNotBlank() && when (role.field) {
                 in dateFields -> DateParser.parseExact(role.value) != null
                 "weight" -> BagPrintedMass.read(role.value).isNotEmpty()
+                "roastLevel" -> knownRoast(role.value) != null
                 else -> true
             }
         }
@@ -154,7 +156,7 @@ internal class BagLabelGrounding(
         observe: GroundingObserver? = null,
     ): List<BagFieldCandidate> = groundCandidates(candidates, visionPhoto = photoUri, observe = observe)
 
-    /** Translate only OCR lines whose meaning was not already resolved locally. */
+    /** Translate unresolved descriptive rows with a language cue. Structured extraction still sees all the OCR. */
     fun translationInput(): String? {
         // A typed caption already has a role even when photo quality requires the user to review its value.
         // Keep these original OCR lines in structured extraction and leave their review confidence unchanged.
@@ -168,13 +170,57 @@ internal class BagLabelGrounding(
             .toList()
         val exactWords = understoodLines.mapTo(mutableSetOf(), ::words)
         val numericRenderings = understoodLines.mapNotNullTo(mutableSetOf(), ::numericCaptionRendering)
-        return readings.asSequence()
-            .filter { reading ->
-                reading.words !in exactWords && reading.text.count(Char::isLetter) >= 2 &&
-                    numericCaptionRendering(reading.text)?.let(numericRenderings::contains) != true
+        val selected = lines.asSequence().flatMap { pass ->
+            val localizedRows = pass.any { hasLocalizedHeading(it.text) }
+            var pairedValueIndex = -1
+            pass.mapIndexedNotNull { index, reading ->
+                if (index == pairedValueIndex || reading.words in exactWords || reading.text.count(Char::isLetter) < 2 ||
+                    numericCaptionRendering(reading.text)?.let(numericRenderings::contains) == true
+                ) return@mapIndexedNotNull null
+                if (reading.words in localizedDescriptiveHeadings || captionRole(reading.text) == "tastingNotes") {
+                    val next = pass.getOrNull(index + 1)?.takeIf {
+                        it.words !in exactWords && it.text.any(Char::isLetter) && captionRole(it.text) == null
+                    } ?: return@mapIndexedNotNull null
+                    val pair = reading.followedBy(next)
+                    if (!hasTranslationCue(pair, localizedRows)) return@mapIndexedNotNull null
+                    pairedValueIndex = index + 1
+                    return@mapIndexedNotNull pair.text
+                }
+                reading.text.takeIf { hasTranslationCue(reading, localizedRows) }
             }
-            .distinctBy { it.words }
-            .joinToString("\n") { it.text }.ifBlank { null }
+        }.distinctBy(::words)
+        var remaining = MAX_TRANSLATION_SOURCE_CHARS
+        return selected.filter {
+            if (it.length + 1 > remaining) false else {
+                remaining -= it.length + 1
+                true
+            }
+        }.joinToString("\n").ifBlank { null }
+    }
+
+    private fun hasTranslationCue(reading: Reading, localizedRows: Boolean): Boolean {
+        val clauses = reading.text.split('·', '•', ';')
+        return clauses.any { clause ->
+            val caption = BagOcrDraftFields.captionHeading(clause.substringBefore('\n'))
+            val tasting = captionRole(caption) == "tastingNotes"
+            hasLocalizedHeading(clause) ||
+                hasLocalizedRoastPhrase(clause) ||
+                isDecafDescription(clause) && words(clause).any { it.isLetter() && it !in 'a'..'z' } ||
+                tasting && (localizedRows || clause.any { it.isLetter() && it.code > 127 }) ||
+                (tasting || ',' in clause) && CoffeeTermGlossary.matches(clause).isNotEmpty()
+        }
+    }
+
+    private fun hasLocalizedHeading(text: String): Boolean {
+        val normalized = words(text)
+        return localizedDescriptiveHeadings.any { normalized == it || normalized.startsWith("$it ") }
+    }
+
+    private fun hasLocalizedRoastPhrase(text: String): Boolean {
+        val normalized = CoffeeMetadataNormalizer.normalizeSearch(text)
+        return localizedRoastHeadings.any { heading ->
+            normalized.endsWith(" $heading") && knownRoast(normalized.removeSuffix(" $heading")) != null
+        }
     }
 
     // Alternate OCR transforms can drop a dash or a space in an already-read amount.
@@ -201,8 +247,12 @@ internal class BagLabelGrounding(
         }
         val caffeineReading = listOfNotNull(decafReading, regularReading).singleOrNull()
         if (caffeineReading != null && caffeineReading.photo.uri == photoUri) add("isDecaf") else remove("isDecaf")
-        if (printedRoast != null) remove("roastLevel")
-        else if (roastProfiles.any { it.second.photo.uri == photoUri } || hasVisionRoastScale(photoUri)) add("roastLevel")
+        val printed = printedRoast
+        if (canReadMarkedRoastScale(photoUri) || printed == null && roastProfiles.any { it.second.photo.uri == photoUri }) {
+            add("roastLevel")
+        } else if (printed != null) {
+            remove("roastLevel")
+        }
     }
 
     private fun groundCandidates(
@@ -446,6 +496,9 @@ internal class BagLabelGrounding(
         if (caption != null && caption != candidate.fieldName) return reject(ScanFieldReason.CONFLICTING_ROLE)
         val own = roles.firstOrNull { it.field == candidate.fieldName &&
             (words(it.value) == value || candidate.fieldName == "roaster" && words(it.value).containsWords(value)) }
+        if ((candidate.fieldName == "roaster" || own == null) && streetNumberPair.containsMatchIn(candidate.value)) {
+            return reject(ScanFieldReason.CONFLICTING_ROLE)
+        }
         val location = identityLocation(located, value)
         val source = own?.reading ?: run {
             if (needsRole || conflictsWithRole(candidate)) return reject(ScanFieldReason.CONFLICTING_ROLE)
@@ -465,7 +518,7 @@ internal class BagLabelGrounding(
 
     private fun isAmbiguousUncaptionedIdentity(candidate: BagFieldCandidate, value: String): Boolean =
         captionRole(candidate.value) != null || identityNonNames.any { exactKey(it, candidate.value) != null } ||
-            isProductDescription(candidate.value) || value in ambiguousStickerLines ||
+            isProductDescription(candidate.value) || value in ambiguousStickerLines || compactIdentifier.matches(value) ||
             candidate.fieldName == "name" && isUnresolvedCoffeeBrand(value)
 
     private fun Reading.supportIdentity(candidate: BagFieldCandidate): BagFieldCandidate? {
@@ -527,9 +580,8 @@ internal class BagLabelGrounding(
     }
 
     /**
-     * A printed roast style is more specific for this field than a second,
-     * visual scale. Accept only complete values next to an explicit roast
-     * label or printed as e.g. "Filter Roast", never a scale endpoint.
+     * An explicit degree takes precedence. A printed style is a fallback until
+     * a marked degree can be read. Scale endpoints are never printed values.
      */
     val printedRoast: BagFieldCandidate? by lazy {
         val labeled = lines.flatMap { pass ->
@@ -546,7 +598,7 @@ internal class BagLabelGrounding(
             }
         }
         val explicit = (labeled + splitLabels).distinctBy { it.first }
-        val chosen = explicit.filter { it.first in roastStyles }.ifEmpty { explicit }.singleOrNull()
+        val chosen = explicit.filterNot { it.first in roastStyles }.ifEmpty { explicit }.singleOrNull()
         chosen?.let { (roast, reading) ->
             reading.support(
                 BagFieldCandidate(
@@ -558,15 +610,22 @@ internal class BagLabelGrounding(
     }
 
     private fun groundRoast(candidate: BagFieldCandidate, visionPhoto: String?): BagFieldCandidate? {
-        if (printedRoast != null) return null
+        val printed = printedRoast
+        if (printed != null && !isRoastStyle(printed.value)) return null
         val roast = knownRoast(candidate.value) ?: return null
-        roastProfiles.firstOrNull { it.first == roast }?.second?.let { return it.support(candidate) }
-        val quote = candidate.supportingText.orEmpty()
-        val markedPosition = markedRoastDot.find(quote)?.groupValues?.get(1)?.toInt()
-        val markedRoast = markedPosition?.let { roastScale[it - 1] }
-        if (visionPhoto == null || markedRoast != roast || !hasVisionRoastScale(visionPhoto)) return null
+        if (printed == null) roastProfiles.firstOrNull { it.first == roast }?.second?.let { return it.support(candidate) }
+        if (visionPhoto == null || markedRoast(candidate) != roast || !canReadMarkedRoastScale(visionPhoto)) return null
         return candidate.copy(confidenceHint = BagFieldConfidence.LOW, previewUri = visionPhoto)
     }
+
+    fun isGroundedRoastMark(candidate: BagFieldCandidate): Boolean =
+        candidate.fieldName == "roastLevel" && candidate.sourceType == BagFieldSourceType.LLM &&
+            markedRoast(candidate)?.let { it == knownRoast(candidate.value) } == true &&
+            canReadMarkedRoastScale(candidate.previewUri)
+
+    private fun markedRoast(candidate: BagFieldCandidate): Known? =
+        markedRoastDot.matchEntire(candidate.supportingText.orEmpty().trim())
+            ?.groupValues?.get(1)?.toInt()?.let { roastScale[it - 1] }
 
     private val roastProfiles by lazy {
         lines.filterNot(::hasRoastChoices).flatMap { pass ->
@@ -577,11 +636,14 @@ internal class BagLabelGrounding(
         }
     }
 
-    private fun hasVisionRoastScale(photoUri: String?): Boolean = lines.any { pass ->
-        pass.firstOrNull()?.photo?.uri == photoUri && (hasRoastChoices(pass) || pass.zipWithNext().any { (caption, scale) ->
-            caption.words in roastHeadings && scale.words == "1 2 3 4 5"
-        })
-    }
+    fun canReadMarkedRoastScale(photoUri: String?): Boolean =
+        photoUri != null && printedRoast?.let { !isRoastStyle(it.value) } != true && lines.any { pass ->
+            if (pass.firstOrNull()?.photo?.uri != photoUri || pass.none { it.words in roastHeadings }) return@any false
+            val terms = pass.mapNotNull { knownRoast(it.words) }.toSet()
+            Known.LIGHT in terms && Known.DARK in terms || pass.any {
+                it.words == "1 2 3 4 5" || it.words.containsWords("light") && it.words.containsWords("dark")
+            }
+        }
 
     private fun hasRoastChoices(photo: List<Reading>): Boolean =
         photo.mapNotNull { knownRoast(it.words) }.distinct().size > 1 ||
@@ -640,6 +702,19 @@ internal class BagLabelGrounding(
         val PASS_SENSITIVE_FIELDS = IDENTITY_FIELDS + setOf("roastLevel", "roastDate", "expiryDate", "isDecaf")
         private val productLabels = setOf("name", "coffee name", "product", "product name", "blend", "blend name")
         private val dictionaries = CoffeeCountryDictionaries.ALL.map { it.sectionLabels }
+        private val nonEnglishSections = CoffeeCountryDictionaries.ALL
+            .filter { it.locale.language != Locale.ENGLISH.language }
+            .map { it.sectionLabels }
+        private val englishSections = CoffeeCountryDictionaries.ENGLISH_FALLBACK.sectionLabels
+        private val localizedDescriptiveHeadings = nonEnglishSections
+            .flatMap { it.run { origin + tastingNotes + processType + roastLevel + roastDate + expiryDate } }
+            .map(::words).toSet() - englishSections
+            .run { origin + tastingNotes + processType + roastLevel + roastDate + expiryDate + "region" }
+            .map(::words).toSet()
+        private val localizedRoastHeadings = nonEnglishSections.flatMap { it.roastLevel }
+            .map(CoffeeMetadataNormalizer::normalizeSearch).toSet() -
+            englishSections.roastLevel.map(CoffeeMetadataNormalizer::normalizeSearch).toSet()
+        private const val MAX_TRANSLATION_SOURCE_CHARS = 480
         private val brandMarkers = setOf(
             "roastery", "roasters", "coffee roasters", "coffee roasting", "kaffeerosterei", "rosterei", "torrefacteur", "prazirna",
         )
@@ -650,6 +725,8 @@ internal class BagLabelGrounding(
         private val businessLocationLabels = listOf("roasted in", "made in", "packed in", "prazeno v", "zabaleno v", "address", "adresa")
         private val identityContext = IDENTITY_FIELDS + setOf("origin", "farm")
         private val identityNonNames = setOf("origin", "processType", "roastLevel")
+        private val streetNumberPair = Regex("""\b\p{L}{2,}\s+\d{1,6}\s*/\s*\d{1,6}\p{L}?\b""")
+        private val compactIdentifier = Regex("""\p{L}{1,4}\s*\d{2,}\p{L}?""")
         private val geographyOrCultivar = setOf("region", "farm", "variety")
         private val controlledRoleFields = setOf("origin", "region", "processType", "variety")
         private val retailDetails = controlledRoleFields + setOf("farm", "tastingNotes", "roastLevel", "weight")
@@ -677,6 +754,7 @@ internal class BagLabelGrounding(
         )
         private val decafReclassificationFields = setOf("processType", "region", "variety")
         private val roastStyles = setOf(Known.FILTER, Known.ESPRESSO, Known.OMNIROAST)
+        fun isRoastStyle(value: String): Boolean = knownRoast(value) in roastStyles
         private val roastScale = listOf(Known.LIGHT, Known.MEDIUM_LIGHT, Known.MEDIUM, Known.MEDIUM_DARK, Known.DARK)
         private val markedRoastDot = Regex(
             """(?i)\b([1-5])(?:st|nd|rd|th)?\s+of\s+5\s+(?:roast\s+)?(?:dots?|squares?)\s+(?:is\s+)?(?:filled|ringed|selected|marked|checked|highlighted)\b""",

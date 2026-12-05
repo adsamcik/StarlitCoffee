@@ -7,9 +7,11 @@ import com.adsamcik.starlitcoffee.util.BagCaptureQuality
 import com.adsamcik.starlitcoffee.util.BagFieldCandidate
 import com.adsamcik.starlitcoffee.util.BagFieldConfidence
 import com.adsamcik.starlitcoffee.util.BagFieldSourceType
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -1324,14 +1326,20 @@ class MindlayerLlmInferenceProviderTest {
     // ==================== buildVisionPrompt ====================
 
     @Test
-    fun `buildVisionPrompt lists requested fields and grounds with known vocabulary`() {
+    fun `vision gets independent identity questions and retains context for other fields`() {
         val request = LlmExtractionRequest(
             imageBytes = ByteArray(0),
-            existingFields = mapOf("roaster" to FieldContext("Acme", FieldSource.LLM)),
+            existingFields = mapOf(
+                "roaster" to FieldContext("Acme", FieldSource.LLM),
+                "roastLevel" to FieldContext("Filter", FieldSource.OCR),
+                "origin" to FieldContext("Peru", FieldSource.OCR),
+            ),
             fieldsNeeded = setOf("name", "roaster", "roastLevel"),
             rawOcrText = null,
             knownFieldValues = com.adsamcik.starlitcoffee.util.KnownFieldValues(
                 roasters = listOf("Acme", "Onyx"),
+                names = listOf("House Blend"),
+                origins = listOf("Peru"),
             ),
         )
 
@@ -1339,12 +1347,36 @@ class MindlayerLlmInferenceProviderTest {
 
         assertTrue("Should request name", prompt.contains("name"))
         assertTrue("Should request roastLevel", prompt.contains("roastLevel"))
-        assertTrue("Should pass prior step values", prompt.contains("\"roaster\":\"Acme\""))
-        assertTrue(
-            "Should ground with known roasters",
-            prompt.contains("\"roasters\":[\"Acme\",\"Onyx\"]"),
-        )
+        assertTrue(prompt.contains("\"origin\":\"Peru\""))
+        assertFalse(prompt.contains("Acme"))
+        assertFalse(prompt.contains("Onyx"))
+        assertFalse(prompt.contains("House Blend"))
+        assertFalse(prompt.contains("\"roastLevel\":\"Filter\""))
         assertTrue("Should end with JSON instruction", prompt.contains("Respond with JSON only"))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `translation allows a cold model startup and a response over the former deadline`() = runTest {
+        val reply = withinTranslationBudget {
+            delay(12_000)
+            delay(8_000)
+            "translated text"
+        }
+        assertEquals("translated text", reply)
+        assertEquals(20_000L, testScheduler.currentTime)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `translation returns without a hint when the combined startup and response exceed the deadline`() = runTest {
+        val reply = withinTranslationBudget {
+            delay(13_000)
+            delay(14_000)
+            "late"
+        }
+        assertNull(reply)
+        assertEquals(26_000L, testScheduler.currentTime)
     }
 
     // ==================== buildTranslatePrompt ====================

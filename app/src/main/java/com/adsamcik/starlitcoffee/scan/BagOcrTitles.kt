@@ -178,7 +178,7 @@ internal object BagOcrTitles {
 
     fun brandCueText(line: OcrTextBlock, lines: List<OcrTextBlock>): List<String>? {
         val label = CoffeeMetadataNormalizer.normalizeSearch(line.text)
-        val separate = label in repeatRoasteryWords || label == "coffee"
+        val separate = roasteryMarkerKey(label) in titleRoasteryMarkers || label in repeatRoasteryWords || label == "coffee"
         if (separate) {
             val brand = line.previousCenteredDisplayLine(lines)?.text?.takeIf {
                 isPossibleTitle(it) && !isPackageSubtitle(it)

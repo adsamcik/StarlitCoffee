@@ -82,6 +82,11 @@ private suspend fun <T> withInferencePermit(
     return mindlayerInferenceGate.withPermit(observe) { block(observe) }
 }
 
+// Cold CPU startup consumed most of the former 15 s. Bound the complete
+// optional hint while keeping ephemeral handle creation and collection together.
+internal suspend fun <T> withinTranslationBudget(infer: suspend () -> T): T? =
+    withTimeoutOrNull(26_000L) { infer() }
+
 internal class VisionInferenceBudget(
     private val consumed: AtomicBoolean = AtomicBoolean(false),
 ) {
@@ -319,7 +324,7 @@ class MindlayerLlmInferenceProvider(
         val prompt = buildTranslatePrompt(ocrText)
         val startMs = System.currentTimeMillis()
         return try {
-            val response = withTimeoutOrNull(TRANSLATION_TIMEOUT_MS) {
+            val response = withinTranslationBudget {
                 inferText(LlmPassDiagnostic.Pass.TRANSLATE, prompt, TRANSLATE_SYSTEM_PROMPT, structured = false)
             }
             if (response == null) {
@@ -862,17 +867,19 @@ class MindlayerLlmInferenceProvider(
             append("Look at the coffee bag label image and report ONLY these fields: ")
             append(request.fieldsNeeded.joinToString(", "))
             append(".")
-            if (request.existingFields.isNotEmpty()) {
+            // A proposed value is not independent evidence when it is repeated from the prompt.
+            val context = request.existingFields - request.fieldsNeeded
+            if (context.isNotEmpty()) {
                 append(
                     "\n\nFields already extracted by other steps (these may contain " +
                         "mistakes — correct one only if the image clearly disagrees; JSON data only):\n",
                 )
                 appendJson(LlmContextBudget.objectEntries(
-                    request.existingFields.mapValues { (_, context) -> JsonPrimitive(context.value) },
+                    context.mapValues { (_, field) -> JsonPrimitive(field.value) },
                 ))
             }
             request.knownFieldValues?.let { known ->
-                appendReferenceVocabulary(known, includeNames = true)
+                appendReferenceVocabulary(known.copy(roasters = emptyList()), includeNames = false)
             }
             if ("roastLevel" in request.fieldsNeeded) {
                 append(
@@ -906,7 +913,6 @@ class MindlayerLlmInferenceProvider(
          * recovery attempt both stay within this same timeout and the caller's deadline.
          */
         internal const val EXTRACTION_TIMEOUT_MS = 360_000L
-        private const val TRANSLATION_TIMEOUT_MS = 15_000L
         private const val MAX_TRANSLATION_HINT_CHARS = 2_048
 
         internal fun buildSystemPrompt(extended: Boolean = false, shortlist: Boolean = false): String = buildString {

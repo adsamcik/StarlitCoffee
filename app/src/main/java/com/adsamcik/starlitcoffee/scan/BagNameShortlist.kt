@@ -94,7 +94,7 @@ internal fun readNameShortlist(lines: List<OcrTextBlock>, corroboratedBrands: Se
             }?.let { reading("name", "${upper.text.trim()} ${it.text.trim()}", upper.join(it)) }
         }
         listOfNotNull(pair, reading("name", upper.text.trim(), upper))
-    }.distinctBy { printedTitleKey(it.value) }.take(MAX_SHORTLIST_PER_PASS)
+    }.distinctBy { printedTitleKey(it.value) }
 }
 
 internal fun corroboratedBrandKeys(passes: List<List<OcrTextBlock>>): Set<String> =
@@ -137,6 +137,5 @@ private fun isBrewStyleContinuation(text: String): Boolean =
 private val brewStyleKeys = listOf("Filter", "Espresso", "Omniroast").mapNotNull {
     CoffeeMetadataNormalizer.exactCanonicalKey("roastLevel", it, Locale.ENGLISH)
 }.toSet()
-private const val MAX_SHORTLIST_PER_PASS = 6
 private const val MAX_TITLE_OPTION_CHARS = 55
 private const val MAX_TITLE_OPTION_WORDS = 6

@@ -115,7 +115,8 @@ class MindlayerLlmContextBudgetTest {
                 "roaster" to FieldContext("Whole roaster", FieldSource.USER),
             ),
             knownFieldValues = KnownFieldValues(
-                names = listOf("PRIVATE_REFERENCE_".repeat(1000)), roasters = listOf("Known roaster"),
+                origins = listOf("PRIVATE_REFERENCE_".repeat(1000), "Peru"),
+                roasters = listOf("Known roaster"),
             ),
         )
 
@@ -124,7 +125,8 @@ class MindlayerLlmContextBudgetTest {
         assertFalse("PRIVATE_EXISTING_" in prompt)
         assertFalse("PRIVATE_REFERENCE_" in prompt)
         assertTrue(JsonPrimitive("Whole roaster").toString() in prompt)
-        assertTrue(JsonPrimitive("Known roaster").toString() in prompt)
+        assertTrue(JsonPrimitive("Peru").toString() in prompt)
+        assertFalse("Known roaster" in prompt)
         assertTrue("label image" in prompt)
         assertTrue(prompt.length < 4000)
         assertEquals(1, request.imageBytes.size)

@@ -1,5 +1,6 @@
 package com.adsamcik.starlitcoffee.viewmodel
 
+import com.adsamcik.starlitcoffee.scan.BagLabelGrounding
 import com.adsamcik.starlitcoffee.util.BagFieldCandidate
 import com.adsamcik.starlitcoffee.util.BagFieldConfidence
 import com.adsamcik.starlitcoffee.util.BagFieldEvidence
@@ -68,8 +69,12 @@ internal object BagVisionPlanner {
         resolved: Map<String, BagFieldEvidence>,
         fieldsWithEvidence: Set<String>,
         conflictingFields: Set<String> = emptySet(),
+        markedRoastScale: Boolean = false,
     ): Set<String> = VISION_WORTHY_FIELDS.filterTo(mutableSetOf()) {
-        it in fieldsWithEvidence && !isSettledForVision(resolved[it], hasConflict = it in conflictingFields)
+        it in fieldsWithEvidence && (
+            it == "roastLevel" && markedRoastScale && isLocalRoastStyle(resolved[it]) ||
+                !isSettledForVision(resolved[it], hasConflict = it in conflictingFields)
+            )
     }
 
     fun conflictingPrintedFields(
@@ -104,11 +109,19 @@ internal object BagVisionPlanner {
         visionCandidates: List<BagFieldCandidate>,
         resolved: Map<String, BagFieldEvidence>,
         conflictingFields: Set<String> = emptySet(),
+        isGroundedRoastMark: (BagFieldCandidate) -> Boolean = { false },
     ): List<BagFieldCandidate> =
-        visionCandidates.filterNot { candidate ->
-            isSettledForVision(resolved[candidate.fieldName], hasConflict = candidate.fieldName in conflictingFields) ||
-                overridesPresentValueWithGuess(candidate, resolved[candidate.fieldName])
+        visionCandidates.filter { candidate ->
+            val prior = resolved[candidate.fieldName]
+            isLocalRoastStyle(prior) && isGroundedRoastMark(candidate) ||
+                !isSettledForVision(prior, hasConflict = candidate.fieldName in conflictingFields) &&
+                !overridesPresentValueWithGuess(candidate, prior)
         }
+
+    private fun isLocalRoastStyle(evidence: BagFieldEvidence?): Boolean =
+        evidence != null && evidence.sourceType in LOCAL_STYLE_SOURCES && BagLabelGrounding.isRoastStyle(evidence.value)
+
+    private val LOCAL_STYLE_SOURCES = setOf(BagFieldSourceType.OCR, BagFieldSourceType.LLM, BagFieldSourceType.CONSENSUS)
 
     /**
      * Idea #7 — abstention calibration. A LOW-confidence ("uncertain") vision
