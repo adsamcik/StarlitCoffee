@@ -96,12 +96,12 @@ class BagLabelGroundingTest {
     }
 
     @Test
-    fun `vision can act on a marked scale or an unresolved caption on the selected photo`() {
+    fun `vision can act on an unresolved printed caption on the selected photo`() {
         val grounding = label("43\nColombia", "Farm: La Esperanza\nRoast Profile\n1 2 3 4 5")
         assertEquals(setOf("origin"), grounding.fieldsWithVisionEvidence("front"))
         val recoverable = grounding.fieldsWithVisionEvidence("back")
         assertTrue("farm" in recoverable)
-        assertTrue("roastLevel" in recoverable)
+        assertTrue("roastLevel" !in recoverable)
         assertTrue("roastLevel" in label("Roast Profile\nMedium-Light").fieldsWithVisionEvidence("front"))
         assertTrue("isDecaf" !in label("Decaf\nRegular Coffee").fieldsWithVisionEvidence("front"))
         val farm = field("farm", "La Esperanza", "Farm: La Esperanza").copy(sourceType = BagFieldSourceType.OCR)
@@ -250,11 +250,10 @@ class BagLabelGroundingTest {
 
         val candidate = field("name", "Missing from OCR", "Missing from OCR")
         assertTrue(grounding.visionCandidates(listOf(candidate), "front").isEmpty())
-        assertTrue(!label("Filter Roast", "ROAST PROFILE\nFilter\nEspresso").canReadMarkedRoastScale("back"))
     }
 
     @Test
-    fun `printed roast style is a fallback and a separate marked scale can supply the degree`() {
+    fun `unverified marks leave the printed roast value in place`() {
         val grounding = label("ROAST\nFilter Roast", "ROAST PROFILE\nLIGHT\nDARK")
         val printed = requireNotNull(grounding.printedRoast)
         assertEquals("Filter", printed.value)
@@ -262,32 +261,38 @@ class BagLabelGroundingTest {
         assertEquals("front", printed.previewUri)
         assertTrue(grounding.textCandidates(listOf(field("roastLevel", "LIGHT"))).isEmpty())
         assertTrue("roastLevel" !in grounding.fieldsWithVisionEvidence("front"))
-        assertTrue("roastLevel" in grounding.fieldsWithVisionEvidence("back"))
+        assertTrue("roastLevel" !in grounding.fieldsWithVisionEvidence("back"))
         val candidate = field("roastLevel", "Medium-Light", "2nd of 5 roast dots filled")
-        val reading = grounding.visionCandidates(listOf(candidate), "back").single()
-        assertTrue(grounding.isGroundedRoastMark(reading))
-        assertEquals(BagFieldConfidence.LOW, reading.confidenceHint)
-        assertTrue(grounding.visionCandidates(listOf(candidate), "front").isEmpty())
+        assertTrue(grounding.visionCandidates(listOf(candidate), "back").isEmpty())
         val explicit = label("ROAST\nFilter Roast\nRoast: Medium", "ROAST PROFILE\nLIGHT\nDARK")
         assertEquals("Medium", explicit.printedRoast?.value)
         assertTrue(explicit.visionCandidates(listOf(candidate), "back").isEmpty())
     }
 
     @Test
-    fun `scale endpoints abstain unless the visual position supports the proposed intensity`() {
-        val grounding = label("Roast profile\nLIGHT\nDARK")
-        assertNull(grounding.printedRoast)
-        assertTrue(grounding.textCandidates(listOf(field("roastLevel", "Light"))).isEmpty())
-        assertTrue(grounding.visionCandidates(listOf(field("roastLevel", "Medium", "printed word 'MEDIUM'")), "front").isEmpty())
-        assertTrue(grounding.visionCandidates(listOf(field("roastLevel", "Light", "2nd of 5 dots filled")), "front").isEmpty())
+    fun `scales of different lengths supply no roast without a printed reading`() {
+        for (size in listOf(3, 5, 7)) {
+            val grounding = label("Roast profile\nLIGHT\n${(1..size).joinToString(" ")}\nDARK")
+            assertNull(grounding.printedRoast)
+            assertTrue("roastLevel" !in grounding.fieldsWithVisionEvidence("front"))
+            assertTrue(grounding.textCandidates(listOf(field("roastLevel", "Light"))).isEmpty())
+            assertTrue(grounding.visionCandidates(
+                listOf(field("roastLevel", "Medium", "${size / 2 + 1} of $size dots filled")), "front",
+            ).isEmpty())
+        }
+    }
 
-        val visual = grounding.visionCandidates(
-            listOf(field("roastLevel", "Medium-Light", "2nd of 5 dots filled")), "front",
-        ).single()
-        assertEquals(BagFieldConfidence.LOW, visual.confidenceHint)
-        assertEquals(BagFieldConfidence.LOW, label("Roast level\n1 2 3 4 5").visionCandidates(
-            listOf(field("roastLevel", "Medium-Light", "2nd of 5 roast dots marked")), "front",
-        ).single().confidenceHint)
+    @Test
+    fun `vision roast readings require the actual printed value on the selected photo`() {
+        val source = "Roast profile\nMedium-Light"
+        val grounding = label("Whole beans\nNet wt 250g", source)
+        val value = field("roastLevel", "Medium-Light")
+        val grounded = grounding.visionCandidates(listOf(value), "back").single()
+        assertEquals(source, grounded.supportingText)
+        assertTrue(grounding.visionCandidates(listOf(value), "front").isEmpty())
+        assertTrue(grounding.visionCandidates(
+            listOf(field("roastLevel", "Dark", "printed word 'Dark'")), "back",
+        ).isEmpty())
     }
 
     @Test

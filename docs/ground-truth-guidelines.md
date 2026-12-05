@@ -7,6 +7,12 @@ benchmark dataset. Each annotation captures the **human-verified correct values*
 for every field the scan pipeline attempts to extract. The dataset is then used to
 score the pipeline's accuracy across bags.
 
+Synthetic labels are test fixtures for general recognition behavior. Their
+names, layouts, graphics, and annotations do not define product behavior.
+Use fixture failures to test general evidence rules across different layouts
+and packaging. Use independently annotated real labels to support claims
+about recognition quality on real packaging.
+
 ## Workflow
 
 1. Place the bag on a flat surface with good lighting.

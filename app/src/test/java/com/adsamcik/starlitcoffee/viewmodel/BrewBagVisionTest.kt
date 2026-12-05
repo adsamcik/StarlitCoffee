@@ -58,28 +58,6 @@ class BrewBagVisionTest {
     }
 
     @Test
-    fun `a grounded scale proposal can replace the local style suggestion without replacing a lookup`() {
-        val style = evidence("roastLevel", BagFieldSourceType.CONSENSUS, BagFieldConfidence.HIGH).copy(value = "Filter")
-        val mark = lowCandidate("roastLevel")
-        val resolved = mapOf("roastLevel" to style)
-        assertTrue(BagVisionPlanner.selectVisionFields(resolved, setOf("roastLevel")).isEmpty())
-        assertEquals(setOf("roastLevel"), BagVisionPlanner.selectVisionFields(
-            resolved, setOf("roastLevel"), markedRoastScale = true,
-        ))
-        assertTrue(BagVisionPlanner.filterVisionCandidates(listOf(mark), resolved).isEmpty())
-        assertEquals(listOf(mark), BagVisionPlanner.filterVisionCandidates(
-            listOf(mark), resolved, isGroundedRoastMark = { it == mark },
-        ))
-        val fromBarcode = mapOf("roastLevel" to style.copy(sourceType = BagFieldSourceType.BARCODE_LOOKUP))
-        assertTrue(BagVisionPlanner.selectVisionFields(
-            fromBarcode, setOf("roastLevel"), markedRoastScale = true,
-        ).isEmpty())
-        assertTrue(BagVisionPlanner.filterVisionCandidates(
-            listOf(mark), fromBarcode, isGroundedRoastMark = { it == mark },
-        ).isEmpty())
-    }
-
-    @Test
     fun `a medium confidence reading with a quoted location stays in review without another inference`() {
         val reading = evidence("variety", BagFieldSourceType.OCR, BagFieldConfidence.MEDIUM)
             .copy(supportingText = "Variety | Bourbon", previewRect = BagPhotoRect(0.1f, 0.3f, 0.7f, 0.4f))

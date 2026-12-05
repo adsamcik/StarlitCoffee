@@ -10,6 +10,19 @@ import org.junit.Test
 
 class BagOcrDraftFieldsTest {
     @Test
+    fun `a heading does not select a nearby roast option on its own`() {
+        val heading = line("Roast level", 10, 12, 50)
+        val light = line("Light", 10, 26, 30)
+        val dark = line("Dark", 102, 26, 30)
+        val options = listOf(heading, light, dark)
+
+        assertTrue(BagOcrDraftFields.read(options).isEmpty())
+        assertEquals("Light", BagOcrDraftFields.read(listOf(heading, light)).single().value)
+        val explicit = line("Roast: Medium", 10, 72, 90)
+        assertEquals("Medium", BagOcrDraftFields.read(options + explicit).single().value)
+    }
+
+    @Test
     fun `reads pipe captions and separates processing from decaffeination with the original evidence`() {
         val process = line("Process | Washed Sugar Cane EA Decaf", 10, 52, 140)
         val elevation = line("Elevation | 1\u202f350–1\u00a0850 m. a. s. I.", 10, 24, 140)

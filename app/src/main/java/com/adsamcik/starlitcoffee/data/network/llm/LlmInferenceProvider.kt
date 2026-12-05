@@ -52,12 +52,10 @@ interface LlmInferenceProvider {
     fun supportsVision(): Boolean = false
 
     /**
-     * Second-pass extraction that looks at the label **image** (not just OCR
-     * text) to recover visual-only details — e.g. a roast-level dot scale that
-     * has no textual form — and to correct earlier mistakes, given the fields
-     * already known (`request.existingFields`) and the ones still needed
-     * (`request.fieldsNeeded`). Honours the same threading and cancellation
-     * contracts as [extractBagFields].
+     * Second-pass extraction that reads the label image for requested fields
+     * (`request.fieldsNeeded`) with earlier fields as context
+     * (`request.existingFields`). The caller checks candidates against label
+     * evidence. Honours the threading and cancellation contracts of [extractBagFields].
      *
      * Default returns [LlmExtractionResult.Unavailable] for providers without
      * vision support; the orchestration only calls this when [supportsVision]

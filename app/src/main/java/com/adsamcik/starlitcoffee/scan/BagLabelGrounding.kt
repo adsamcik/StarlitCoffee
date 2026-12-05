@@ -247,11 +247,9 @@ internal class BagLabelGrounding(
         }
         val caffeineReading = listOfNotNull(decafReading, regularReading).singleOrNull()
         if (caffeineReading != null && caffeineReading.photo.uri == photoUri) add("isDecaf") else remove("isDecaf")
-        val printed = printedRoast
-        if (canReadMarkedRoastScale(photoUri) || printed == null && roastProfiles.any { it.second.photo.uri == photoUri }) {
+        remove("roastLevel")
+        if (printedRoast == null && roastProfiles.any { it.second.photo.uri == photoUri }) {
             add("roastLevel")
-        } else if (printed != null) {
-            remove("roastLevel")
         }
     }
 
@@ -580,8 +578,8 @@ internal class BagLabelGrounding(
     }
 
     /**
-     * An explicit degree takes precedence. A printed style is a fallback until
-     * a marked degree can be read. Scale endpoints are never printed values.
+     * Prefer an explicit degree to a printed style. A scale endpoint alone
+     * does not establish a roast reading.
      */
     val printedRoast: BagFieldCandidate? by lazy {
         val labeled = lines.flatMap { pass ->
@@ -610,22 +608,13 @@ internal class BagLabelGrounding(
     }
 
     private fun groundRoast(candidate: BagFieldCandidate, visionPhoto: String?): BagFieldCandidate? {
-        val printed = printedRoast
-        if (printed != null && !isRoastStyle(printed.value)) return null
+        if (printedRoast != null) return null
         val roast = knownRoast(candidate.value) ?: return null
-        if (printed == null) roastProfiles.firstOrNull { it.first == roast }?.second?.let { return it.support(candidate) }
-        if (visionPhoto == null || markedRoast(candidate) != roast || !canReadMarkedRoastScale(visionPhoto)) return null
-        return candidate.copy(confidenceHint = BagFieldConfidence.LOW, previewUri = visionPhoto)
+        // The model's description of a mark is not independent evidence of a selected value.
+        return roastProfiles.firstOrNull { (value, reading) ->
+            value == roast && (visionPhoto == null || reading.photo.uri == visionPhoto)
+        }?.second?.support(candidate)
     }
-
-    fun isGroundedRoastMark(candidate: BagFieldCandidate): Boolean =
-        candidate.fieldName == "roastLevel" && candidate.sourceType == BagFieldSourceType.LLM &&
-            markedRoast(candidate)?.let { it == knownRoast(candidate.value) } == true &&
-            canReadMarkedRoastScale(candidate.previewUri)
-
-    private fun markedRoast(candidate: BagFieldCandidate): Known? =
-        markedRoastDot.matchEntire(candidate.supportingText.orEmpty().trim())
-            ?.groupValues?.get(1)?.toInt()?.let { roastScale[it - 1] }
 
     private val roastProfiles by lazy {
         lines.filterNot(::hasRoastChoices).flatMap { pass ->
@@ -636,17 +625,8 @@ internal class BagLabelGrounding(
         }
     }
 
-    fun canReadMarkedRoastScale(photoUri: String?): Boolean =
-        photoUri != null && printedRoast?.let { !isRoastStyle(it.value) } != true && lines.any { pass ->
-            if (pass.firstOrNull()?.photo?.uri != photoUri || pass.none { it.words in roastHeadings }) return@any false
-            val terms = pass.mapNotNull { knownRoast(it.words) }.toSet()
-            Known.LIGHT in terms && Known.DARK in terms || pass.any {
-                it.words == "1 2 3 4 5" || it.words.containsWords("light") && it.words.containsWords("dark")
-            }
-        }
-
     private fun hasRoastChoices(photo: List<Reading>): Boolean =
-        photo.mapNotNull { knownRoast(it.words) }.distinct().size > 1 ||
+        BagOcrDraftFields.hasCompetingRoastOptions(photo.asSequence().map { it.text }) ||
             photo.any { it.words.containsWords("light") && it.words.containsWords("dark") } ||
             photo.zipWithNext().any { (first, second) ->
                 val labeled = labeledRoast(first.words)
@@ -754,11 +734,6 @@ internal class BagLabelGrounding(
         )
         private val decafReclassificationFields = setOf("processType", "region", "variety")
         private val roastStyles = setOf(Known.FILTER, Known.ESPRESSO, Known.OMNIROAST)
-        fun isRoastStyle(value: String): Boolean = knownRoast(value) in roastStyles
-        private val roastScale = listOf(Known.LIGHT, Known.MEDIUM_LIGHT, Known.MEDIUM, Known.MEDIUM_DARK, Known.DARK)
-        private val markedRoastDot = Regex(
-            """(?i)\b([1-5])(?:st|nd|rd|th)?\s+of\s+5\s+(?:roast\s+)?(?:dots?|squares?)\s+(?:is\s+)?(?:filled|ringed|selected|marked|checked|highlighted)\b""",
-        )
         private val numericDate = Regex("""(?<!\d)\d{1,4}\s*[.\-/]\s*\d{1,2}\s*[.\-/]\s*\d{1,4}(?!\d)""")
 
         private fun words(value: String): String =

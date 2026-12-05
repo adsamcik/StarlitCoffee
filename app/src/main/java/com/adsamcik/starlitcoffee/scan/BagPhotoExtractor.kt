@@ -1422,9 +1422,6 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             visionOutcome.candidates,
             goldenQuality,
         )
-        if (visionCandidates.any(grounding::isGroundedRoastMark)) {
-            allCandidates.removeAll { it.fieldName == "roastLevel" && BagLabelGrounding.isRoastStyle(it.value) }
-        }
         allCandidates += visionCandidates
         if (publishBlockingOutcome(visionOutcome, onStageResult)) return visionOutcome
         onStageResult(llmOutcome.status)
@@ -1465,15 +1462,12 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
         if (!llmProvider.isAvailable()) return unavailableModelStep(ScanStep.MODEL_VISION)
         val preVisionEvidence = resolveBagPhotoFieldEvidence(existingCandidates)
         val conflicts = BagVisionPlanner.conflictingPrintedFields(preVisionEvidence, existingCandidates)
-        val (bestPhoto, visionFields) = processedPhotos.mapNotNull { photo ->
+        val (bestPhoto, visionFields) = processedPhotos.sortedByDescending { it.quality.blurScore }.firstNotNullOfOrNull { photo ->
             val fields = BagVisionPlanner.selectVisionFields(
                 preVisionEvidence, grounding.fieldsWithVisionEvidence(photo.uri), conflicts,
-                markedRoastScale = grounding.canReadMarkedRoastScale(photo.uri),
             )
             fields.takeIf { it.isNotEmpty() }?.let { photo to it }
-        }.maxWithOrNull(compareBy<Pair<ProcessedBagPhoto, Set<String>>> {
-            "roastLevel" in it.second && grounding.canReadMarkedRoastScale(it.first.uri)
-        }.thenBy { it.first.quality.blurScore }) ?: return skippedModelStep(ScanStep.MODEL_VISION)
+        } ?: return skippedModelStep(ScanStep.MODEL_VISION)
 
         val visionOutcome = tryVisionLlmEnrichment(
             bestPhoto = bestPhoto,
@@ -1482,9 +1476,7 @@ class BagPhotoExtractor @Suppress("LongParameterList") constructor(
             knownFieldValues = currentKnownValues,
             grounding = grounding,
         )
-        val kept = BagVisionPlanner.filterVisionCandidates(
-            visionOutcome.candidates, preVisionEvidence, conflicts, grounding::isGroundedRoastMark,
-        )
+        val kept = BagVisionPlanner.filterVisionCandidates(visionOutcome.candidates, preVisionEvidence, conflicts)
         recordFieldFiltering(ScanFieldCheckpoint.VISION_GROUNDING, visionOutcome.candidates, kept, ScanFieldReason.LOWER_PRIORITY,
             reportKept = false)
         return visionOutcome.copy(candidates = kept)

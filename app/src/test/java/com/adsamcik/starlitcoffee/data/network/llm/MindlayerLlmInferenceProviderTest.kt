@@ -1147,25 +1147,13 @@ class MindlayerLlmInferenceProviderTest {
     }
 
     @Test
-    fun `VISION_SYSTEM_PROMPT forbids inferring roast level from bag or bean darkness`() {
+    fun `vision prompt requests printed roast evidence`() {
         val prompt = MindlayerLlmInferenceProvider.VISION_SYSTEM_PROMPT
 
-        assertTrue(
-            "Vision prompt must forbid inferring roast level from colour/darkness",
-            prompt.contains("NEVER infer the roast") && prompt.contains("bag colour, the bean colour"),
-        )
-        assertTrue(
-            "Vision prompt must require a printed roast WORD or roast-scale MARK",
-            prompt.contains("roast WORD") && prompt.contains("roast-scale MARK"),
-        )
-        assertTrue(
-            "Vision prompt must instruct not_visible when no word/mark is legible",
-            prompt.contains("set roastLevel to not_visible"),
-        )
-        assertTrue(
-            "Roast-dot cue must reinforce that bean/bag darkness is never a roast cue",
-            prompt.contains("never a roast-level cue"),
-        )
+        assertTrue(prompt.contains("Quote the printed value"))
+        assertTrue(prompt.contains("scale endpoints"))
+        assertTrue(prompt.contains("Colour and appearance do not establish a roast value"))
+        assertFalse(prompt.contains("of 5 roast dots"))
     }
 
     @Test

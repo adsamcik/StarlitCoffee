@@ -107,6 +107,8 @@ internal object BagOcrDraftFields {
             val inline = if (separator >= 0) text.substring(separator + 1).trim() else ""
             if (inline.isNotEmpty()) return Reading(field, inline, line)
             if (separator < 0 && roasteryMarker.matches(text)) return readRoastery(line, lines)
+            // Proximity to a heading does not select one of several printed roast options.
+            if (field == "roastLevel" && hasCompetingRoastOptions(lines.asSequence().map { it.text })) return null
             val neighbor = if (field in dateFields) dateNeighbor(line, lines) else valueNeighbor(line, lines, field)
             return neighbor?.let { Reading(field, it.text.trim(), line.join(it)) }
         }
@@ -156,6 +158,10 @@ internal object BagOcrDraftFields {
 
     fun captionHeading(value: String): String =
         value.take(captionBoundary(value).takeIf { it >= 0 } ?: value.length).trim().lowercase(Locale.ROOT)
+
+    fun hasCompetingRoastOptions(text: Sequence<String>): Boolean = text
+        .mapNotNull { CoffeeMetadataNormalizer.exactCanonicalKey("roastLevel", it, Locale.ENGLISH) }
+        .distinct().drop(1).any()
 
     fun readRoastery(line: OcrTextBlock, lines: List<OcrTextBlock>): Reading? {
         if (!line.hasLocation()) return null
