@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -87,6 +88,7 @@ fun BagDetailSheet(
     coffeeDetails: @Composable () -> Unit,
     coffeeName: String = bag.name,
     coffeeRoaster: String? = bag.roaster,
+    onShare: (() -> Unit)? = null,
     onRescan: () -> Unit = {},
     onWeightAdjust: (Long, Float) -> Unit = { _, _ -> },
     onLogCoffeeUsed: ((Long, Float) -> Unit)? = null,
@@ -183,6 +185,11 @@ fun BagDetailSheet(
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                }
+                if (onShare != null) {
+                    IconButton(onClick = onShare, enabled = !isDeleting) {
+                        Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.action_share_coffee))
                     }
                 }
                 IconButton(onClick = onRescan) {

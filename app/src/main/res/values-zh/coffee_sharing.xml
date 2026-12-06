@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_share_coffee">分享咖啡</string>
+    <string name="action_share_coffee_text">发送文字</string>
+    <string name="action_share_coffee_file">发送咖啡文件</string>
+    <string name="action_import_coffee">导入咖啡</string>
+    <string name="msg_coffee_share_formats">任何人都可以阅读消息。使用 Starlit Coffee 的人可以导入文件。</string>
+    <string name="label_share_personal_notes">附上个人笔记</string>
+    <string name="label_shared_latest_brew">最近一次冲煮 · %1$s</string>
+    <string name="msg_coffee_share_failed">无法分享这款咖啡。请重试或选择其他格式。</string>
+    <string name="msg_coffee_import_failed">无法打开这款咖啡。请选择通过 Starlit Coffee 分享的文件。</string>
+</resources>

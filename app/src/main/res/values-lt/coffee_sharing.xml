@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_share_coffee">Bendrinti kavą</string>
+    <string name="action_share_coffee_text">Siųsti tekstą</string>
+    <string name="action_share_coffee_file">Siųsti kavos failą</string>
+    <string name="action_import_coffee">Importuoti kavą</string>
+    <string name="msg_coffee_share_formats">Pranešimą gali perskaityti visi. „Starlit Coffee“ naudotojai gali importuoti failą.</string>
+    <string name="label_share_personal_notes">Pridėti asmenines pastabas</string>
+    <string name="label_shared_latest_brew">Paskutinis ruošimas · %1$s</string>
+    <string name="msg_coffee_share_failed">Nepavyko bendrinti kavos. Bandykite dar kartą arba pasirinkite kitą formatą.</string>
+    <string name="msg_coffee_import_failed">Nepavyko atidaryti kavos. Pasirinkite iš „Starlit Coffee“ bendrintą failą.</string>
+</resources>

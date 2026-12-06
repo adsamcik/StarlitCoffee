@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_share_coffee">Κοινοποίηση καφέ</string>
+    <string name="action_share_coffee_text">Αποστολή κειμένου</string>
+    <string name="action_share_coffee_file">Αποστολή αρχείου καφέ</string>
+    <string name="action_import_coffee">Εισαγωγή καφέ</string>
+    <string name="msg_coffee_share_formats">Όλοι μπορούν να διαβάσουν το μήνυμα. Οι χρήστες του Starlit Coffee μπορούν να εισαγάγουν το αρχείο.</string>
+    <string name="label_share_personal_notes">Συμπερίληψη προσωπικών σημειώσεων</string>
+    <string name="label_shared_latest_brew">Τελευταία παρασκευή · %1$s</string>
+    <string name="msg_coffee_share_failed">Δεν ήταν δυνατή η κοινοποίηση του καφέ. Δοκιμάστε ξανά ή επιλέξτε άλλη μορφή.</string>
+    <string name="msg_coffee_import_failed">Δεν ήταν δυνατό το άνοιγμα του καφέ. Επιλέξτε αρχείο που κοινοποιήθηκε από το Starlit Coffee.</string>
+</resources>

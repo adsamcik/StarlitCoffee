@@ -13,11 +13,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -56,6 +60,7 @@ import com.adsamcik.starlitcoffee.ui.component.BagFormCoffee
 import com.adsamcik.starlitcoffee.ui.component.BrewRatingRow
 import com.adsamcik.starlitcoffee.ui.component.DestructiveActionDialog
 import com.adsamcik.starlitcoffee.ui.component.ScreenTopBar
+import com.adsamcik.starlitcoffee.ui.component.ShareCoffeeDialog
 import com.adsamcik.starlitcoffee.ui.component.SuggestingTextField
 import com.adsamcik.starlitcoffee.util.CoffeeInputSuggestionEngine
 import com.adsamcik.starlitcoffee.viewmodel.BrewViewModel
@@ -76,6 +81,7 @@ internal fun CoffeeTastingEditorScreen(
     isCurrent: Boolean,
     onBack: () -> Unit,
     onFinished: () -> Unit,
+    isImport: Boolean = false,
 ) {
     val editorState by viewModel.state.collectAsStateWithLifecycle()
     var bagAdded by rememberSaveable { mutableStateOf(false) }
@@ -88,19 +94,27 @@ internal fun CoffeeTastingEditorScreen(
         if (state == TastingEditorState.Finished && isCurrent) onFinished()
     }
     val creating = ready?.isNew ?: isNew
+    var showShare by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().imePadding()) {
         ScreenTopBar(
             title = stringResource(
                 when {
                     isBagFeedback && creating -> R.string.action_add_coffee_feedback
                     isBagFeedback -> R.string.action_edit_coffee_feedback
+                    isImport && creating -> R.string.action_import_coffee
                     creating -> R.string.action_add_coffee
                     else -> R.string.screen_edit_coffee
                 },
             ),
             onBack = onBack,
             backEnabled = !working,
-        )
+        ) {
+            if (ready != null && !creating && !isBagFeedback) {
+                IconButton(onClick = { showShare = true }, enabled = !working) {
+                    Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.action_share_coffee))
+                }
+            }
+        }
         when (val current = state) {
             TastingEditorState.Loading, TastingEditorState.Finished -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -120,6 +134,17 @@ internal fun CoffeeTastingEditorScreen(
                 }.collectAsStateWithLifecycle(initialValue = emptyList())
                 val feedbackBag = bags.firstOrNull { it.id == bagId }
                 val feedbackIdentity = identities.firstOrNull { it.id == feedbackBag?.coffeeId }
+                if (showShare && !current.isNew && !isBagFeedback) {
+                    val saved = current.initial
+                    val identity = identities.firstOrNull { it.id == saved.coffeeId }
+                    ShareCoffeeDialog(
+                        name = identity?.name ?: saved.coffeeName,
+                        roaster = if (identity == null) saved.roaster else identity.roaster,
+                        decaf = identity?.decafStatus,
+                        feedback = saved,
+                        onDismiss = { showShare = false },
+                    )
+                }
                 val feedbackHeader = when {
                     feedbackIdentity != null -> feedbackIdentity.name to feedbackIdentity.roaster
                     feedbackBag != null -> feedbackBag.name to feedbackBag.roaster

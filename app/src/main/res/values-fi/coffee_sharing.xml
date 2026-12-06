@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_share_coffee">Jaa kahvi</string>
+    <string name="action_share_coffee_text">Lähetä teksti</string>
+    <string name="action_share_coffee_file">Lähetä kahvitiedosto</string>
+    <string name="action_import_coffee">Tuo kahvi</string>
+    <string name="msg_coffee_share_formats">Kuka tahansa voi lukea viestin. Starlit Coffeen käyttäjät voivat tuoda tiedoston.</string>
+    <string name="label_share_personal_notes">Sisällytä omat muistiinpanot</string>
+    <string name="label_shared_latest_brew">Viimeisin valmistus · %1$s</string>
+    <string name="msg_coffee_share_failed">Kahvin jakaminen epäonnistui. Yritä uudelleen tai valitse toinen muoto.</string>
+    <string name="msg_coffee_import_failed">Kahvin avaaminen epäonnistui. Valitse Starlit Coffeesta jaettu tiedosto.</string>
+</resources>

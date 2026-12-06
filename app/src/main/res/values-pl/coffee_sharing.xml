@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_share_coffee">Udostępnij kawę</string>
+    <string name="action_share_coffee_text">Wyślij tekst</string>
+    <string name="action_share_coffee_file">Wyślij plik z kawą</string>
+    <string name="action_import_coffee">Zaimportuj kawę</string>
+    <string name="msg_coffee_share_formats">Każdy może przeczytać wiadomość. Użytkownicy Starlit Coffee mogą zaimportować plik.</string>
+    <string name="label_share_personal_notes">Dołącz osobiste notatki</string>
+    <string name="label_shared_latest_brew">Ostatnie parzenie · %1$s</string>
+    <string name="msg_coffee_share_failed">Nie udało się udostępnić kawy. Spróbuj ponownie lub wybierz inny format.</string>
+    <string name="msg_coffee_import_failed">Nie udało się otworzyć kawy. Wybierz plik udostępniony ze Starlit Coffee.</string>
+</resources>

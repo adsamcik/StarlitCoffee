@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_share_coffee">Споделяне на кафе</string>
+    <string name="action_share_coffee_text">Изпращане на текст</string>
+    <string name="action_share_coffee_file">Изпращане на файл с кафе</string>
+    <string name="action_import_coffee">Импортиране на кафе</string>
+    <string name="msg_coffee_share_formats">Всеки може да прочете съобщението. Потребителите на Starlit Coffee могат да импортират файла.</string>
+    <string name="label_share_personal_notes">Включване на личните бележки</string>
+    <string name="label_shared_latest_brew">Последно приготвяне · %1$s</string>
+    <string name="msg_coffee_share_failed">Кафето не можа да бъде споделено. Опитайте отново или изберете друг формат.</string>
+    <string name="msg_coffee_import_failed">Кафето не можа да бъде отворено. Изберете файл, споделен от Starlit Coffee.</string>
+</resources>

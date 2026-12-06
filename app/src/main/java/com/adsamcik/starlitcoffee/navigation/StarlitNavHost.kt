@@ -99,6 +99,7 @@ import com.adsamcik.starlitcoffee.ui.screen.BagDraftReviewRoute
 import com.adsamcik.starlitcoffee.ui.screen.MoreScreen
 import com.adsamcik.starlitcoffee.ui.screen.OnboardingMethodsScreen
 import com.adsamcik.starlitcoffee.data.model.BrewingSet
+import com.adsamcik.starlitcoffee.data.model.SharedCoffeeFile
 import com.adsamcik.starlitcoffee.ui.component.BrewingSetDraft
 import com.adsamcik.starlitcoffee.ui.component.BrewActivityHost
 import com.adsamcik.starlitcoffee.ui.session.ActiveBrewSessionPresentation
@@ -129,6 +130,8 @@ import com.adsamcik.starlitcoffee.viewmodel.SettingsViewModel
 import com.adsamcik.starlitcoffee.viewmodel.SettingsViewModelFactory
 import java.util.HashMap
 import kotlinx.coroutines.launch
+
+private const val IMPORTED_COFFEE_KEY = "imported_coffee"
 
 private data class BottomNavItem(
     @StringRes val labelRes: Int,
@@ -784,6 +787,13 @@ fun StarlitNavHost() {
                         onAddCoffee = {
                             navController.navigate(CoffeeTastingEditor(UUID.randomUUID().toString(), isNew = true))
                         },
+                        onImportCoffee = { coffee ->
+                            if (navController.currentBackStackEntry == backStackEntry) {
+                                val encoded = SharedCoffeeFile.encode(coffee)
+                                navController.navigate(CoffeeTastingEditor(UUID.randomUUID().toString(), isNew = true))
+                                navController.currentBackStackEntry?.savedStateHandle?.set(IMPORTED_COFFEE_KEY, encoded)
+                            }
+                        },
                         onEditCoffee = { id, bagId ->
                             navController.navigate(CoffeeTastingEditor(id, bagId = bagId))
                         },
@@ -847,10 +857,14 @@ fun StarlitNavHost() {
                 }
                 composable<CoffeeTastingEditor> { entry ->
                     val route = entry.toRoute<CoffeeTastingEditor>()
+                    val importedCoffee = remember(entry) {
+                        entry.savedStateHandle.get<String>(IMPORTED_COFFEE_KEY)?.let(SharedCoffeeFile::decode)
+                    }
                     val editor: CoffeeTastingEditorViewModel = viewModel(viewModelStoreOwner = entry) {
                         CoffeeTastingEditorViewModel(
                             tastingRepository, route.tastingId, route.isNew,
                             requiresSourceBag = route.bagId != null,
+                            importedCoffee = importedCoffee,
                         ) {
                             route.bagId?.let { database.coffeeBagDao().getByIdOnce(it) }
                         }
@@ -860,6 +874,7 @@ fun StarlitNavHost() {
                         repository = tastingRepository,
                         brewViewModel = brewViewModel,
                         isNew = route.isNew,
+                        isImport = importedCoffee != null,
                         bagId = route.bagId,
                         isCurrent = navBackStackEntry == entry,
                         onBack = { navController.popBackStack() },

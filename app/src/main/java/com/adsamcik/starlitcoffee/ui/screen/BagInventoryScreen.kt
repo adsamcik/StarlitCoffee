@@ -2,6 +2,8 @@ package com.adsamcik.starlitcoffee.ui.screen
 
 import android.content.res.Resources
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +58,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adsamcik.starlitcoffee.R
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
 import com.adsamcik.starlitcoffee.data.inventory.CoffeeUsageRejection
+import com.adsamcik.starlitcoffee.data.model.SharedCoffee
+import com.adsamcik.starlitcoffee.data.model.SharedCoffeeFile
 import com.adsamcik.starlitcoffee.data.repository.CoffeeTastingRepository
 import com.adsamcik.starlitcoffee.data.repository.SavedCoffeeBagOwner
 import com.adsamcik.starlitcoffee.data.repository.CoffeeUsageLogResult
@@ -78,9 +82,11 @@ import com.adsamcik.starlitcoffee.ui.component.DestructiveActionDialog
 import com.adsamcik.starlitcoffee.ui.component.EmptyStateBox
 import com.adsamcik.starlitcoffee.ui.component.ScannedBagSaveResult
 import com.adsamcik.starlitcoffee.ui.component.ScreenTopBar
+import com.adsamcik.starlitcoffee.ui.component.ShareCoffeeDialog
 import com.adsamcik.starlitcoffee.ui.component.normalizedForCounts
 import com.adsamcik.starlitcoffee.ui.component.inventoryBagStatusLabel
 import com.adsamcik.starlitcoffee.ui.component.persistScannedBag
+import com.adsamcik.starlitcoffee.ui.component.readSharedCoffee
 import com.adsamcik.starlitcoffee.ui.component.rememberMindlayerInstalled
 import com.adsamcik.starlitcoffee.ui.component.shouldApplyBagResultToDraft
 import com.adsamcik.starlitcoffee.util.BagFieldEvidence
@@ -144,6 +150,7 @@ internal fun BagInventoryScreen(
     brewViewModel: BrewViewModel,
     coffeeRepository: CoffeeTastingRepository,
     onAddCoffee: () -> Unit,
+    onImportCoffee: (SharedCoffee) -> Unit = {},
     onEditCoffee: (String, Long?) -> Unit,
     onNavigateToScan: () -> Unit,
     onNavigateToBrewWithBag: (Long) -> Unit,
@@ -262,6 +269,24 @@ internal fun BagInventoryScreen(
     val bagSaved = stringResource(R.string.msg_bag_saved)
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+    var importingCoffee by remember { mutableStateOf(false) }
+    val coffeeFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && !importingCoffee) {
+            importingCoffee = true
+            coroutineScope.launch {
+                val coffee = try {
+                    readSharedCoffee(context, uri)
+                } finally {
+                    importingCoffee = false
+                }
+                if (coffee != null) {
+                    onImportCoffee(coffee)
+                } else {
+                    snackbarHostState.showSnackbar(resources.getString(R.string.msg_coffee_import_failed))
+                }
+            }
+        }
+    }
     var pendingDiscardDraftSessionId by rememberSaveable { mutableStateOf<String?>(null) }
 
     pendingDiscardDraftSessionId?.let { sessionId ->
@@ -518,6 +543,16 @@ internal fun BagInventoryScreen(
                             text = { Text(stringResource(R.string.action_add_coffee_bag)) },
                             onClick = ::openManualBagEntry,
                             modifier = Modifier.testTag("add_coffee_bag"),
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_import_coffee)) },
+                            enabled = !importingCoffee,
+                            onClick = {
+                                addMenuExpanded = false
+                                coffeeFilePicker.launch(
+                                    arrayOf(SharedCoffeeFile.MIME_TYPE, "application/octet-stream"),
+                                )
+                            },
                         )
                     }
                 }
@@ -832,6 +867,10 @@ internal fun BagInventoryScreen(
     // Bag detail bottom sheet
     selectedBag?.let { bag ->
         val coffee = coffeeEntries.firstOrNull { entry -> entry.packs.any { it.id == bag.id } }
+        val identity = coffee?.identity
+        val coffeeName = identity?.name ?: bag.name
+        val coffeeRoaster = if (identity == null) bag.roaster else identity.roaster
+        var showShare by rememberSaveable(bag.id) { mutableStateOf(false) }
         val bagBrewLogs = allBrewLogs.filter { it.coffeeBagId == bag.id }
         val bagCoffeeUsageEntries = allCoffeeUsageEntries.filter { it.coffeeBagId == bag.id }
         val bagFlavorTags by brewViewModel.getFlavorTagsForBag(bag.id).collectAsStateWithLifecycle(
@@ -839,8 +878,9 @@ internal fun BagInventoryScreen(
         )
         BagDetailSheet(
             bag = bag,
-            coffeeName = coffee?.identity?.name ?: bag.name,
-            coffeeRoaster = if (coffee?.identity == null) bag.roaster else coffee.identity.roaster,
+            coffeeName = coffeeName,
+            coffeeRoaster = coffeeRoaster,
+            onShare = { showShare = true },
             coffeeDetails = {
                 if (coffee != null) {
                     CoffeeDetails(
@@ -927,6 +967,17 @@ internal fun BagInventoryScreen(
                 onNavigateToBrewWithBag(bag.id)
             },
         )
+        if (showShare) {
+            ShareCoffeeDialog(
+                name = coffeeName,
+                roaster = coffeeRoaster,
+                decaf = if (identity == null) bag.decafStatus else identity.decafStatus,
+                bag = bag,
+                brew = latestCoffeeBrew(coffee?.packs ?: listOf(bag), allBrewLogs),
+                feedback = coffee?.records?.firstOrNull { it.rating != null || !it.notes.isNullOrBlank() },
+                onDismiss = { showShare = false },
+            )
+        }
     }
 
     bags.firstOrNull { it.id == addPackToBagId }?.let { source ->

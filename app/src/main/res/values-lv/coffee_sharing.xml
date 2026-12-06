@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_share_coffee">Kopīgot kafiju</string>
+    <string name="action_share_coffee_text">Sūtīt tekstu</string>
+    <string name="action_share_coffee_file">Sūtīt kafijas failu</string>
+    <string name="action_import_coffee">Importēt kafiju</string>
+    <string name="msg_coffee_share_formats">Ziņu var izlasīt ikviens. Starlit Coffee lietotāji var importēt failu.</string>
+    <string name="label_share_personal_notes">Iekļaut personīgās piezīmes</string>
+    <string name="label_shared_latest_brew">Pēdējā pagatavošana · %1$s</string>
+    <string name="msg_coffee_share_failed">Neizdevās kopīgot kafiju. Mēģiniet vēlreiz vai izvēlieties citu formātu.</string>
+    <string name="msg_coffee_import_failed">Neizdevās atvērt kafiju. Izvēlieties failu, kas kopīgots no Starlit Coffee.</string>
+</resources>

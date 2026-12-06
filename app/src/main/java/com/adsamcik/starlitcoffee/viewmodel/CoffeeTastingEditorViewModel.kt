@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeTastingEntity
 import com.adsamcik.starlitcoffee.data.model.BrewRating
+import com.adsamcik.starlitcoffee.data.model.SharedCoffee
 import com.adsamcik.starlitcoffee.data.repository.CoffeeTastingRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,7 @@ internal class CoffeeTastingEditorViewModel(
     private val id: String,
     private val isNew: Boolean,
     private val requiresSourceBag: Boolean = false,
+    private val importedCoffee: SharedCoffee? = null,
     private val loadSourceBag: suspend () -> CoffeeBagEntity?,
 ) : ViewModel() {
     private val _state = MutableStateFlow<TastingEditorState>(TastingEditorState.Loading)
@@ -57,10 +59,10 @@ internal class CoffeeTastingEditorViewModel(
                         TastingEditorState.Ready(
                             initial = CoffeeTastingEntity(
                                 id = id,
-                                coffeeName = bag?.name.orEmpty(),
-                                roaster = bag?.roaster,
+                                coffeeName = importedCoffee?.name ?: bag?.name.orEmpty(),
+                                roaster = importedCoffee?.roaster ?: bag?.roaster,
                                 rating = null,
-                                notes = null,
+                                notes = importedCoffee?.details?.takeIf(String::isNotBlank),
                                 loggedAt = 0L,
                                 coffeeId = bag?.coffeeId,
                             ),

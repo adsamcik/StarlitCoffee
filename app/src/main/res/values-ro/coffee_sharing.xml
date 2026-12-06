@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_share_coffee">Partajează cafeaua</string>
+    <string name="action_share_coffee_text">Trimite textul</string>
+    <string name="action_share_coffee_file">Trimite fișierul cafelei</string>
+    <string name="action_import_coffee">Importă cafeaua</string>
+    <string name="msg_coffee_share_formats">Oricine poate citi mesajul. Utilizatorii Starlit Coffee pot importa fișierul.</string>
+    <string name="label_share_personal_notes">Include notițele personale</string>
+    <string name="label_shared_latest_brew">Ultima preparare · %1$s</string>
+    <string name="msg_coffee_share_failed">Cafeaua nu a putut fi partajată. Încearcă din nou sau alege alt format.</string>
+    <string name="msg_coffee_import_failed">Cafeaua nu a putut fi deschisă. Alege un fișier partajat din Starlit Coffee.</string>
+</resources>

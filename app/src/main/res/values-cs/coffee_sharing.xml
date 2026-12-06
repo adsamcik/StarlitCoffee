@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_share_coffee">Sdílet kávu</string>
+    <string name="action_share_coffee_text">Poslat text</string>
+    <string name="action_share_coffee_file">Poslat soubor s kávou</string>
+    <string name="action_import_coffee">Importovat kávu</string>
+    <string name="msg_coffee_share_formats">Zprávu si může přečíst každý. Soubor lze importovat do Starlit Coffee.</string>
+    <string name="label_share_personal_notes">Připojit osobní poznámky</string>
+    <string name="label_shared_latest_brew">Poslední příprava · %1$s</string>
+    <string name="msg_coffee_share_failed">Kávu se nepodařilo sdílet. Zkuste to znovu nebo zvolte jiný formát.</string>
+    <string name="msg_coffee_import_failed">Kávu se nepodařilo otevřít. Vyberte soubor sdílený ze Starlit Coffee.</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_share_coffee">Kávé megosztása</string>
+    <string name="action_share_coffee_text">Szöveg küldése</string>
+    <string name="action_share_coffee_file">Kávéfájl küldése</string>
+    <string name="action_import_coffee">Kávé importálása</string>
+    <string name="msg_coffee_share_formats">Az üzenetet bárki elolvashatja. A fájl a Starlit Coffee alkalmazásba importálható.</string>
+    <string name="label_share_personal_notes">Személyes jegyzetek csatolása</string>
+    <string name="label_shared_latest_brew">Legutóbbi elkészítés · %1$s</string>
+    <string name="msg_coffee_share_failed">Nem sikerült megosztani a kávét. Próbálkozz újra, vagy válassz másik formátumot.</string>
+    <string name="msg_coffee_import_failed">Nem sikerült megnyitni a kávét. Válassz a Starlit Coffee alkalmazásból megosztott fájlt.</string>
+</resources>

@@ -1,5 +1,7 @@
 package com.adsamcik.starlitcoffee.ui.screen
 
+import com.adsamcik.starlitcoffee.data.db.entity.BrewLogEntity
+
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeBagEntity
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeIdentityEntity
 import com.adsamcik.starlitcoffee.data.db.entity.CoffeeTastingEntity
@@ -64,3 +66,10 @@ internal fun buildCoffeeCollection(
 
 private fun matchingCoffeeLabel(name: String, roaster: String?): Pair<String, String>? =
     roaster?.trim()?.takeIf(String::isNotEmpty)?.let { name.trim().lowercase() to it.lowercase() }
+
+internal fun latestCoffeeBrew(packs: List<CoffeeBagEntity>, brews: List<BrewLogEntity>): BrewLogEntity? {
+    val packIds = packs.mapTo(hashSetOf()) { it.id }
+    return brews.asSequence()
+        .filter { it.coffeeBagId in packIds }
+        .maxWithOrNull(compareBy(BrewLogEntity::createdAt, BrewLogEntity::id))
+}

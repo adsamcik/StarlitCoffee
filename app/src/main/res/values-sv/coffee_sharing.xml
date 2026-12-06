@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_share_coffee">Dela kaffet</string>
+    <string name="action_share_coffee_text">Skicka text</string>
+    <string name="action_share_coffee_file">Skicka kaffefil</string>
+    <string name="action_import_coffee">Importera kaffe</string>
+    <string name="msg_coffee_share_formats">Alla kan läsa meddelandet. Starlit Coffee-användare kan importera filen.</string>
+    <string name="label_share_personal_notes">Inkludera personliga anteckningar</string>
+    <string name="label_shared_latest_brew">Senaste bryggning · %1$s</string>
+    <string name="msg_coffee_share_failed">Kaffet kunde inte delas. Försök igen eller välj ett annat format.</string>
+    <string name="msg_coffee_import_failed">Kaffet kunde inte öppnas. Välj en fil som delats från Starlit Coffee.</string>
+</resources>

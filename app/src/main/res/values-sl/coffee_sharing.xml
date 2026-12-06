@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_share_coffee">Deli kavo</string>
+    <string name="action_share_coffee_text">Pošlji besedilo</string>
+    <string name="action_share_coffee_file">Pošlji datoteko s kavo</string>
+    <string name="action_import_coffee">Uvozi kavo</string>
+    <string name="msg_coffee_share_formats">Sporočilo lahko prebere vsak. Uporabniki aplikacije Starlit Coffee lahko uvozijo datoteko.</string>
+    <string name="label_share_personal_notes">Vključi osebne zapiske</string>
+    <string name="label_shared_latest_brew">Zadnja priprava · %1$s</string>
+    <string name="msg_coffee_share_failed">Kave ni bilo mogoče deliti. Poskusite znova ali izberite drugo obliko.</string>
+    <string name="msg_coffee_import_failed">Kave ni bilo mogoče odpreti. Izberite datoteko, deljeno iz aplikacije Starlit Coffee.</string>
+</resources>
