@@ -2,7 +2,6 @@
 <resources>
     <string name="label_review_not_set">Nincs megadva</string>
     <string name="label_review_check">Ellenőrzés</string>
-    <string name="action_review_edit">Szerkesztés</string>
     <string name="action_review_keep_mine">Saját érték megtartása</string>
     <string name="action_review_leave_blank">Üresen hagyás</string>
     <string name="msg_review_source_unavailable">A forrásfotó nem érhető el. Módosítsa az adatot, vagy adjon hozzá másik fotót.</string>

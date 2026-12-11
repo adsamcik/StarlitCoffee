@@ -2,7 +2,6 @@
 <resources>
     <string name="label_review_not_set">Inte angivet</string>
     <string name="label_review_check">Kontrollera</string>
-    <string name="action_review_edit">Redigera</string>
     <string name="action_review_keep_mine">Behåll mitt värde</string>
     <string name="action_review_leave_blank">Lämna tomt</string>
     <string name="msg_review_source_unavailable">Källfotot är inte tillgängligt. Redigera uppgiften eller lägg till ett annat foto.</string>

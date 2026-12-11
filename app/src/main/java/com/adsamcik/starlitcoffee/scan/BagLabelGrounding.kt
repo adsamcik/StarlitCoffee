@@ -33,7 +33,13 @@ internal class BagLabelGrounding(
         )
     }
 
-    private data class RoleReading(val field: String, val value: String, val reading: Reading)
+    private data class RoleReading(val field: String, val value: String, val reading: Reading) {
+        fun supportsIdentity(candidate: BagFieldCandidate, candidateWords: String): Boolean {
+            if (field != candidate.fieldName) return false
+            val roleWords = words(value)
+            return roleWords == candidateWords || field == "roaster" && roleWords.containsWords(candidateWords)
+        }
+    }
     private data class MassEvidence(
         val amounts: List<BagPrintedMass.Reading>,
         val reading: Reading,
@@ -171,9 +177,11 @@ internal class BagLabelGrounding(
             val localizedRows = pass.any { hasLocalizedHeading(it.text) }
             var pairedValueIndex = -1
             pass.mapIndexedNotNull { index, reading ->
-                if (index == pairedValueIndex || reading.words in exactWords || reading.text.count(Char::isLetter) < 2 ||
+                val alreadyRead = reading.words in exactWords ||
                     numericCaptionRendering(reading.text)?.let(numericRenderings::contains) == true
-                ) return@mapIndexedNotNull null
+                if (index == pairedValueIndex || alreadyRead || reading.text.count(Char::isLetter) < 2) {
+                    return@mapIndexedNotNull null
+                }
                 if (reading.words in localizedDescriptiveHeadings || captionRole(reading.text) == "tastingNotes") {
                     val next = pass.getOrNull(index + 1)?.takeIf {
                         it.words !in exactWords && it.text.any(Char::isLetter) && captionRole(it.text) == null
@@ -193,38 +201,6 @@ internal class BagLabelGrounding(
                 true
             }
         }.joinToString("\n").ifBlank { null }
-    }
-
-    private fun hasTranslationCue(reading: Reading, localizedRows: Boolean): Boolean {
-        val clauses = reading.text.split('·', '•', ';')
-        return clauses.any { clause ->
-            val caption = BagOcrDraftFields.captionHeading(clause.substringBefore('\n'))
-            val tasting = captionRole(caption) == "tastingNotes"
-            hasLocalizedHeading(clause) ||
-                hasLocalizedRoastPhrase(clause) ||
-                isDecafDescription(clause) && words(clause).any { it.isLetter() && it !in 'a'..'z' } ||
-                tasting && (localizedRows || clause.any { it.isLetter() && it.code > 127 }) ||
-                (tasting || ',' in clause) && CoffeeTermGlossary.matches(clause).isNotEmpty()
-        }
-    }
-
-    private fun hasLocalizedHeading(text: String): Boolean {
-        val normalized = words(text)
-        return localizedDescriptiveHeadings.any { normalized == it || normalized.startsWith("$it ") }
-    }
-
-    private fun hasLocalizedRoastPhrase(text: String): Boolean {
-        val normalized = CoffeeMetadataNormalizer.normalizeSearch(text)
-        return localizedRoastHeadings.any { heading ->
-            normalized.endsWith(" $heading") && knownRoast(normalized.removeSuffix(" $heading")) != null
-        }
-    }
-
-    // Alternate OCR transforms can drop a dash or a space in an already-read amount.
-    // Recognize an identical sequence of letters and digits only for known numeric captions.
-    private fun numericCaptionRendering(line: String): String? {
-        val field = captionRole(BagOcrDraftFields.captionHeading(line))
-        return words(line).filterNot(Char::isWhitespace).takeIf { field == "altitude" || field == "weight" }
     }
 
     /** Image inference can only fill a field whose reading the resolver could verify. */
@@ -464,30 +440,42 @@ internal class BagLabelGrounding(
         val caption = captionBoundary(candidate.value).takeIf { it >= 0 }
             ?.let { captionRole(candidate.value.take(it)) }
         if (caption != null && caption != candidate.fieldName) return reject(ScanFieldReason.CONFLICTING_ROLE)
-        val own = roles.firstOrNull { it.field == candidate.fieldName &&
-            (words(it.value) == value || candidate.fieldName == "roaster" && words(it.value).containsWords(value)) }
-        if ((candidate.fieldName == "roaster" || own == null) && streetNumberPair.containsMatchIn(candidate.value)) {
+        val own = roles.firstOrNull { it.supportsIdentity(candidate, value) }
+        val couldBeAddress = candidate.fieldName == "roaster" || own == null
+        if (couldBeAddress && streetNumberPair.containsMatchIn(candidate.value)) {
             return reject(ScanFieldReason.CONFLICTING_ROLE)
         }
-        val source = own?.reading ?: run {
-            if (needsRole || conflictsWithRole(candidate)) return reject(ScanFieldReason.CONFLICTING_ROLE)
-            if (isAmbiguousUncaptionedIdentity(candidate, value)) return reject(ScanFieldReason.INVALID_OR_AMBIGUOUS)
-            // A flattened pair is not evidence of a complete product title.
-            val eligible = if (candidate.fieldName == "roaster") readings + pairedReadings else readings
-            eligible.firstOrNull { it.words == value } ?: run {
-                val located = locateSplitTitle?.invoke(candidate.value) ?: return reject(ScanFieldReason.UNSUPPORTED_EVIDENCE)
-                val photo = located.previewUri?.let(photosByUri::get) ?: return reject(ScanFieldReason.UNSUPPORTED_EVIDENCE)
-                val quote = located.supportingText ?: return reject(ScanFieldReason.UNSUPPORTED_EVIDENCE)
-                return Reading(quote, photo).supportIdentity(candidate.copy(
-                    value = located.value,
-                    rawValue = located.value,
-                    previewUri = photo.uri,
-                    previewRect = located.previewRect,
-                    confidenceHint = candidate.confidenceHint.takeUnless { it == BagFieldConfidence.HIGH } ?: BagFieldConfidence.MEDIUM,
-                )) ?: reject(ScanFieldReason.DUPLICATE_EVIDENCE)
+        return when {
+            own != null -> own.reading.supportIdentity(candidate) ?: reject(ScanFieldReason.DUPLICATE_EVIDENCE)
+            needsRole || conflictsWithRole(candidate) -> reject(ScanFieldReason.CONFLICTING_ROLE)
+            isAmbiguousUncaptionedIdentity(candidate, value) -> reject(ScanFieldReason.INVALID_OR_AMBIGUOUS)
+            else -> {
+                // A flattened pair is not evidence of a complete product title.
+                val eligible = if (candidate.fieldName == "roaster") readings + pairedReadings else readings
+                val line = eligible.firstOrNull { it.words == value }
+                if (line != null) {
+                    line.supportIdentity(candidate) ?: reject(ScanFieldReason.DUPLICATE_EVIDENCE)
+                } else {
+                    groundSplitTitle(candidate, locateSplitTitle?.invoke(candidate.value), reject)
+                }
             }
         }
-        return source.supportIdentity(candidate) ?: reject(ScanFieldReason.DUPLICATE_EVIDENCE)
+    }
+
+    private fun groundSplitTitle(
+        candidate: BagFieldCandidate,
+        located: BagFieldCandidate?,
+        reject: (ScanFieldReason) -> BagFieldCandidate?,
+    ): BagFieldCandidate? {
+        val photo = located?.previewUri?.let(photosByUri::get) ?: return reject(ScanFieldReason.UNSUPPORTED_EVIDENCE)
+        val quote = located.supportingText ?: return reject(ScanFieldReason.UNSUPPORTED_EVIDENCE)
+        return Reading(quote, photo).supportIdentity(candidate.copy(
+            value = located.value,
+            rawValue = located.value,
+            previewUri = photo.uri,
+            previewRect = located.previewRect,
+            confidenceHint = candidate.confidenceHint.takeUnless { it == BagFieldConfidence.HIGH } ?: BagFieldConfidence.MEDIUM,
+        )) ?: reject(ScanFieldReason.DUPLICATE_EVIDENCE)
     }
 
     private fun isAmbiguousUncaptionedIdentity(candidate: BagFieldCandidate, value: String): Boolean =
@@ -711,6 +699,38 @@ internal class BagLabelGrounding(
         private val decafReclassificationFields = setOf("processType", "region", "variety")
         private val roastStyles = setOf(Known.FILTER, Known.ESPRESSO, Known.OMNIROAST)
         private val numericDate = Regex("""(?<!\d)\d{1,4}\s*[.\-/]\s*\d{1,2}\s*[.\-/]\s*\d{1,4}(?!\d)""")
+
+        private fun hasTranslationCue(reading: Reading, localizedRows: Boolean): Boolean {
+            val clauses = reading.text.split('·', '•', ';')
+            return clauses.any { clause ->
+                val caption = BagOcrDraftFields.captionHeading(clause.substringBefore('\n'))
+                val tasting = captionRole(caption) == "tastingNotes"
+                hasLocalizedHeading(clause) ||
+                    hasLocalizedRoastPhrase(clause) ||
+                    isDecafDescription(clause) && words(clause).any { it.isLetter() && it !in 'a'..'z' } ||
+                    tasting && (localizedRows || clause.any { it.isLetter() && it.code > 127 }) ||
+                    (tasting || ',' in clause) && CoffeeTermGlossary.matches(clause).isNotEmpty()
+            }
+        }
+
+        private fun hasLocalizedHeading(text: String): Boolean {
+            val normalized = words(text)
+            return localizedDescriptiveHeadings.any { normalized == it || normalized.startsWith("$it ") }
+        }
+
+        private fun hasLocalizedRoastPhrase(text: String): Boolean {
+            val normalized = CoffeeMetadataNormalizer.normalizeSearch(text)
+            return localizedRoastHeadings.any { heading ->
+                normalized.endsWith(" $heading") && knownRoast(normalized.removeSuffix(" $heading")) != null
+            }
+        }
+
+        // Alternate OCR transforms can drop a dash or a space in an already-read amount.
+        // Recognize an identical sequence of letters and digits only for known numeric captions.
+        private fun numericCaptionRendering(line: String): String? {
+            val field = captionRole(BagOcrDraftFields.captionHeading(line))
+            return words(line).filterNot(Char::isWhitespace).takeIf { field == "altitude" || field == "weight" }
+        }
 
         private fun words(value: String): String =
             Normalizer.normalize(value, Normalizer.Form.NFKC).lowercase(Locale.ROOT).replace(nonWords, " ").trim()

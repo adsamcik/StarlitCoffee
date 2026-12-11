@@ -4,7 +4,6 @@
     <string name="label_search_coffee_bags">Søg kaffeposer</string>
     <string name="msg_no_matching_coffee_bags">Ingen kaffeposer matcher den søgning.</string>
     <string name="label_archived">Arkiveret</string>
-    <string name="format_bag_archive_count">Kaffeposearkiv (%1$d)</string>
     <string name="msg_no_active_bags_yet">Ingen kaffeposer er klar til at brygge.</string>
     <string name="label_bloom_sprite_fuchsia_ballerina">Fuchsia ballerina</string>
     <string name="desc_bloom_sprite_fuchsia_ballerina">Cerise bægerblade fejer op omkring en violet hængende nederdel.</string>
@@ -57,5 +56,4 @@
     <string name="format_notif_brew_target_reached_body">Din opskrifts %1$s-mål er nået. Tryk for at kontrollere brygget.</string>
     <string name="action_add_coffee">Tilsæt kaffe</string>
     <string name="action_read_bag_photos">Læs taskebilleder</string>
-    <string name="msg_scan_first_coffee_hint">Scan forsiden og bagsiden for at udfylde detaljerne automatisk. Billeder bliver på din enhed.</string>
 </resources>

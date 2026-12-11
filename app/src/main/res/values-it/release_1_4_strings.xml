@@ -4,7 +4,6 @@
     <string name="label_search_coffee_bags">Cerca bustine di caffè</string>
     <string name="msg_no_matching_coffee_bags">Nessuna bustina di caffè corrisponde a quella ricerca.</string>
     <string name="label_archived">Archiviato</string>
-    <string name="format_bag_archive_count">Archivio buste caffè (%1$d)</string>
     <string name="msg_no_active_bags_yet">Nessuna bustina di caffè è pronta per l\'infusione.</string>
     <string name="label_bloom_sprite_fuchsia_ballerina">Ballerina fucsia</string>
     <string name="desc_bloom_sprite_fuchsia_ballerina">Sepali color ciliegia si estendono attorno a una gonna pendente viola.</string>
@@ -57,5 +56,4 @@
     <string name="format_notif_brew_target_reached_body">L\'obiettivo %1$s della tua ricetta è stato raggiunto. Tocca per controllare la birra.</string>
     <string name="action_add_coffee">Aggiungi il caffè</string>
     <string name="action_read_bag_photos">Leggi le foto della borsa</string>
-    <string name="msg_scan_first_coffee_hint">Scansione fronte e retro per inserire automaticamente i dettagli. Le foto rimangono sul tuo dispositivo.</string>
 </resources>

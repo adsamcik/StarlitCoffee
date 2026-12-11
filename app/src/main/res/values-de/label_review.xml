@@ -2,7 +2,6 @@
 <resources>
     <string name="label_review_not_set">Nicht angegeben</string>
     <string name="label_review_check">Prüfen</string>
-    <string name="action_review_edit">Bearbeiten</string>
     <string name="action_review_keep_mine">Meine Angabe behalten</string>
     <string name="action_review_leave_blank">Leer lassen</string>
     <string name="msg_review_source_unavailable">Quellfoto nicht verfügbar. Bearbeite die Angabe oder füge ein weiteres Foto hinzu.</string>

@@ -2,7 +2,6 @@
 <resources>
     <string name="label_review_not_set">Ei asetettu</string>
     <string name="label_review_check">Tarkista</string>
-    <string name="action_review_edit">Muokkaa</string>
     <string name="action_review_keep_mine">Säilytä oma arvo</string>
     <string name="action_review_leave_blank">Jätä tyhjäksi</string>
     <string name="msg_review_source_unavailable">Alkuperäinen kuva ei ole käytettävissä. Muokkaa tietoa tai lisää toinen kuva.</string>

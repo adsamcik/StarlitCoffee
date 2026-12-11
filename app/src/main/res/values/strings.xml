@@ -53,9 +53,7 @@
     <string name="label_search_coffee_bags">Search bags</string>
     <string name="msg_no_matching_coffee_bags">No bags match that search.</string>
     <string name="label_archived">Archived</string>
-    <string name="format_bag_archive_count">Archive (%1$d)</string>
     <string name="msg_no_active_bags_yet">No bags ready to brew.</string>
-    <string name="msg_no_active_bags">No active bags. Add one in the Your Beans section.</string>
     <string name="action_brew_without_bag">Brew without selecting a bag</string>
     <string name="format_weight_left"> · %1$.0fg left</string>
 
@@ -255,8 +253,6 @@
     <string name="screen_more_title">More</string>
     <string name="label_your_favorites">Your Favorites</string>
     <string name="msg_favorites_subtitle">Replay your favorite brews</string>
-    <string name="label_your_beans">Your Beans</string>
-    <string name="msg_beans_subtitle">Freshness, stock, and what to brew next</string>
     <string name="label_brew_this_next">Brew this next</string>
     <string name="msg_settings_subtitle">Methods, grinder and preferences</string>
 
@@ -532,8 +528,6 @@
     <string name="action_add_coffee">Add coffee</string>
     <string name="action_read_bag_photos">Read bag photos</string>
     <string name="action_add_bag_manual">Add manually</string>
-    <string name="msg_no_beans_yet">No beans yet</string>
-    <string name="msg_scan_first_coffee_hint">Scan the front and back to fill in the details automatically. Photos stay on your device.</string>
     <string name="action_brew_now">Brew now</string>
     <string name="msg_could_not_read_label">Could not read label</string>
     <string name="action_retake_photo">Retake photo</string>

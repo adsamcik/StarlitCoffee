@@ -2,7 +2,6 @@
 <resources>
     <string name="label_review_not_set">Nevyplněno</string>
     <string name="label_review_check">Zkontrolovat</string>
-    <string name="action_review_edit">Upravit</string>
     <string name="action_review_keep_mine">Ponechat vlastní údaj</string>
     <string name="action_review_leave_blank">Ponechat prázdné</string>
     <string name="msg_review_source_unavailable">Zdrojová fotografie není dostupná. Upravte údaj nebo přidejte další fotografii.</string>

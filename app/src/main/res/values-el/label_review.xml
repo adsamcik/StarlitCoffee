@@ -2,7 +2,6 @@
 <resources>
     <string name="label_review_not_set">Δεν έχει οριστεί</string>
     <string name="label_review_check">Έλεγχος</string>
-    <string name="action_review_edit">Επεξεργασία</string>
     <string name="action_review_keep_mine">Διατήρηση της τιμής μου</string>
     <string name="action_review_leave_blank">Να μείνει κενό</string>
     <string name="msg_review_source_unavailable">Η αρχική φωτογραφία δεν είναι διαθέσιμη. Επεξεργαστείτε το στοιχείο ή προσθέστε άλλη φωτογραφία.</string>

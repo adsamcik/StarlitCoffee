@@ -2,7 +2,6 @@
 <resources>
     <string name="label_review_not_set">Não definido</string>
     <string name="label_review_check">Verificar</string>
-    <string name="action_review_edit">Editar</string>
     <string name="action_review_keep_mine">Manter o meu valor</string>
     <string name="action_review_leave_blank">Deixar em branco</string>
     <string name="msg_review_source_unavailable">A foto de origem não está disponível. Edite o dado ou adicione outra foto.</string>

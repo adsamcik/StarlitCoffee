@@ -50,7 +50,6 @@
     <string name="cd_clear_bag">Wyczyść opakowanie</string>
     <string name="format_brewing_with">Parzenie z %1$s</string>
     <string name="label_select_coffee_bag_title">Wybierz opakowanie kawy</string>
-    <string name="msg_no_active_bags">Brak aktywnych opakowań. Dodaj je w sekcji Twoje ziarna.</string>
     <string name="action_brew_without_bag">Zaparz bez wyboru opakowania</string>
     <string name="format_weight_left"> · zostało %1$.0fg</string>
 
@@ -198,8 +197,6 @@
     <string name="screen_more_title">Więcej</string>
     <string name="label_your_favorites">Twoje ulubione</string>
     <string name="msg_favorites_subtitle">Powtórz ulubione parzenia</string>
-    <string name="label_your_beans">Twoje ziarna</string>
-    <string name="msg_beans_subtitle">Świeżość, zapasy i co zaparzyć następnie</string>
     <string name="label_brew_this_next">Zaparz następnym razem</string>
     <string name="msg_settings_subtitle">Metody, młynek i preferencje</string>
 
@@ -407,7 +404,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">Dodaj ręcznie</string>
-    <string name="msg_no_beans_yet">Nie masz jeszcze ziaren</string>
     <string name="action_brew_now">Zaparz teraz</string>
     <string name="msg_could_not_read_label">Nie udało się odczytać etykiety</string>
     <string name="action_retake_photo">Zrób zdjęcie ponownie</string>

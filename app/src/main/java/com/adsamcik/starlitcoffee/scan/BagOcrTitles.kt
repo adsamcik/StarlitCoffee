@@ -84,35 +84,30 @@ internal object BagOcrTitles {
 
     /** A country and display title can lead a compact panel of explicitly captioned facts. */
     fun readCountryLedTitle(lines: List<OcrTextBlock>, readings: List<Reading>): CountryLedTitle? {
-        if (readings.any { it.field == "name" }) return null
-        val roaster = readings.filter { it.field == "roaster" }.distinctBy { printedTitleKey(it.value) }.singleOrNull() ?: return null
-        val anchor = roaster.source.takeIf { it.hasLocation() && captionField(captionHeading(it.text.lineSequence().first())) == "roaster" }
+        val roaster = readings.filter { it.field == "roaster" }
+            .distinctBy { printedTitleKey(it.value) }.singleOrNull()
+        val anchor = roaster?.source?.takeUnless { readings.any { it.field == "name" } }
+            ?.takeIf { it.hasLocation() && captionField(captionHeading(it.text.lineSequence().first())) == "roaster" }
             ?: return null
         val located = lines.filter { it.hasLocation() }
         val title = anchor.nearbyCenteredLineAbove(located) ?: return null
-        val country = title.nearbyCenteredLineAbove(located) ?: return null
-        if (CoffeeMetadataNormalizer.exactCanonicalKey("origin", country.text, Locale.ENGLISH) == null) return null
+        val country = title.nearbyCenteredLineAbove(located)?.takeIf {
+            CoffeeMetadataNormalizer.exactCanonicalKey("origin", it.text, Locale.ENGLISH) != null
+        } ?: return null
         val value = title.text.trim()
-        if (!isPossibleTitle(value) || isPackageSubtitle(value) || CoffeeMetadataNormalizer.containsDecafMarker(value) ||
-            readings.any { it.field in setOf("farm", "roaster", "region", "variety") && printedTitleKey(it.value) == printedTitleKey(value) }
-        ) return null
+        if (!isCountryLedName(value, readings)) return null
         val details = readings.filter { read ->
             val source = read.source
             read.field in countryLedDetails && source.hasLocation() &&
                 source.centerY - anchor.centerY in 1f..(title.heightPx * TITLE_MAX_GAP_IN_LINE_HEIGHTS).toFloat() &&
                 source.overlapsColumn(title, 0) && captionField(captionHeading(source.text.lineSequence().first())) == read.field
         }.distinctBy { it.field }
-        if (details.size < 2) return null
-        val tallestDetail = maxOf(anchor.heightPx, details.maxOf { it.source.heightPx })
+        val tallestDetail = maxOf(anchor.heightPx, details.maxOfOrNull { it.source.heightPx } ?: 0)
         // The country and explicit detail panel already establish the display line's role.
-        if (title.heightPx < tallestDetail * COUNTRY_LED_TITLE_PROMINENCE) return null
-        return CountryLedTitle(Reading("origin", country.text.trim(), country), Reading("name", value, title))
+        return if (details.size >= 2 && title.heightPx >= tallestDetail * COUNTRY_LED_TITLE_PROMINENCE) {
+            CountryLedTitle(Reading("origin", country.text.trim(), country), Reading("name", value, title))
+        } else null
     }
-
-    private fun OcrTextBlock.nearbyCenteredLineAbove(lines: List<OcrTextBlock>): OcrTextBlock? =
-        lines.filter { it.centerY < centerY && it.overlapsColumn(this, 0) }.maxByOrNull { it.centerY }?.takeIf {
-            centeredWith(it) && centerY - it.centerY <= maxOf(heightPx, it.heightPx) * 2f
-        }
 
     /** A transformed pass can establish the title role. Its original crop must quote the original reading. */
     fun readCorroboratedTitle(
@@ -416,8 +411,6 @@ internal object BagOcrTitles {
         return (resolved + printed.map { it.second }).minByOrNull { it.topPx }
     }
 
-    private fun roasteryMarkerKey(text: String): String = CoffeeMetadataNormalizer.normalizeSearch(text).replace(" ", "")
-
     private fun readRoasteryTitleAnchor(line: OcrTextBlock, lines: List<OcrTextBlock>): Reading? {
         val value = CoffeeMetadataNormalizer.normalizeSearch(line.text)
         return when {
@@ -441,6 +434,22 @@ internal object BagOcrTitles {
 
     private fun isBrandName(value: String): Boolean = isPossibleTitle(value) && !BagLabelGrounding.isProductDescription(value)
 }
+
+private fun OcrTextBlock.nearbyCenteredLineAbove(lines: List<OcrTextBlock>): OcrTextBlock? =
+    lines.filter { it.centerY < centerY && it.overlapsColumn(this, 0) }.maxByOrNull { it.centerY }?.takeIf {
+        centeredWith(it) && centerY - it.centerY <= maxOf(heightPx, it.heightPx) * 2f
+    }
+
+private fun isCountryLedName(value: String, readings: List<Reading>): Boolean {
+    val plausibleTitle = isPossibleTitle(value) && !BagOcrTitles.isPackageSubtitle(value) &&
+        !CoffeeMetadataNormalizer.containsDecafMarker(value)
+    val key = printedTitleKey(value)
+    return plausibleTitle && readings.none {
+        it.field in setOf("farm", "roaster", "region", "variety") && printedTitleKey(it.value) == key
+    }
+}
+
+private fun roasteryMarkerKey(text: String): String = CoffeeMetadataNormalizer.normalizeSearch(text).replace(" ", "")
 
 private val titleWhitespace = Regex("""\s+""")
 private val latinDiacritics = Regex("""(\p{sc=Latin})\p{Mn}+""")

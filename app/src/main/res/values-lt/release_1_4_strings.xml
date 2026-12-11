@@ -4,7 +4,6 @@
     <string name="label_search_coffee_bags">Ieškoti kavos maišelių</string>
     <string name="msg_no_matching_coffee_bags">Šiai paieškai neatitiko nė vienas kavos maišelis.</string>
     <string name="label_archived">Suarchyvuota</string>
-    <string name="format_bag_archive_count">Kavos maišelių archyvas (%1$d)</string>
     <string name="msg_no_active_bags_yet">Jokie kavos maišeliai nėra paruošti ruošti.</string>
     <string name="label_bloom_sprite_fuchsia_ballerina">Fuksijos balerina</string>
     <string name="desc_bloom_sprite_fuchsia_ballerina">Cerise taurėlapiai braukia aplink violetinį kabantį sijoną.</string>
@@ -57,5 +56,4 @@
     <string name="format_notif_brew_target_reached_body">Jūsų recepto %1$s tikslas pasiektas. Palieskite, kad patikrintumėte virimą.</string>
     <string name="action_add_coffee">Įpilkite kavos</string>
     <string name="action_read_bag_photos">Skaitykite krepšio nuotraukas</string>
-    <string name="msg_scan_first_coffee_hint">Nuskaitykite priekinę ir galinę dalį, kad automatiškai užpildytumėte išsamią informaciją. Nuotraukos lieka jūsų įrenginyje.</string>
 </resources>

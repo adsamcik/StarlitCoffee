@@ -50,7 +50,6 @@
     <string name="cd_clear_bag">Eemalda pakk</string>
     <string name="format_brewing_with">Valmistamisel: %1$s</string>
     <string name="label_select_coffee_bag_title">Vali kohvipakk</string>
-    <string name="msg_no_active_bags">Aktiivseid pakke pole. Lisa üks jaotises „Sinu oad“.</string>
     <string name="action_brew_without_bag">Valmista ilma pakki valimata</string>
     <string name="format_weight_left"> · %1$.0fg alles</string>
 
@@ -198,8 +197,6 @@
     <string name="screen_more_title">Rohkem</string>
     <string name="label_your_favorites">Sinu lemmikud</string>
     <string name="msg_favorites_subtitle">Korda oma lemmikvalmistusi</string>
-    <string name="label_your_beans">Sinu oad</string>
-    <string name="msg_beans_subtitle">Värskus, varud ja mida järgmisena valmistada</string>
     <string name="label_brew_this_next">Valmista järgmisena</string>
     <string name="msg_settings_subtitle">Viisid, veski ja eelistused</string>
 
@@ -408,7 +405,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">Lisa käsitsi</string>
-    <string name="msg_no_beans_yet">Ube veel pole</string>
     <string name="action_brew_now">Valmista kohe</string>
     <string name="msg_could_not_read_label">Etiketti ei õnnestunud lugeda</string>
     <string name="action_retake_photo">Tee foto uuesti</string>

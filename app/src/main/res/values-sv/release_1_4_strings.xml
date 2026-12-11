@@ -4,7 +4,6 @@
     <string name="label_search_coffee_bags">Sök kaffepåsar</string>
     <string name="msg_no_matching_coffee_bags">Inga kaffepåsar matchar den sökningen.</string>
     <string name="label_archived">Arkiverad</string>
-    <string name="format_bag_archive_count">Kaffepåsarkiv (%1$d)</string>
     <string name="msg_no_active_bags_yet">Inga kaffepåsar är redo att brygga.</string>
     <string name="label_bloom_sprite_fuchsia_ballerina">Fuchsia ballerina</string>
     <string name="desc_bloom_sprite_fuchsia_ballerina">Cerise foderblad sveper upp runt en violett hängande kjol.</string>
@@ -57,5 +56,4 @@
     <string name="format_notif_brew_target_reached_body">Ditt recepts %1$s-mål har uppnåtts. Tryck för att kontrollera bryggningen.</string>
     <string name="action_add_coffee">Tillsätt kaffe</string>
     <string name="action_read_bag_photos">Läs påsbilder</string>
-    <string name="msg_scan_first_coffee_hint">Skanna fram- och baksidan för att fylla i detaljerna automatiskt. Foton stannar på din enhet.</string>
 </resources>

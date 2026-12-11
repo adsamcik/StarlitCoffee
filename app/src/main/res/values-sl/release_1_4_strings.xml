@@ -4,7 +4,6 @@
     <string name="label_search_coffee_bags">Preiščite kavne vrečke</string>
     <string name="msg_no_matching_coffee_bags">Nobena kavna vrečka ne ustreza temu iskanju.</string>
     <string name="label_archived">Arhivirano</string>
-    <string name="format_bag_archive_count">Arhiv kavnih vrečk (%1$d)</string>
     <string name="msg_no_active_bags_yet">Nobena kavna vrečka ni pripravljena za kuhanje.</string>
     <string name="label_bloom_sprite_fuchsia_ballerina">Fuchsia balerina</string>
     <string name="desc_bloom_sprite_fuchsia_ballerina">Cerise čašni listi se dvigajo okoli vijoličnega visečega krila.</string>
@@ -57,5 +56,4 @@
     <string name="format_notif_brew_target_reached_body">Cilj %1$s vašega recepta je bil dosežen. Tapnite, da preverite zvarek.</string>
     <string name="action_add_coffee">Dodajte kavo</string>
     <string name="action_read_bag_photos">Preberite fotografije torb</string>
-    <string name="msg_scan_first_coffee_hint">Skenirajte sprednjo in zadnjo stran, da samodejno izpolnite podrobnosti. Fotografije ostanejo v vaši napravi.</string>
 </resources>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="format_inventory_open_bags">Atidarytos pakuotės: %1$d</string>
 
     <string name="label_inventory_unknown">Nežinoma</string>
     <string name="label_inventory_resting">Ilsisi</string>

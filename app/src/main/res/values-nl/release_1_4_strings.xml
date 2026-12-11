@@ -4,7 +4,6 @@
     <string name="label_search_coffee_bags">Zoek koffiezakjes</string>
     <string name="msg_no_matching_coffee_bags">Er zijn geen koffietassen die overeenkomen met die zoekopdracht.</string>
     <string name="label_archived">Gearchiveerd</string>
-    <string name="format_bag_archive_count">Archief koffiezakken (%1$d)</string>
     <string name="msg_no_active_bags_yet">Er zijn geen koffiezakken klaar om te zetten.</string>
     <string name="label_bloom_sprite_fuchsia_ballerina">Fuchsiakleurige ballerina</string>
     <string name="desc_bloom_sprite_fuchsia_ballerina">Cerise kelkblaadjes lopen omhoog rond een violette hangende rok.</string>
@@ -57,5 +56,4 @@
     <string name="format_notif_brew_target_reached_body">Het doel van %1$s voor uw recept is bereikt. Tik om het brouwsel te controleren.</string>
     <string name="action_add_coffee">Voeg koffie toe</string>
     <string name="action_read_bag_photos">Lees tasfoto\'s</string>
-    <string name="msg_scan_first_coffee_hint">Scan de voor- en achterkant om de gegevens automatisch in te vullen. Foto\'s blijven op uw apparaat staan.</string>
 </resources>

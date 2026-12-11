@@ -50,7 +50,6 @@
     <string name="cd_clear_bag">Deseleziona confezione</string>
     <string name="format_brewing_with">Preparazione con %1$s</string>
     <string name="label_select_coffee_bag_title">Seleziona confezione di caffè</string>
-    <string name="msg_no_active_bags">Nessuna confezione attiva. Aggiungine una nella sezione I tuoi chicchi.</string>
     <string name="action_brew_without_bag">Prepara senza selezionare una confezione</string>
     <string name="format_weight_left"> · %1$.0fg rimasti</string>
 
@@ -198,8 +197,6 @@
     <string name="screen_more_title">Altro</string>
     <string name="label_your_favorites">I tuoi preferiti</string>
     <string name="msg_favorites_subtitle">Ripeti le tue preparazioni preferite</string>
-    <string name="label_your_beans">I tuoi chicchi</string>
-    <string name="msg_beans_subtitle">Freschezza, scorte e cosa preparare ora</string>
     <string name="label_brew_this_next">Da preparare dopo</string>
     <string name="msg_settings_subtitle">Metodi, macinacaffè e preferenze</string>
 
@@ -408,7 +405,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">Aggiungi manualmente</string>
-    <string name="msg_no_beans_yet">Ancora nessun chicco</string>
     <string name="action_brew_now">Prepara ora</string>
     <string name="msg_could_not_read_label">Impossibile leggere etichetta</string>
     <string name="action_retake_photo">Scatta di nuovo</string>

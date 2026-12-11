@@ -2,7 +2,6 @@
 <resources>
     <string name="label_review_not_set">Nespecificat</string>
     <string name="label_review_check">Verifică</string>
-    <string name="action_review_edit">Editează</string>
     <string name="action_review_keep_mine">Păstrează valoarea mea</string>
     <string name="action_review_leave_blank">Lasă necompletat</string>
     <string name="msg_review_source_unavailable">Fotografia sursă nu este disponibilă. Editează detaliul sau adaugă altă fotografie.</string>

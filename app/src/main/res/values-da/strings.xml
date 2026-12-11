@@ -50,7 +50,6 @@
     <string name="cd_clear_bag">Ryd kaffepose</string>
     <string name="format_brewing_with">Brygger med %1$s</string>
     <string name="label_select_coffee_bag_title">Vælg kaffepose</string>
-    <string name="msg_no_active_bags">Ingen aktive poser. Tilføj en i afsnittet Dine bønner.</string>
     <string name="action_brew_without_bag">Bryg uden at vælge pose</string>
     <string name="format_weight_left"> · %1$.0fg tilbage</string>
 
@@ -198,8 +197,6 @@
     <string name="screen_more_title">Mere</string>
     <string name="label_your_favorites">Dine favoritter</string>
     <string name="msg_favorites_subtitle">Gentag dine favoritbryg</string>
-    <string name="label_your_beans">Dine bønner</string>
-    <string name="msg_beans_subtitle">Friskhed, beholdning og hvad du kan brygge næste gang</string>
     <string name="label_brew_this_next">Bryg denne næste gang</string>
     <string name="msg_settings_subtitle">Metoder, kværn og præferencer</string>
 
@@ -407,7 +404,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">Tilføj manuelt</string>
-    <string name="msg_no_beans_yet">Ingen bønner endnu</string>
     <string name="action_brew_now">Bryg nu</string>
     <string name="msg_could_not_read_label">Kunne ikke læse labelen</string>
     <string name="action_retake_photo">Tag foto igen</string>

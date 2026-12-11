@@ -18,12 +18,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-data class BagFormCoffee(
-    val name: String,
-    val roaster: String?,
-    val decafStatus: Boolean?,
-)
-
 @Composable
 internal fun AddBagToCoffeeSheet(
     coffee: BagFormCoffee,

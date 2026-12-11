@@ -2,7 +2,6 @@
 <resources>
     <string name="label_review_not_set">Non renseigné</string>
     <string name="label_review_check">Vérifier</string>
-    <string name="action_review_edit">Modifier</string>
     <string name="action_review_keep_mine">Garder ma valeur</string>
     <string name="action_review_leave_blank">Laisser vide</string>
     <string name="msg_review_source_unavailable">La photo source est indisponible. Modifiez le détail ou ajoutez une autre photo.</string>

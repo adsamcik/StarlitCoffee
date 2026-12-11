@@ -50,7 +50,6 @@
     <string name="cd_clear_bag">Notīrīt iepakojumu</string>
     <string name="format_brewing_with">Gatavošana ar %1$s</string>
     <string name="label_select_coffee_bag_title">Izvēlēties kafijas iepakojumu</string>
-    <string name="msg_no_active_bags">Nav aktīvu iepakojumu. Pievienojiet kādu sadaļā Jūsu pupiņas.</string>
     <string name="action_brew_without_bag">Gatavot bez izvēlēta iepakojuma</string>
     <string name="format_weight_left"> · Atlicis %1$.0fg</string>
 
@@ -198,8 +197,6 @@
     <string name="screen_more_title">Vairāk</string>
     <string name="label_your_favorites">Jūsu izlase</string>
     <string name="msg_favorites_subtitle">Atkārtojiet savas iecienītās gatavošanas</string>
-    <string name="label_your_beans">Jūsu pupiņas</string>
-    <string name="msg_beans_subtitle">Svaigums, krājums un ko gatavot tālāk</string>
     <string name="label_brew_this_next">Šo kafiju gatavojiet nākamo</string>
     <string name="msg_settings_subtitle">Metodes, dzirnaviņas un preferences</string>
 
@@ -408,7 +405,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">Pievienot manuāli</string>
-    <string name="msg_no_beans_yet">Pupiņu vēl nav</string>
     <string name="action_brew_now">Gatavot tagad</string>
     <string name="msg_could_not_read_label">Neizdevās nolasīt etiķeti</string>
     <string name="action_retake_photo">Uzņemt fotoattēlu vēlreiz</string>

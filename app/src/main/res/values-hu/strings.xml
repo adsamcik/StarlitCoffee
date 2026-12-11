@@ -50,7 +50,6 @@
     <string name="cd_clear_bag">Zacskó törlése</string>
     <string name="format_brewing_with">Főzés ezzel: %1$s</string>
     <string name="label_select_coffee_bag_title">Kávézacskó kiválasztása</string>
-    <string name="msg_no_active_bags">Nincs aktív zacskó. Adjon hozzá egyet a Kávékészlet szakaszban.</string>
     <string name="action_brew_without_bag">Főzés zacskó kiválasztása nélkül</string>
     <string name="format_weight_left"> · %1$.0fg maradt</string>
 
@@ -198,8 +197,6 @@
     <string name="screen_more_title">Továbbiak</string>
     <string name="label_your_favorites">Kedvencek</string>
     <string name="msg_favorites_subtitle">Játssza le újra a kedvenc főzéseit</string>
-    <string name="label_your_beans">Kávékészlet</string>
-    <string name="msg_beans_subtitle">Frissesség, készlet és a következő főzés</string>
     <string name="label_brew_this_next">Ezt főzd legközelebb</string>
     <string name="msg_settings_subtitle">Módszerek, daráló és beállítások</string>
 
@@ -408,7 +405,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">Kézi hozzáadás</string>
-    <string name="msg_no_beans_yet">Még nincs kávé</string>
     <string name="action_brew_now">Főzés most</string>
     <string name="msg_could_not_read_label">A címkét nem sikerült beolvasni</string>
     <string name="action_retake_photo">Fotó újrakészítése</string>

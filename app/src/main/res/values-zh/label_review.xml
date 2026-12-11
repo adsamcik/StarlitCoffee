@@ -2,7 +2,6 @@
 <resources>
     <string name="label_review_not_set">未填写</string>
     <string name="label_review_check">核对</string>
-    <string name="action_review_edit">编辑</string>
     <string name="action_review_keep_mine">保留我的值</string>
     <string name="action_review_leave_blank">留空</string>
     <string name="msg_review_source_unavailable">原始照片不可用。请编辑此项或添加另一张照片。</string>

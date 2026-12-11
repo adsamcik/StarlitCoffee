@@ -4,7 +4,6 @@
     <string name="label_search_coffee_bags">Αναζήτηση σακουλών καφέ</string>
     <string name="msg_no_matching_coffee_bags">Δεν υπάρχουν σακουλάκια καφέ που να ταιριάζουν με αυτήν την αναζήτηση.</string>
     <string name="label_archived">Αρχειοθετήθηκε</string>
-    <string name="format_bag_archive_count">Αρχείο φακέλου καφέ (%1$d)</string>
     <string name="msg_no_active_bags_yet">Καμία σακούλα καφέ δεν είναι έτοιμη για παρασκευή.</string>
     <string name="label_bloom_sprite_fuchsia_ballerina">Φούξια μπαλαρίνα</string>
     <string name="desc_bloom_sprite_fuchsia_ballerina">Τα σέπαλα Cerise σαρώνουν γύρω από μια βιολετί κρεμαστή φούστα.</string>
@@ -57,5 +56,4 @@
     <string name="format_notif_brew_target_reached_body">Ο στόχος %1$s της συνταγής σας έχει επιτευχθεί. Πατήστε για να ελέγξετε την παρασκευή.</string>
     <string name="action_add_coffee">Προσθέστε καφέ</string>
     <string name="action_read_bag_photos">Διαβάστε φωτογραφίες της τσάντας</string>
-    <string name="msg_scan_first_coffee_hint">Σαρώστε το μπροστινό και το πίσω μέρος για να συμπληρώσετε αυτόματα τις λεπτομέρειες. Οι φωτογραφίες παραμένουν στη συσκευή σας.</string>
 </resources>

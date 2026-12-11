@@ -50,7 +50,6 @@
     <string name="cd_clear_bag">Poništi odabir vrećice</string>
     <string name="format_brewing_with">Priprema s %1$s</string>
     <string name="label_select_coffee_bag_title">Odabir vrećice kave</string>
-    <string name="msg_no_active_bags">Nema aktivnih vrećica. Dodajte je u odjeljku Vaša zrna.</string>
     <string name="action_brew_without_bag">Pripremite bez odabira vrećice</string>
     <string name="format_weight_left"> · preostalo %1$.0fg</string>
 
@@ -198,8 +197,6 @@
     <string name="screen_more_title">Više</string>
     <string name="label_your_favorites">Vaši favoriti</string>
     <string name="msg_favorites_subtitle">Ponovite svoje najdraže pripreme</string>
-    <string name="label_your_beans">Vaša zrna</string>
-    <string name="msg_beans_subtitle">Svježina, zaliha i što sljedeće pripremiti</string>
     <string name="label_brew_this_next">Sljedeća kava za pripremu</string>
     <string name="msg_settings_subtitle">Metode, mlinac i postavke</string>
 
@@ -408,7 +405,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">Dodajte ručno</string>
-    <string name="msg_no_beans_yet">Još nema zrna</string>
     <string name="action_brew_now">Pripremite sada</string>
     <string name="msg_could_not_read_label">Nije moguće pročitati etiketu</string>
     <string name="action_retake_photo">Ponovno snimite fotografiju</string>

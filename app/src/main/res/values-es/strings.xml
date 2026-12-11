@@ -50,7 +50,6 @@
     <string name="cd_clear_bag">Quitar bolsa</string>
     <string name="format_brewing_with">Preparando con %1$s</string>
     <string name="label_select_coffee_bag_title">Seleccionar bolsa de café</string>
-    <string name="msg_no_active_bags">No hay bolsas activas. Añade una en la sección Tus granos.</string>
     <string name="action_brew_without_bag">Preparar sin seleccionar una bolsa</string>
     <string name="format_weight_left"> · quedan %1$.0fg</string>
 
@@ -198,8 +197,6 @@
     <string name="screen_more_title">Más</string>
     <string name="label_your_favorites">Tus favoritos</string>
     <string name="msg_favorites_subtitle">Repite tus preparaciones favoritas</string>
-    <string name="label_your_beans">Tus granos</string>
-    <string name="msg_beans_subtitle">Frescura, existencias y qué preparar después</string>
     <string name="label_brew_this_next">Para preparar después</string>
     <string name="msg_settings_subtitle">Métodos, molinillo y preferencias</string>
 
@@ -408,7 +405,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">Añadir manualmente</string>
-    <string name="msg_no_beans_yet">Aún no hay granos</string>
     <string name="action_brew_now">Preparar ahora</string>
     <string name="msg_could_not_read_label">No se pudo leer la etiqueta</string>
     <string name="action_retake_photo">Repetir foto</string>

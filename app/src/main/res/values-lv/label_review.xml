@@ -2,7 +2,6 @@
 <resources>
     <string name="label_review_not_set">Nav norādīts</string>
     <string name="label_review_check">Pārbaudīt</string>
-    <string name="action_review_edit">Rediģēt</string>
     <string name="action_review_keep_mine">Paturēt manu vērtību</string>
     <string name="action_review_leave_blank">Atstāt tukšu</string>
     <string name="msg_review_source_unavailable">Sākotnējais fotoattēls nav pieejams. Rediģējiet datus vai pievienojiet citu fotoattēlu.</string>

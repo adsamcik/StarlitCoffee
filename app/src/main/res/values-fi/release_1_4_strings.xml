@@ -4,7 +4,6 @@
     <string name="label_search_coffee_bags">Etsi kahvipusseja</string>
     <string name="msg_no_matching_coffee_bags">Yksikään kahvipussi ei vastaa hakua.</string>
     <string name="label_archived">Arkistoitu</string>
-    <string name="format_bag_archive_count">Kahvipussiarkisto (%1$d)</string>
     <string name="msg_no_active_bags_yet">Mikään kahvipussi ei ole valmis hauduttavaksi.</string>
     <string name="label_bloom_sprite_fuchsia_ballerina">Fuksia balerina</string>
     <string name="desc_bloom_sprite_fuchsia_ballerina">Cerise verholehdet pyyhkäisevät violetin riippuhameen ympärille.</string>
@@ -57,5 +56,4 @@
     <string name="format_notif_brew_target_reached_body">Reseptisi %1$s tavoite on saavutettu. Tarkista keitto napauttamalla.</string>
     <string name="action_add_coffee">Lisää kahvi</string>
     <string name="action_read_bag_photos">Lue laukkukuvia</string>
-    <string name="msg_scan_first_coffee_hint">Skannaa etu- ja takapuoli täyttääksesi tiedot automaattisesti. Valokuvat pysyvät laitteessasi.</string>
 </resources>

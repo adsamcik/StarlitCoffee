@@ -4,7 +4,6 @@
     <string name="label_search_coffee_bags">Pesquisar sacos de café</string>
     <string name="msg_no_matching_coffee_bags">Nenhum saco de café corresponde a essa pesquisa.</string>
     <string name="label_archived">Arquivado</string>
-    <string name="format_bag_archive_count">Arquivo de sacos de café (%1$d)</string>
     <string name="msg_no_active_bags_yet">Nenhum saco de café está pronto para ser preparado.</string>
     <string name="label_bloom_sprite_fuchsia_ballerina">Bailarina fúcsia</string>
     <string name="desc_bloom_sprite_fuchsia_ballerina">Sépalas cereja envolvem uma saia violeta pendurada.</string>
@@ -57,5 +56,4 @@
     <string name="format_notif_brew_target_reached_body">A meta %1$s da sua receita foi atingida. Toque para verificar a bebida.</string>
     <string name="action_add_coffee">Adicionar café</string>
     <string name="action_read_bag_photos">Leia fotos da bolsa</string>
-    <string name="msg_scan_first_coffee_hint">Digitalize a frente e o verso para preencher os detalhes automaticamente. As fotos permanecem no seu dispositivo.</string>
 </resources>

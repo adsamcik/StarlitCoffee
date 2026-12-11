@@ -4,7 +4,6 @@
     <string name="label_search_coffee_bags">Suchen Sie nach Kaffeebeuteln</string>
     <string name="msg_no_matching_coffee_bags">Zu dieser Suche passen keine Kaffeebeutel.</string>
     <string name="label_archived">Archiviert</string>
-    <string name="format_bag_archive_count">Kaffeebeutel-Archiv (%1$d)</string>
     <string name="msg_no_active_bags_yet">Es sind keine Kaffeebeutel zum Brühen bereit.</string>
     <string name="label_bloom_sprite_fuchsia_ballerina">Ballerina in Fuchsia</string>
     <string name="desc_bloom_sprite_fuchsia_ballerina">Kirschrote Kelchblätter schlängeln sich um einen violetten hängenden Rock.</string>
@@ -57,5 +56,4 @@
     <string name="format_notif_brew_target_reached_body">Das %1$s-Ziel Ihres Rezepts wurde erreicht. Tippen Sie, um den Sud zu überprüfen.</string>
     <string name="action_add_coffee">Kaffee hinzufügen</string>
     <string name="action_read_bag_photos">Taschenfotos lesen</string>
-    <string name="msg_scan_first_coffee_hint">Scannen Sie die Vorder- und Rückseite, um die Details automatisch einzugeben. Fotos bleiben auf Ihrem Gerät.</string>
 </resources>

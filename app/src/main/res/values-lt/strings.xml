@@ -50,7 +50,6 @@
     <string name="cd_clear_bag">Išvalyti pakuotę</string>
     <string name="format_brewing_with">Plikoma su %1$s</string>
     <string name="label_select_coffee_bag_title">Pasirinkite kavos pakuotę</string>
-    <string name="msg_no_active_bags">Nėra aktyvių pakuočių. Pridėkite jų skiltyje „Jūsų pupelės“.</string>
     <string name="action_brew_without_bag">Plikyti nepasirinkus pakuotės</string>
     <string name="format_weight_left"> · liko %1$.0fg</string>
 
@@ -198,8 +197,6 @@
     <string name="screen_more_title">Daugiau</string>
     <string name="label_your_favorites">Jūsų mėgstami</string>
     <string name="msg_favorites_subtitle">Pakartokite mėgstamus plikymus</string>
-    <string name="label_your_beans">Jūsų pupelės</string>
-    <string name="msg_beans_subtitle">Šviežumas, atsargos ir ką plikyti toliau</string>
     <string name="label_brew_this_next">Ruoškite šią kavą kitą kartą</string>
     <string name="msg_settings_subtitle">Būdai, malūnėlis ir nuostatos</string>
 
@@ -408,7 +405,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">Pridėti rankiniu būdu</string>
-    <string name="msg_no_beans_yet">Kol kas nėra pupelių</string>
     <string name="action_brew_now">Plikyti dabar</string>
     <string name="msg_could_not_read_label">Nepavyko perskaityti etiketės</string>
     <string name="action_retake_photo">Fotografuoti iš naujo</string>

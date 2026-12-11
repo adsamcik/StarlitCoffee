@@ -50,7 +50,6 @@
     <string name="cd_clear_bag">Zakselectie wissen</string>
     <string name="format_brewing_with">Zetten met %1$s</string>
     <string name="label_select_coffee_bag_title">Koffiezak selecteren</string>
-    <string name="msg_no_active_bags">Geen actieve zakken. Voeg er een toe bij Je bonen.</string>
     <string name="action_brew_without_bag">Zetten zonder zak te selecteren</string>
     <string name="format_weight_left"> · %1$.0fg over</string>
 
@@ -198,8 +197,6 @@
     <string name="screen_more_title">Meer</string>
     <string name="label_your_favorites">Je favorieten</string>
     <string name="msg_favorites_subtitle">Zet je favoriete bereidingen opnieuw</string>
-    <string name="label_your_beans">Je bonen</string>
-    <string name="msg_beans_subtitle">Versheid, voorraad en wat je hierna zet</string>
     <string name="label_brew_this_next">Hierna zetten</string>
     <string name="msg_settings_subtitle">Methoden, molen en voorkeuren</string>
 
@@ -407,7 +404,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">Handmatig toevoegen</string>
-    <string name="msg_no_beans_yet">Nog geen bonen</string>
     <string name="action_brew_now">Nu zetten</string>
     <string name="msg_could_not_read_label">Kon label niet lezen</string>
     <string name="action_retake_photo">Foto opnieuw maken</string>

@@ -208,8 +208,6 @@
     <string name="screen_more_title">Více</string>
     <string name="label_your_favorites">Vaše oblíbené</string>
     <string name="msg_favorites_subtitle">Zopakujte si oblíbené přípravy</string>
-    <string name="label_your_beans">Vaše zrnka</string>
-    <string name="msg_beans_subtitle">Čerstvost, zásoby a co připravit příště</string>
     <string name="label_brew_this_next">Doporučeno k přípravě</string>
     <string name="msg_settings_subtitle">Metody, mlýnek a předvolby</string>
 
@@ -334,7 +332,6 @@
 <!-- Bag selection -->
     <string name="label_select_coffee_bag">Vyberte balení kávy</string>
     <string name="label_select_coffee_bag_title">Vyberte balení kávy</string>
-    <string name="msg_no_active_bags">Žádná aktivní balení. Přidejte jedno v sekci Vaše zrnka.</string>
     <string name="action_brew_without_bag">Spustit bez výběru balení</string>
     <string name="format_weight_left"> · zbývá %1$.0f g</string>
 
@@ -435,7 +432,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">Přidat ručně</string>
-    <string name="msg_no_beans_yet">Zatím žádná zrna</string>
     <string name="action_brew_now">Připravit nyní</string>
     <string name="msg_could_not_read_label">Štítek se nepodařilo přečíst</string>
     <string name="action_retake_photo">Vyfotit znovu</string>

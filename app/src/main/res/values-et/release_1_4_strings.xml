@@ -4,7 +4,6 @@
     <string name="label_search_coffee_bags">Otsige kohvikotte</string>
     <string name="msg_no_matching_coffee_bags">Sellele otsingule ei vasta ükski kohvikott.</string>
     <string name="label_archived">Arhiveeritud</string>
-    <string name="format_bag_archive_count">Kohvikoti arhiiv (%1$d)</string>
     <string name="msg_no_active_bags_yet">Ükski kohvikott pole keetmiseks valmis.</string>
     <string name="label_bloom_sprite_fuchsia_ballerina">Fuksia baleriin</string>
     <string name="desc_bloom_sprite_fuchsia_ballerina">Cerise tupplehed pühivad ümber violetse rippuva seeliku.</string>
@@ -57,5 +56,4 @@
     <string name="format_notif_brew_target_reached_body">Teie retsepti %1$s eesmärk on saavutatud. Joogi kontrollimiseks puudutage.</string>
     <string name="action_add_coffee">Lisa kohv</string>
     <string name="action_read_bag_photos">Lugege koti fotosid</string>
-    <string name="msg_scan_first_coffee_hint">Skannige esi- ja tagakülg, et andmed automaatselt täita. Fotod jäävad teie seadmesse.</string>
 </resources>

@@ -50,7 +50,6 @@
     <string name="cd_clear_bag">Eliminați pachetul</string>
     <string name="format_brewing_with">Preparare cu %1$s</string>
     <string name="label_select_coffee_bag_title">Selectați pachetul de cafea</string>
-    <string name="msg_no_active_bags">Nu există pachete active. Adăugați unul în secțiunea Boabele dumneavoastră.</string>
     <string name="action_brew_without_bag">Preparați fără să selectați un pachet</string>
     <string name="format_weight_left"> · %1$.0fg rămase</string>
 
@@ -198,8 +197,6 @@
     <string name="screen_more_title">Mai multe</string>
     <string name="label_your_favorites">Favoritele dumneavoastră</string>
     <string name="msg_favorites_subtitle">Reluați preparările favorite</string>
-    <string name="label_your_beans">Boabele dumneavoastră</string>
-    <string name="msg_beans_subtitle">Prospețime, stoc și ce să preparați în continuare</string>
     <string name="label_brew_this_next">De preparat în continuare</string>
     <string name="msg_settings_subtitle">Metode, râșniță și preferințe</string>
 
@@ -408,7 +405,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">Adăugați manual</string>
-    <string name="msg_no_beans_yet">Încă nu aveți boabe</string>
     <string name="action_brew_now">Preparați acum</string>
     <string name="msg_could_not_read_label">Eticheta nu a putut fi citită</string>
     <string name="action_retake_photo">Refaceți fotografia</string>

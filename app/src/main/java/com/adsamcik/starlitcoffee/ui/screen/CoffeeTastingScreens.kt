@@ -217,7 +217,8 @@ private fun CoffeeEditorForm(
 
     var focusedNewName by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(isCurrent) {
-        if (isCurrent && !isBagFeedback && state.isNew && name.isEmpty() && !focusedNewName) {
+        if (!isCurrent || isBagFeedback) return@LaunchedEffect
+        if (state.isNew && name.isEmpty() && !focusedNewName) {
             focusedNewName = true
             nameFocus.requestFocus()
         }

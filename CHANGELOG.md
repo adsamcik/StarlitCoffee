@@ -7,11 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] — 2026-12-11
+
 ### Added
 
-- **Tastings** — log a coffee you tried from **More → Tastings** or a saved
-  bag. Add an optional rating and tasting notes without starting a brew or
-  recording any bean use.
+- **Coffee collection** — find your saved coffees, bags, and tastings in one
+  place. Add another bag directly to a saved coffee, and log a tasting with an
+  optional rating and notes without starting a brew or using beans.
+- **Share and import a coffee** — share a readable summary or a Starlit Coffee
+  file. Import the file into an editable review and save it as a tasting.
+- **Guided tea steeping** — choose Tea in the Brew method picker, adjust the
+  steep time, and follow the water temperature and finishing cue. Tap **Done**
+  after steeping to save the tea type, target temperature, and steep timer
+  duration in **Log → All**.
 
 ### Changed
 
@@ -21,20 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Coffee suggestions search the full saved history. Weight shortcuts reuse
   previous pack sizes, and the decaffeination method accepts saved, standard,
   or custom entries.
-
-## [1.6.1] — 2026-11-28
-
-### Added
-
-- **Guided tea steeping** — choose Tea in the Brew method picker, adjust the
-  steep time, and follow the water temperature and finishing cue. Tap **Done**
-  after steeping to save the tea type, target temperature, and steep timer
-  duration in **Log → All**.
-
-### Changed
-
-- Optional coffee-label recognition now uses Mindlayer `1.0.0-alpha.10`, including
-  its responsive OCR timeout handling.
+- Optional Mindlayer label recognition requires a device with at least 8 GB
+  of system RAM. Built-in text recognition and manual entry remain available
+  on devices below that threshold.
 
 - **Unified coffee scan** — one camera reads labels, barcodes and QR codes, with
   photo import available from the same scan screen and manual entry close at hand.
@@ -63,6 +60,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Label scans use more of the printed layout to distinguish coffee names,
+  roasters, and producers, and can read marked roast scales and Czech label
+  notes. Matching coffees from your collection can help interpret visible
+  evidence during review.
 - Coffee-label scans can suggest a prominently printed coffee name for review
   even when the label omits a separate name caption.
 - Coffee scanning in the optimized release opens the camera and reads text from
@@ -83,8 +84,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Interrupted scans retain usable partial results. Removing photos clears
   unsupported automatic readings while preserving edits, empty captures stop
   processing, and restored rescans wait for the saved coffee list to load.
-- The best-case label-quality gate now scores the production extraction result;
-  experimental model-pass comparisons are explicitly report-only.
+
+### Upgrade notes
+
+- Existing coffee records, bags, and brew history are kept. Open
+  **More → Coffees** to find the collection and tasting history after updating.
 
 ### Security
 
@@ -703,8 +707,8 @@ shipped in version `1.0.0` (`versionCode = 1`).
 - Background timer & rating-reminder services in favour of
   in-process state and `WorkManager` where appropriate.
 
-[Unreleased]: https://github.com/adsamcik/StarlitCoffee/compare/v1.6.1...HEAD
-[1.6.1]: https://github.com/adsamcik/StarlitCoffee/compare/v1.6.0...v1.6.1
+[Unreleased]: https://github.com/adsamcik/StarlitCoffee/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/adsamcik/StarlitCoffee/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/adsamcik/StarlitCoffee/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/adsamcik/StarlitCoffee/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/adsamcik/StarlitCoffee/compare/v1.2.0...v1.4.0

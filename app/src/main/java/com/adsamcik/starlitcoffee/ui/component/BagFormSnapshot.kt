@@ -6,6 +6,12 @@ import com.adsamcik.starlitcoffee.util.WeightParser
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 
+data class BagFormCoffee(
+    val name: String,
+    val roaster: String?,
+    val decafStatus: Boolean?,
+)
+
 data class BagFormSnapshot(
     val name: String = "",
     val roaster: String = "",

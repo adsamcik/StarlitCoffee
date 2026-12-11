@@ -50,7 +50,6 @@
     <string name="cd_clear_bag">清除咖啡袋</string>
     <string name="format_brewing_with">正在使用%1$s冲煮</string>
     <string name="label_select_coffee_bag_title">选择咖啡袋</string>
-    <string name="msg_no_active_bags">没有活跃的咖啡袋。请在“你的咖啡豆”中添加。</string>
     <string name="action_brew_without_bag">不选择咖啡袋直接冲煮</string>
     <string name="format_weight_left"> · 剩余%1$.0fg</string>
 
@@ -197,8 +196,6 @@
     <string name="screen_more_title">更多</string>
     <string name="label_your_favorites">你的收藏</string>
     <string name="msg_favorites_subtitle">重现你喜欢的冲煮</string>
-    <string name="label_your_beans">你的咖啡豆</string>
-    <string name="msg_beans_subtitle">新鲜度、库存和下一杯建议</string>
     <string name="label_brew_this_next">下次推荐冲这款</string>
     <string name="msg_settings_subtitle">方式、磨豆机和偏好</string>
 
@@ -406,7 +403,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">手动添加</string>
-    <string name="msg_no_beans_yet">还没有咖啡豆</string>
     <string name="action_brew_now">现在冲煮</string>
     <string name="msg_could_not_read_label">无法读取标签</string>
     <string name="action_retake_photo">重新拍照</string>

@@ -2,7 +2,6 @@
 <resources>
     <string name="label_review_not_set">Nenurodyta</string>
     <string name="label_review_check">Patikrinti</string>
-    <string name="action_review_edit">Redaguoti</string>
     <string name="action_review_keep_mine">Palikti mano reikšmę</string>
     <string name="action_review_leave_blank">Palikti tuščią</string>
     <string name="msg_review_source_unavailable">Pradinė nuotrauka nepasiekiama. Redaguokite duomenis arba pridėkite kitą nuotrauką.</string>

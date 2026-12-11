@@ -108,11 +108,14 @@ internal object BagOcrDraftFields {
         val field = captionField(captionHeading(text))
         if (field != null) {
             val inline = if (separator >= 0) text.substring(separator + 1).trim() else ""
-            if (inline.isNotEmpty()) return Reading(field, inline, line)
-            if (separator < 0 && roasteryMarker.matches(text)) return readRoastery(line, lines)
             // Proximity to a heading does not select one of several printed roast options.
-            if (field == "roastLevel" && hasCompetingRoastOptions(lines.asSequence().map { it.text })) return null
-            val neighbor = if (field in dateFields) dateNeighbor(line, lines) else valueNeighbor(line, lines, field)
+            val neighbor = when {
+                inline.isNotEmpty() -> return Reading(field, inline, line)
+                separator < 0 && roasteryMarker.matches(text) -> return readRoastery(line, lines)
+                field == "roastLevel" && hasCompetingRoastOptions(lines.asSequence().map { it.text }) -> null
+                field in dateFields -> dateNeighbor(line, lines)
+                else -> valueNeighbor(line, lines, field)
+            }
             return neighbor?.let { Reading(field, it.text.trim(), line.join(it)) }
         }
         val typedHeading = typedCaptions.firstOrNull { text.startsWith("$it ", ignoreCase = true) }
@@ -261,9 +264,9 @@ internal fun captionBoundary(value: String): Int = value.indexOfFirst { it == ':
 internal fun isBareCaption(value: String): Boolean =
     captionBoundary(value).let { it >= 0 && value.substring(it + 1).isBlank() }
 
-private const val elevationEndpoint = """(?:\d[\p{Zs}\t]+\d{3}|\d{2,4})"""
+private const val ELEVATION_ENDPOINT = """(?:\d[\p{Zs}\t]+\d{3}|\d{2,4})"""
 private val printedAltitude = Regex(
-    """($elevationEndpoint)(?:[\s\p{Zs}]*[-–—−][\s\p{Zs}]*($elevationEndpoint))?[\s\p{Zs}]*(m(?:[\s\p{Zs}.]*a[\s\p{Zs}.]*s[\s\p{Zs}.]*[lI])?\.?)?""",
+    """($ELEVATION_ENDPOINT)(?:[\s\p{Zs}]*[-–—−][\s\p{Zs}]*($ELEVATION_ENDPOINT))?[\s\p{Zs}]*(m(?:[\s\p{Zs}.]*a[\s\p{Zs}.]*s[\s\p{Zs}.]*[lI])?\.?)?""",
     RegexOption.IGNORE_CASE,
 )
 

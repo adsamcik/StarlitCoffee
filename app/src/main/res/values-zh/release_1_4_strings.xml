@@ -4,7 +4,6 @@
     <string name="label_search_coffee_bags">搜索咖啡袋</string>
     <string name="msg_no_matching_coffee_bags">没有与该搜索匹配的咖啡袋。</string>
     <string name="label_archived">已存档</string>
-    <string name="format_bag_archive_count">咖啡袋档案 (%1$d)</string>
     <string name="msg_no_active_bags_yet">没有准备好冲泡的咖啡袋。</string>
     <string name="label_bloom_sprite_fuchsia_ballerina">紫红色芭蕾舞女演员</string>
     <string name="desc_bloom_sprite_fuchsia_ballerina">樱桃色的萼片扫过紫罗兰色的垂裙。</string>
@@ -57,5 +56,4 @@
     <string name="format_notif_brew_target_reached_body">您的食谱的 %1$s 目标已达到。点击以检查冲泡情况。</string>
     <string name="action_add_coffee">添加咖啡</string>
     <string name="action_read_bag_photos">阅读包包照片</string>
-    <string name="msg_scan_first_coffee_hint">扫描正面和背面以自动填写详细信息。照片保留在您的设备上。</string>
 </resources>

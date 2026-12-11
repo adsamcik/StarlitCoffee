@@ -2,7 +2,6 @@
 <resources>
     <string name="label_review_not_set">Ni določeno</string>
     <string name="label_review_check">Preveri</string>
-    <string name="action_review_edit">Uredi</string>
     <string name="action_review_keep_mine">Ohrani mojo vrednost</string>
     <string name="action_review_leave_blank">Pusti prazno</string>
     <string name="msg_review_source_unavailable">Izvorna fotografija ni na voljo. Uredite podatek ali dodajte drugo fotografijo.</string>

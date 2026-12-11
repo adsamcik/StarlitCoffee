@@ -4,7 +4,6 @@
     <string name="label_search_coffee_bags">Wyszukaj torebki z kawą</string>
     <string name="msg_no_matching_coffee_bags">Żadne torebki z kawą nie pasują do tego wyszukiwania.</string>
     <string name="label_archived">Zarchiwizowane</string>
-    <string name="format_bag_archive_count">Archiwum torebek z kawą (%1$d)</string>
     <string name="msg_no_active_bags_yet">Żadne torebki z kawą nie są gotowe do zaparzenia.</string>
     <string name="label_bloom_sprite_fuchsia_ballerina">Baletnica w kolorze fuksji</string>
     <string name="desc_bloom_sprite_fuchsia_ballerina">Płatki wiśni owijają się wokół fioletowej wiszącej spódnicy.</string>
@@ -57,5 +56,4 @@
     <string name="format_notif_brew_target_reached_body">Cel %1$s Twojego przepisu został osiągnięty. Stuknij, aby sprawdzić napar.</string>
     <string name="action_add_coffee">Dodaj kawę</string>
     <string name="action_read_bag_photos">Przeczytaj zdjęcia toreb</string>
-    <string name="msg_scan_first_coffee_hint">Zeskanuj przód i tył, aby automatycznie uzupełnić szczegóły. Zdjęcia pozostają na Twoim urządzeniu.</string>
 </resources>

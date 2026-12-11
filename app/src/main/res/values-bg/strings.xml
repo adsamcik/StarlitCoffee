@@ -50,7 +50,6 @@
     <string name="cd_clear_bag">Изчистете пакета</string>
     <string name="format_brewing_with">Приготвяне с %1$s</string>
     <string name="label_select_coffee_bag_title">Изберете пакет кафе</string>
-    <string name="msg_no_active_bags">Няма активни пакети. Добавете един в секцията Вашите зърна.</string>
     <string name="action_brew_without_bag">Пригответе без избран пакет</string>
     <string name="format_weight_left"> · остават %1$.0fg</string>
 
@@ -198,8 +197,6 @@
     <string name="screen_more_title">Още</string>
     <string name="label_your_favorites">Вашите любими</string>
     <string name="msg_favorites_subtitle">Повторете любимите си приготвяния</string>
-    <string name="label_your_beans">Вашите зърна</string>
-    <string name="msg_beans_subtitle">Свежест, наличност и какво да приготвите следващо</string>
     <string name="label_brew_this_next">За следващото кафе</string>
     <string name="msg_settings_subtitle">Методи, мелачка и предпочитания</string>
 
@@ -408,7 +405,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">Добавете ръчно</string>
-    <string name="msg_no_beans_yet">Все още няма зърна</string>
     <string name="action_brew_now">Пригответе сега</string>
     <string name="msg_could_not_read_label">Етикетът не можа да бъде разчетен</string>
     <string name="action_retake_photo">Заснемете отново</string>

@@ -50,7 +50,6 @@
     <string name="cd_clear_bag">Poista pussivalinta</string>
     <string name="format_brewing_with">Valmistetaan: %1$s</string>
     <string name="label_select_coffee_bag_title">Valitse kahvipussi</string>
-    <string name="msg_no_active_bags">Ei aktiivisia pusseja. Lisää sellainen Omat pavut -osiossa.</string>
     <string name="action_brew_without_bag">Valmista ilman pussia</string>
     <string name="format_weight_left"> · %1$.0fg jäljellä</string>
 
@@ -198,8 +197,6 @@
     <string name="screen_more_title">Lisää</string>
     <string name="label_your_favorites">Suosikkisi</string>
     <string name="msg_favorites_subtitle">Toista suosikkivalmistuksesi</string>
-    <string name="label_your_beans">Omat pavut</string>
-    <string name="msg_beans_subtitle">Tuoreus, varasto ja mitä valmistaa seuraavaksi</string>
     <string name="label_brew_this_next">Valmista tätä seuraavaksi</string>
     <string name="msg_settings_subtitle">Tavat, mylly ja asetukset</string>
 
@@ -408,7 +405,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">Lisää käsin</string>
-    <string name="msg_no_beans_yet">Ei vielä papuja</string>
     <string name="action_brew_now">Valmista nyt</string>
     <string name="msg_could_not_read_label">Etikettiä ei voitu lukea</string>
     <string name="action_retake_photo">Ota kuva uudelleen</string>

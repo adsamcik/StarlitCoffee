@@ -50,7 +50,6 @@
     <string name="cd_clear_bag">Packung entfernen</string>
     <string name="format_brewing_with">Zubereitung mit %1$s</string>
     <string name="label_select_coffee_bag_title">Kaffeepackung auswählen</string>
-    <string name="msg_no_active_bags">Keine aktiven Packungen. Fügen Sie eine im Bereich Ihre Bohnen hinzu.</string>
     <string name="action_brew_without_bag">Ohne ausgewählte Packung brühen</string>
     <string name="format_weight_left"> · %1$.0fg übrig</string>
 
@@ -198,8 +197,6 @@
     <string name="screen_more_title">Mehr</string>
     <string name="label_your_favorites">Ihre Favoriten</string>
     <string name="msg_favorites_subtitle">Lieblingszubereitungen erneut brühen</string>
-    <string name="label_your_beans">Ihre Bohnen</string>
-    <string name="msg_beans_subtitle">Frische, Vorrat und was Sie als Nächstes brühen</string>
     <string name="label_brew_this_next">Als Nächstes brühen</string>
     <string name="msg_settings_subtitle">Methoden, Mühle und Präferenzen</string>
 
@@ -408,7 +405,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">Manuell hinzufügen</string>
-    <string name="msg_no_beans_yet">Noch keine Bohnen</string>
     <string name="action_brew_now">Jetzt brühen</string>
     <string name="msg_could_not_read_label">Etikett konnte nicht gelesen werden</string>
     <string name="action_retake_photo">Foto erneut aufnehmen</string>

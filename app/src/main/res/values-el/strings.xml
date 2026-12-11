@@ -50,7 +50,6 @@
     <string name="cd_clear_bag">Αφαίρεση συσκευασίας</string>
     <string name="format_brewing_with">Παρασκευή με %1$s</string>
     <string name="label_select_coffee_bag_title">Επιλέξτε συσκευασία καφέ</string>
-    <string name="msg_no_active_bags">Δεν υπάρχουν ενεργές συσκευασίες. Προσθέστε μία στην ενότητα Οι κόκκοι σας.</string>
     <string name="action_brew_without_bag">Παρασκευή χωρίς επιλογή συσκευασίας</string>
     <string name="format_weight_left"> · απομένουν %1$.0fg</string>
 
@@ -198,8 +197,6 @@
     <string name="screen_more_title">Περισσότερα</string>
     <string name="label_your_favorites">Τα αγαπημένα σας</string>
     <string name="msg_favorites_subtitle">Επαναλάβετε τις αγαπημένες σας παρασκευές</string>
-    <string name="label_your_beans">Οι κόκκοι σας</string>
-    <string name="msg_beans_subtitle">Φρεσκάδα, απόθεμα και τι να παρασκευάσετε μετά</string>
     <string name="label_brew_this_next">Επόμενος καφές</string>
     <string name="msg_settings_subtitle">Μέθοδοι, μύλος και προτιμήσεις</string>
 
@@ -408,7 +405,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">Χειροκίνητη προσθήκη</string>
-    <string name="msg_no_beans_yet">Δεν υπάρχουν ακόμα κόκκοι</string>
     <string name="action_brew_now">Παρασκευή τώρα</string>
     <string name="msg_could_not_read_label">Δεν ήταν δυνατή η ανάγνωση της ετικέτας</string>
     <string name="action_retake_photo">Νέα λήψη φωτογραφίας</string>

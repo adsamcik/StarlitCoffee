@@ -2,7 +2,6 @@
 <resources>
     <string name="label_review_not_set">Ikke angivet</string>
     <string name="label_review_check">Tjek</string>
-    <string name="action_review_edit">Rediger</string>
     <string name="action_review_keep_mine">Behold min værdi</string>
     <string name="action_review_leave_blank">Lad stå tomt</string>
     <string name="msg_review_source_unavailable">Kildefotoet er ikke tilgængeligt. Rediger oplysningen, eller tilføj et andet foto.</string>

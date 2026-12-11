@@ -4,7 +4,6 @@
     <string name="label_search_coffee_bags">Rechercher des sacs de café</string>
     <string name="msg_no_matching_coffee_bags">Aucun sachet de café ne correspond à cette recherche.</string>
     <string name="label_archived">Archivé</string>
-    <string name="format_bag_archive_count">Archives des sacs de café (%1$d)</string>
     <string name="msg_no_active_bags_yet">Aucun sachet de café n\'est prêt à être infusé.</string>
     <string name="label_bloom_sprite_fuchsia_ballerina">Ballerine fuchsia</string>
     <string name="desc_bloom_sprite_fuchsia_ballerina">Les sépales cerise s\'enroulent autour d\'une jupe pendante violette.</string>
@@ -57,5 +56,4 @@
     <string name="format_notif_brew_target_reached_body">L\'objectif %1$s de votre recette a été atteint. Appuyez pour vérifier l\'infusion.</string>
     <string name="action_add_coffee">Ajouter du café</string>
     <string name="action_read_bag_photos">Lire les photos du sac</string>
-    <string name="msg_scan_first_coffee_hint">Scannez le recto et le verso pour remplir automatiquement les détails. Les photos restent sur votre appareil.</string>
 </resources>

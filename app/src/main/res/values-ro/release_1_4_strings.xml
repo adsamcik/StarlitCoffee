@@ -4,7 +4,6 @@
     <string name="label_search_coffee_bags">Caută pungi de cafea</string>
     <string name="msg_no_matching_coffee_bags">Nicio pungă de cafea nu corespunde căutării.</string>
     <string name="label_archived">Arhivat</string>
-    <string name="format_bag_archive_count">Arhiva pungi de cafea (%1$d)</string>
     <string name="msg_no_active_bags_yet">Nicio pungă de cafea nu este pregătită pentru preparare.</string>
     <string name="label_bloom_sprite_fuchsia_ballerina">Balerina fucsia</string>
     <string name="desc_bloom_sprite_fuchsia_ballerina">Sepalele cerise se învârt în jurul unei fuste violete suspendate.</string>
@@ -57,5 +56,4 @@
     <string name="format_notif_brew_target_reached_body">ținta %1$s a rețetei dvs. a fost atinsă. Atingeți pentru a verifica prepararea.</string>
     <string name="action_add_coffee">Adăugați cafea</string>
     <string name="action_read_bag_photos">Citiți fotografiile din geantă</string>
-    <string name="msg_scan_first_coffee_hint">Scanați partea din față și din spate pentru a completa automat detaliile. Fotografiile rămân pe dispozitivul dvs.</string>
 </resources>

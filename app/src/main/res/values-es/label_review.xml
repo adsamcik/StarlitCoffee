@@ -2,7 +2,6 @@
 <resources>
     <string name="label_review_not_set">Sin indicar</string>
     <string name="label_review_check">Revisar</string>
-    <string name="action_review_edit">Editar</string>
     <string name="action_review_keep_mine">Conservar mi valor</string>
     <string name="action_review_leave_blank">Dejar en blanco</string>
     <string name="msg_review_source_unavailable">La foto de origen no está disponible. Edita el dato o añade otra foto.</string>

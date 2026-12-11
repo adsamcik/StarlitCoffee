@@ -50,7 +50,6 @@
     <string name="cd_clear_bag">Vymazať výber balenia</string>
     <string name="format_brewing_with">Príprava s %1$s</string>
     <string name="label_select_coffee_bag_title">Vybrať balenie kávy</string>
-    <string name="msg_no_active_bags">Žiadne aktívne balenia. Pridajte jedno v sekcii Vaše zrná.</string>
     <string name="action_brew_without_bag">Pripraviť bez výberu balenia</string>
     <string name="format_weight_left"> · zostáva %1$.0fg</string>
 
@@ -198,8 +197,6 @@
     <string name="screen_more_title">Viac</string>
     <string name="label_your_favorites">Vaše obľúbené</string>
     <string name="msg_favorites_subtitle">Zopakujte si svoje obľúbené prípravy</string>
-    <string name="label_your_beans">Vaše zrná</string>
-    <string name="msg_beans_subtitle">Čerstvosť, zásoba a čo pripraviť nabudúce</string>
     <string name="label_brew_this_next">Odporúčané na prípravu</string>
     <string name="msg_settings_subtitle">Metódy, mlynček a predvoľby</string>
 
@@ -407,7 +404,6 @@
 
     <!-- BagInventoryScreen -->
     <string name="action_add_bag_manual">Pridať ručne</string>
-    <string name="msg_no_beans_yet">Zatiaľ žiadne zrná</string>
     <string name="action_brew_now">Pripraviť teraz</string>
     <string name="msg_could_not_read_label">Etiketu sa nepodarilo prečítať</string>
     <string name="action_retake_photo">Odfotiť znova</string>

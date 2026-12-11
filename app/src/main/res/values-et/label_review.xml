@@ -2,7 +2,6 @@
 <resources>
     <string name="label_review_not_set">Määramata</string>
     <string name="label_review_check">Kontrolli</string>
-    <string name="action_review_edit">Muuda</string>
     <string name="action_review_keep_mine">Säilita minu väärtus</string>
     <string name="action_review_leave_blank">Jäta tühjaks</string>
     <string name="msg_review_source_unavailable">Algfoto pole saadaval. Muuda andmeid või lisa teine foto.</string>

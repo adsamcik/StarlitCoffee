@@ -39,6 +39,33 @@ class CoffeeBagRepository(
             check(owner == null)
             return@runInTransaction coffeeBagDao.insert(entity)
         }
+        val identity = resolvePackIdentity(coffeeDao, entity, owner)
+        val caffeine = identity.decafStatus ?: entity.decafStatus.takeIf { owner != null }
+        if (identity.decafStatus == null && caffeine != null) {
+            coffeeDao.update(identity.copy(isDecaf = caffeine, decafStatusKnown = true))
+        }
+        val pack = entity.copy(
+            coffeeId = identity.id,
+            name = identity.name,
+            roaster = identity.roaster,
+            isDecaf = caffeine ?: identity.isDecaf,
+            decafStatusKnown = caffeine != null,
+            decafProcess = if (owner == null || caffeine == true) entity.decafProcess else null,
+            packNumber = coffeeBagDao.nextPackNumber(identity.id),
+        )
+        val id = coffeeBagDao.insert(pack)
+        check(id > 0) { "Pack could not be added" }
+        coffeeBarcodeKey(pack.barcode)?.let { code ->
+            coffeeDao.addBarcode(CoffeeBarcodeEntity(identity.id, code, requireNotNull(pack.barcode)))
+        }
+        id
+    }
+
+    private suspend fun resolvePackIdentity(
+        coffeeDao: CoffeeIdentityDao,
+        entity: CoffeeBagEntity,
+        owner: SavedCoffeeBagOwner?,
+    ): CoffeeIdentityEntity {
         val record = (owner as? SavedCoffeeBagOwner.Record)?.let { checkNotNull(tastingDao?.find(it.id)) }
         val sourcePack = (owner as? SavedCoffeeBagOwner.Pack)?.let { checkNotNull(coffeeBagDao.getByIdOnce(it.id)) }
         val identityId = when (owner) {
@@ -64,22 +91,7 @@ class CoffeeBagRepository(
         if (sourcePack != null && sourcePack.coffeeId == null) {
             coffeeBagDao.update(sourcePack.copy(coffeeId = identity.id))
         }
-        val caffeine = identity.decafStatus ?: entity.decafStatus.takeIf { owner != null }
-        if (identity.decafStatus == null && caffeine != null) {
-            coffeeDao.update(identity.copy(isDecaf = caffeine, decafStatusKnown = true))
-        }
-        val pack = entity.copy(
-            coffeeId = identity.id, name = identity.name, roaster = identity.roaster, isDecaf = caffeine ?: identity.isDecaf,
-            decafStatusKnown = caffeine != null,
-            decafProcess = if (owner == null || caffeine == true) entity.decafProcess else null,
-            packNumber = coffeeBagDao.nextPackNumber(identity.id),
-        )
-        val id = coffeeBagDao.insert(pack)
-        check(id > 0) { "Pack could not be added" }
-        coffeeBarcodeKey(pack.barcode)?.let { code ->
-            coffeeDao.addBarcode(CoffeeBarcodeEntity(identity.id, code, requireNotNull(pack.barcode)))
-        }
-        id
+        return identity
     }
 
     suspend fun updateBag(entity: CoffeeBagEntity) = transactionRunner.runInTransaction {
