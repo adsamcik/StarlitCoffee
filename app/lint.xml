@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <lint>
-    <!-- Report available dependency updates without blocking builds on qualified pins. -->
+    <!-- Report available updates from local and remote repositories for qualified dependency pins. -->
     <issue id="GradleDependency" severity="informational" />
+    <issue id="NewerVersionAvailable" severity="informational" />
     <!--
       This wrapper is deliberately pinned while the release candidate is qualified.
       A newer-release advisory is not a compatibility failure. The properties-file
