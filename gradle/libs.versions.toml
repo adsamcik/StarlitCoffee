@@ -2,7 +2,7 @@
 agp = "9.5.3"
 kotlin = "2.4.21"
 ksp = "2.3.14"
-composeBom = "2026.11.01"
+composeBom = "2026.12.00"
 navigationCompose = "2.10.2"
 room = "2.8.5"
 lifecycle = "2.11.1"
